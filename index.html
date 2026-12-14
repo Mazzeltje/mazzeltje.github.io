@@ -260,6 +260,29 @@ function rAfmelden(){const kk=komend();if(pre)deel=pre>D.split?2:1;if(!deel)deel
 let wtw=null;
 function wtwTekst(n){const I=eff(n);return `’t Mazzeltje, wie tegen wie\n${dLang(M(n).d)} (wedstrijd ${n})\n\n`+I.paren.map(([a,b])=>`${P(a).name} (${moyFor(P(a),n)}) - ${P(b).name} (${moyFor(P(b),n)})`).join('\n')+(I.vrij?`\n\nVrij: ${P(I.vrij).name}`:'')+(S.afw.some(a=>a.n.includes(n))?`\nAfwezig: ${S.afw.filter(a=>a.n.includes(n)).map(a=>P(a.id).name).join(', ')}`:'')}
 let LINKS=null;
+const LOGO=new Image();LOGO.src='logo.png';
+function rr(c,x,y,w,h,rad){c.beginPath();c.roundRect?c.roundRect(x,y,w,h,rad):c.rect(x,y,w,h)}
+function plaatje(n){const I=eff(n),af=S.afw.filter(a=>a.n.includes(n)).map(a=>P(a.id).name),W=1080,rh=74,F='"Nunito Sans","Segoe UI",Arial,sans-serif';
+ const voet=(I.vrij?1:0)+(af.length?1:0),H=230+I.paren.length*(rh+10)+voet*52+110;
+ const cv=document.createElement('canvas');cv.width=W;cv.height=H;const c=cv.getContext('2d');
+ c.fillStyle='#eef3fb';c.fillRect(0,0,W,H);
+ c.fillStyle='#0b1f6b';c.fillRect(0,0,W,190);c.fillStyle='#ffe600';c.fillRect(0,190,W,10);
+ c.fillStyle='#fff';rr(c,30,25,300,140,18);c.fill();if(LOGO.complete&&LOGO.naturalWidth){const h=124,w=LOGO.naturalWidth*h/LOGO.naturalHeight;c.drawImage(LOGO,30+(300-w)/2,33,w,h)}
+ c.fillStyle='#ffe600';c.font=`800 52px ${F}`;c.fillText('Speelschema wedstrijd '+n,365,95);
+ c.fillStyle='#fff';c.font=`600 36px ${F}`;const d=dLang(M(n).d);c.fillText(d[0].toUpperCase()+d.slice(1),365,148);
+ let y=230;I.paren.forEach(([a,b],i)=>{c.fillStyle=i%2?'#fff':'#fff3c4';rr(c,30,y,W-60,rh,10);c.fill();
+  c.fillStyle='#0b1f6b';c.beginPath();c.arc(80,y+rh/2,22,0,7);c.fill();c.fillStyle='#fff';c.font=`800 26px ${F}`;c.textAlign='center';c.fillText(i+1,80,y+rh/2+9);
+  c.fillStyle='#0b1f6b';c.font=`700 34px ${F}`;c.textAlign='right';c.fillText(P(a).name,W/2-50,y+rh/2+12);
+  c.textAlign='center';c.fillStyle='#5d6a92';c.font=`600 26px ${F}`;c.fillText('tegen',W/2,y+rh/2+9);
+  c.textAlign='left';c.fillStyle='#0b1f6b';c.font=`700 34px ${F}`;c.fillText(P(b).name,W/2+50,y+rh/2+12);y+=rh+10});
+ c.textAlign='left';c.fillStyle='#0b1f6b';c.font=`600 32px ${F}`;y+=40;
+ if(I.vrij){c.fillText(P(I.vrij).name+': tegenstander volgt',40,y);y+=52}
+ if(af.length){c.fillText('Afwezig: '+af.join(', '),40,y);y+=52}
+ c.font=`800 34px ${F}`;c.fillText('Veel plezier! \u{1F340}',40,y+20);
+ return cv}
+async function deelPlaatje(n){const cv=plaatje(n),blob=await new Promise(r=>cv.toBlob(r,'image/png')),f=new File([blob],`speelschema-wedstrijd-${n}.png`,{type:'image/png'});
+ if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f]})}catch(e){}return}
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=f.name;a.click();toast('Het plaatje is opgeslagen. Stuur het in WhatsApp als foto.')}
 function rLeider(){const nw=S.meld.filter(m=>!m.gezien).length,k=komend().slice(0,4);if(!k.length){app.innerHTML='<h1>Wedstrijdleider</h1><div class="card">Geen komende speeldagen.</div>';return}if(!wtw||!k.some(m=>m.n==wtw))wtw=k[0].n;
  const ag=[];S.afw.forEach(a=>a.n.forEach(n=>ag.push({id:a.id,n,reden:a.reden})));ag.sort((a,b)=>a.n-b.n||P(a.id).name.localeCompare(P(b.id).name,'nl'));
  const I=eff(wtw),af=ag.filter(x=>x.n==wtw);
@@ -268,9 +291,10 @@ function rLeider(){const nw=S.meld.filter(m=>!m.gezien).length,k=komend().slice(
  ${S.meld.length?`<ul class="list">${S.meld.slice().reverse().slice(0,8).map(m=>`<li class="melding ${m.gezien?'':'nieuw'}"><div><b>${esc(P(m.id).name)}</b> ${m.soort=='af'?'meldt zich af':'speelt toch mee'}<div class="mu small">${m.n.map(n=>dKort(M(n).d)).join(', ')}${m.reden?' · '+esc(m.reden):''}</div></div><span class="r mu small">${esc(m.tijd)}</span></li>`).join('')}</ul>`:'<div class="card mu">Nog geen meldingen van leden.</div>'}
  <h2>Wie tegen wie</h2><div class="sel">${k.map(m=>`<button class="${m.n==wtw?'on':''}" data-wtw="${m.n}">${dKort(m.d)}</button>`).join('')}</div>
  <div class="card"><b>${dLang(M(wtw).d)}</b> <span class="mu small">· wedstrijd ${wtw}</span>
- ${I?`<ul class="list" style="margin-top:10px">${I.paren.map(([a,b])=>`<li style="margin:0 0 6px;padding:8px 12px;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px"><b>${esc(P(a).name)}</b><span class="mu small">tegen</span><b style="text-align:right">${esc(P(b).name)}</b></li>`).join('')}</ul>
- ${I.vrij?`<p class="small">Vrij: <b>${esc(P(I.vrij).name)}</b></p>`:''}${af.length?`<p class="small" style="color:var(--rd)">Afwezig: ${af.map(x=>esc(P(x.id).name)).join(', ')}</p>`:''}
- <a class="btn y" href="https://wa.me/?text=${encodeURIComponent(wtwTekst(wtw))}" target="_blank" rel="noopener">Delen in WhatsApp-groep</a>
+ ${I?`<img id="schema" alt="Speelschema wedstrijd ${wtw}" style="display:block;width:100%;border-radius:12px;margin:10px 0;border:1px solid var(--ln)">
+ <button class="btn" style="background:#25d366;color:#fff" data-deelpl="1">Delen via WhatsApp</button>
+ <p class="mu small">Kies daarna <b>WhatsApp</b> en de groep van de club, en druk op verzenden.</p>
+ <a class="btn o" href="https://wa.me/?text=${encodeURIComponent(wtwTekst(wtw))}" target="_blank" rel="noopener">Alleen tekst versturen</a>
  <button class="btn o" data-kopie="1">Tekst kopiëren</button>`:'<p class="mu">Nog geen indeling voor deze dag.</p>'}<button class="${I?'btn o':'btn y'}" data-schud="1">${I?'Opnieuw indelen':'Indeling maken'}</button></div>
  <h2>Iemand afmelden</h2><div class="card"><p class="mu small" style="margin-top:0">Hoorde je het mondeling of via WhatsApp? Meld het lid hier af.</p>
  <label class="mu small" for="lid">Lid</label><select id="lid" style="width:100%;min-height:48px;border:1px solid var(--ln);border-radius:12px;padding:10px;background:var(--card);font-size:16px;margin:4px 0 10px">${D.players.slice().sort((a,b)=>a.name.localeCompare(b.name,'nl')).map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('')}</select>
@@ -281,6 +305,7 @@ function rLeider(){const nw=S.meld.filter(m=>!m.gezien).length,k=komend().slice(
  <h2>Persoonlijke links</h2><div class="card"><p class="mu small" style="margin-top:0">Stuur ieder lid zijn eigen link. Daarmee opent de app meteen met zijn naam. Deel een link alleen met dat lid zelf.</p>
  ${LINKS?`<ul class="list">${LINKS.map(x=>{const u=appUrl(x.token),t=`Hoi ${x.naam.split(' ')[0]}! Dit is jouw persoonlijke link voor de app van ’t Mazzeltje. Tik erop en zet de app op je beginscherm:\n${u}`;return `<li><div><b>${esc(x.naam)}</b></div><span class="r" style="display:flex;gap:6px"><a class="mini k" style="text-decoration:none;margin:0" href="https://wa.me/?text=${encodeURIComponent(t)}" target="_blank" rel="noopener">WhatsApp</a> <button class="mini" style="margin:0" data-kopl="${esc(u)}">Kopieer</button></span></li>`}).join('')}</ul>`:'<button class="btn o" data-links="1">Links tonen</button>'}</div>
  <button class="btn n" data-go="home">Terug naar mijn app</button>`;
+ {const im=document.getElementById('schema');if(im){const set=()=>{im.src=plaatje(wtw).toDataURL('image/png')};if(LOGO.complete)set();else LOGO.onload=set}}
  if(nw){sb.rpc('leider_gezien',{t:TOK}).then(()=>S.meld.forEach(m=>m.gezien=true))}}
 const appUrl=t=>location.origin+location.pathname+'?id='+t;
 
@@ -314,13 +339,14 @@ function route(keep){let r=location.hash.slice(1);
 const go=h=>{if(location.hash=='#'+h)route();else location.hash=h};
 
 let bip=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();bip=e;if(!location.hash||location.hash=='#home')route(1)});
-document.addEventListener('click',async e=>{const b=e.target.closest('[data-installeer],[data-herlaad],[data-links],[data-kopl],[data-deel],[data-wtw],[data-kopie],[data-schud],[data-lafm],[data-lin],[data-instin],[data-os],[data-instx],[data-go],[data-uit],[data-intrek],[data-wwt]');if(!b)return;
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-installeer],[data-herlaad],[data-links],[data-kopl],[data-deel],[data-wtw],[data-kopie],[data-deelpl],[data-schud],[data-lafm],[data-lin],[data-instin],[data-os],[data-instx],[data-go],[data-uit],[data-intrek],[data-wwt]');if(!b)return;
  if(b.dataset.wwt){wwtSel=b.dataset.wwt;rWwt();return}
  if(b.dataset.installeer&&bip){bip.prompt();const c=await bip.userChoice;bip=null;if(c.outcome=='accepted'){S.inst=1;save()}route(1);return}
  if(b.dataset.herlaad){start();return}
  if(b.dataset.os){os=b.dataset.os;route(1);return}
  if(b.dataset.deel){deel=+b.dataset.deel;rAfmelden();return}
  if(b.dataset.wtw){wtw=+b.dataset.wtw;route(1);return}
+ if(b.dataset.deelpl){deelPlaatje(wtw);return}
  if(b.dataset.kopie){navigator.clipboard.writeText(wtwTekst(wtw)).then(()=>toast('Gekopieerd. Plak het in de groepsapp.'),()=>toast('Kopiëren lukte niet op dit toestel.'));return}
  if(b.dataset.kopl){navigator.clipboard.writeText(b.dataset.kopl).then(()=>toast('Link gekopieerd.'),()=>toast('Kopiëren lukte niet op dit toestel.'));return}
  if(b.dataset.links){const r=await sb.rpc('leider_links',{t:TOK});if(r.error){toast('Links ophalen lukte niet.');return}LINKS=r.data;route(1);return}
