@@ -138,9 +138,11 @@ const last=()=>D.matches.reduce((m,x)=>played(x.n)?Math.max(m,x.n):m,0);
 const komend=()=>D.matches.filter(m=>m.d>=TODAY);
 const isL=()=>D.leiders.includes(S.me);
 const afwBij=(id,n)=>S.afw.some(a=>a.id==id&&a.n.includes(n));
+const afwDag=n=>[...new Set([...S.afw.filter(a=>a.n.includes(n)).map(a=>a.id),...((D.dafw||{})[n]||[])])].map(id=>P(id)).filter(Boolean).map(p=>p.name).sort((a,b)=>a.localeCompare(b,'nl'));
+const afwOok=(id,n)=>afwBij(id,n)||((D.dafw||{})[n]||[]).includes(id);
 function eff(n){const B=D.indeling[n];if(!B)return null;
  // laat de indeling zien zoals die is opgeslagen; wie afwezig is valt weg, zijn tegenstander wacht op een nieuwe
- const ab=id=>afwBij(id,n),paren=[],volgt=B.volgt.filter(id=>!ab(id));
+ const ab=id=>afwOok(id,n),paren=[],volgt=B.volgt.filter(id=>!ab(id));
  B.paren.forEach(([a,b])=>{if(ab(a)&&ab(b))return;if(ab(a))volgt.push(b);else if(ab(b))volgt.push(a);else paren.push([a,b])});
  return{paren,volgt:[...new Set(volgt)]}}
 const tegen=(id,n)=>{const I=eff(n);if(!I)return null;for(const [a,b] of I.paren){if(a==id)return b;if(b==id)return a}return I.volgt.includes(id)?0:null};
@@ -157,13 +159,14 @@ function rFout(t){nav.innerHTML='';app.innerHTML=`<h1>Even geen verbinding</h1><
 const fmtT=t=>{const x=new Date(t);return `${x.getDate()} ${MN[x.getMonth()].slice(0,3)} ${pad(x.getHours())}:${pad(x.getMinutes())}`};
 async function load(){
  const R=await Promise.all([sb.from('seizoen').select('*').single(),sb.from('leden_pub').select('*'),sb.from('speeldagen').select('*').order('n'),sb.from('uitslagen').select('*'),sb.from('indeling').select('*'),sb.from('afwezig').select('*')]);
+ const IA=await sb.from('indeling_afwezig').select('*');D.dafw={};if(!IA.error)(IA.data||[]).forEach(x=>(D.dafw[x.n]=D.dafw[x.n]||[]).push(x.lid));
  const err=R.find(x=>x.error);if(err)throw err.error;
  const [z,l,sd,u,ind,a]=R.map(x=>x.data);
  D.minMoy=z.min_moy;D.split=z.split;
  D.players=l.map(p=>({id:p.id,name:p.naam,moy1:+p.moy1,moy2:p.moy2,actief:p.actief}));D.leiders=l.filter(p=>p.leider).map(p=>p.id);
  D.matches=sd.map(x=>({n:x.n,d:x.datum}));
  D.results={};u.forEach(x=>{(D.results[x.n]=D.results[x.n]||{})[x.lid]=[x.gemaakt,x.serie]});
- D.indeling={};ind.forEach(x=>{const I=D.indeling[x.n]=D.indeling[x.n]||{paren:[],volgt:[]};if(x.b==null)I.volgt.push(x.a);else I.paren.push([x.a,x.b])});
+ D.indeling={};ind.sort((x,y)=>(x.volg??1e9)-(y.volg??1e9));ind.forEach(x=>{const I=D.indeling[x.n]=D.indeling[x.n]||{paren:[],volgt:[]};if(x.b==null)I.volgt.push(x.a);else I.paren.push([x.a,x.b])});
  S.afw=a.map(x=>({k:x.lid+'-'+x.n,id:x.lid,n:[x.n],reden:x.reden,door:x.door}));
  L=last();PREV=D.matches.reduce((m,x)=>x.n<L&&played(x.n)?Math.max(m,x.n):m,0);
  try{const w=await sb.from('wwt').select('*');D.wwt=w.error?[]:w.data}catch(e){D.wwt=[]}
@@ -202,7 +205,7 @@ function rStand(){const t=table(L),pv={};if(PREV)table(PREV).forEach(r=>pv[r.p.i
  <table><thead><tr><th>#</th><th>Naam</th><th>Gesp.</th><th>Punten</th><th>Moy.</th></tr></thead><tbody>${t.map(r=>{const o=pv[r.p.id],d=o&&r.rk?o-r.rk:0;
  return `<tr class="${r.p.id==S.me?'me':''}"><td class="rk">${r.rk??'–'}</td><td>${esc(r.p.name)} ${d>0?`<span class="up">▲${d}</span>`:d<0?`<span class="dn">▼${-d}</span>`:''}</td><td>${r.c}</td><td><b>${f2(r.gp)}</b></td><td>${r.c?f2(r.gm):'–'}</td></tr>`}).join('')}</tbody></table>`}
 
-function rWtw(n){const I=eff(n),af=S.afw.filter(a=>a.n.includes(n)).map(a=>P(a.id).name);
+function rWtw(n){const I=eff(n),af=afwDag(n);
  if(!I)return `<p class="mu">Wedstrijd ${n}, ${dLang(M(n).d)}</p><div class="card mu">De indeling voor deze speeldag is nog niet gemaakt.</div>`;
  const kant=(id,ri)=>{const p=P(id),te=moyFor(p,n),x=res(n,id);return `<div style="text-align:${ri?'right':'left'}"><b>${esc(p.name)}</b><div class="mu small">${x?`<b style="color:var(--ink);font-size:16px">${x[0]}</b>/${te} · ${f2(x[0]/te*10)} pnt`:te+' te maken'}</div></div>`};
  const klaar=I.paren.filter(([a,b])=>res(n,a)&&res(n,b)).length,lv=M(n).d==TODAY;
@@ -259,11 +262,11 @@ function rAfmelden(){const kk=komend();if(pre)deel=pre>D.split?2:1;if(!deel)deel
  pre=null}
 
 let wtw=null;
-function wtwTekst(n){const I=eff(n);return `’t Mazzeltje, wie tegen wie\n${dLang(M(n).d)} (wedstrijd ${n})\n\n`+I.paren.map(([a,b])=>`${P(a).name} (${moyFor(P(a),n)}) - ${P(b).name} (${moyFor(P(b),n)})`).join('\n')+(I.volgt.length?`\n\nTegenstander volgt: ${I.volgt.map(id=>P(id).name).join(', ')}`:'')+(S.afw.some(a=>a.n.includes(n))?`\nAfwezig: ${S.afw.filter(a=>a.n.includes(n)).map(a=>P(a.id).name).join(', ')}`:'')}
+function wtwTekst(n){const I=eff(n);return `’t Mazzeltje, wie tegen wie\n${dLang(M(n).d)} (wedstrijd ${n})\n\n`+I.paren.map(([a,b])=>`${P(a).name} (${moyFor(P(a),n)}) - ${P(b).name} (${moyFor(P(b),n)})`).join('\n')+(I.volgt.length?`\n\nTegenstander volgt: ${I.volgt.map(id=>P(id).name).join(', ')}`:'')+(afwDag(n).length?`\nAfwezig: ${afwDag(n).join(', ')}`:'')}
 let LINKS=null;
 const LOGO=new Image();LOGO.src='logo.png';
 function rr(c,x,y,w,h,rad){c.beginPath();c.roundRect?c.roundRect(x,y,w,h,rad):c.rect(x,y,w,h)}
-function plaatje(n){const I=eff(n),af=S.afw.filter(a=>a.n.includes(n)).map(a=>P(a.id).name),W=1080,rh=74,F='"Nunito Sans","Segoe UI",Arial,sans-serif';
+function plaatje(n){const I=eff(n),af=afwDag(n),W=1080,rh=74,F='"Nunito Sans","Segoe UI",Arial,sans-serif';
  const voet=I.volgt.length+(af.length?1:0),H=230+I.paren.length*(rh+10)+voet*52+110;
  const cv=document.createElement('canvas');cv.width=W;cv.height=H;const c=cv.getContext('2d');
  c.fillStyle='#eef3fb';c.fillRect(0,0,W,H);
@@ -377,7 +380,7 @@ async function start(){app.innerHTML='<p class="mu" style="text-align:center;mar
  try{await load()}catch(e){rFout('De gegevens konden niet worden opgehaald. Controleer je internet en probeer het opnieuw.');return}
  if(TOK&&!S.me){try{localStorage.removeItem('mz-tok')}catch(e){}app.innerHTML='<h1>Deze link werkt niet</h1><div class="card">Vraag de wedstrijdleider om je persoonlijke link opnieuw te sturen.</div>';return}
  route();
- sb.channel('mz').on('postgres_changes',{event:'*',schema:'public',table:'uitslagen'},opnieuw).on('postgres_changes',{event:'*',schema:'public',table:'afwezig'},opnieuw).on('postgres_changes',{event:'*',schema:'public',table:'indeling'},opnieuw).subscribe();
+ sb.channel('mz').on('postgres_changes',{event:'*',schema:'public',table:'uitslagen'},opnieuw).on('postgres_changes',{event:'*',schema:'public',table:'indeling_afwezig'},opnieuw).on('postgres_changes',{event:'*',schema:'public',table:'afwezig'},opnieuw).on('postgres_changes',{event:'*',schema:'public',table:'indeling'},opnieuw).subscribe();
 }
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 addEventListener('hashchange',()=>route());
