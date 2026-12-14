@@ -145,9 +145,9 @@ const tegen=(id,n)=>{const I=eff(n);if(!I)return null;for(const [a,b] of I.paren
 const f2=x=>x.toFixed(2).replace('.',',');
 const app=document.getElementById('app'),nav=document.getElementById('nav');
 const toast=t=>{const e=document.getElementById('toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',3800)};
-const ic={home:'<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',stand:'<path d="M5 20V10M12 20V4M19 20v-7"/>',uitslagen:'<rect x="4" y="4" width="16" height="17" rx="2"/><path d="M8 2v4M16 2v4M4 10h16"/>',mijn:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/>',afmelden:'<circle cx="12" cy="12" r="9"/><path d="M8 8l8 8M16 8l-8 8"/>',leider:'<path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8M10 20a2 2 0 0 0 4 0"/>'};
-const TABS=[['home','Start'],['stand','Stand'],['uitslagen','Speeldag'],['mijn','Mijn'],['afmelden','Afmelden']];
-let uitSel=null;
+const ic={home:'<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',stand:'<path d="M5 20V10M12 20V4M19 20v-7"/>',uitslagen:'<rect x="4" y="4" width="16" height="17" rx="2"/><path d="M8 2v4M16 2v4M4 10h16"/>',mijn:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/>',afmelden:'<circle cx="12" cy="12" r="9"/><path d="M8 8l8 8M16 8l-8 8"/>',wwt:'<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/>',leider:'<path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8M10 20a2 2 0 0 0 4 0"/>'};
+const TABS=[['home','Start'],['stand','Stand'],['uitslagen','Speeldag'],['mijn','Mijn'],['wwt','WWT'],['afmelden','Afmelden']];
+let uitSel=null,wwtSel=null;
 
 function rWho(){nav.innerHTML='';
  app.innerHTML=`<h1>Welkom bij de Mazzeltje-app</h1><div class="card">Open de app via de <b>persoonlijke link</b> die je van de wedstrijdleider hebt gekregen. Dan zie je meteen je eigen wedstrijden.</div>`}
@@ -164,6 +164,7 @@ async function load(){
  D.indeling={};ind.forEach(x=>{const I=D.indeling[x.n]=D.indeling[x.n]||{paren:[],vrij:null};if(x.b==null)I.vrij=x.a;else I.paren.push([x.a,x.b])});
  S.afw=a.map(x=>({k:x.lid+'-'+x.n,id:x.lid,n:[x.n],reden:x.reden,door:x.door}));
  L=last();PREV=D.matches.reduce((m,x)=>x.n<L&&played(x.n)?Math.max(m,x.n):m,0);
+ try{const w=await sb.from('wwt').select('*');D.wwt=w.error?[]:w.data}catch(e){D.wwt=[]}
  if(TOK&&S.me==null){const r=await sb.rpc('ik',{t:TOK});if(r.error)throw r.error;S.me=r.data}
  if(S.me&&isL()){const r=await sb.rpc('leider_meldingen',{t:TOK});if(!r.error)S.meld=r.data.reverse().map(m=>({id:m.lid,n:m.dagen,reden:m.reden,soort:m.soort,tijd:fmtT(m.tijd),gezien:m.gezien}))}
 }
@@ -268,6 +269,24 @@ function rLeider(){const nw=S.meld.filter(m=>!m.gezien).length,k=komend().slice(
  if(nw){sb.rpc('leider_gezien',{t:TOK}).then(()=>S.meld.forEach(m=>m.gezien=true))}}
 const appUrl=t=>location.origin+location.pathname+'?id='+t;
 
+
+// WWT-competitie (alleen kijken; het scorebord vult dit)
+const isMz=c=>/mazzel/i.test(c||'');
+const fp=x=>Number(x).toLocaleString('nl-NL',{minimumFractionDigits:2,maximumFractionDigits:2});
+function rWwt(){const L=(D.wwt||[]).slice().sort((a,b)=>b.seizoen.localeCompare(a.seizoen));
+ if(!L.length){app.innerHTML='<h1>WWT-competitie</h1><div class="card">De stand en het programma van de WWT-competitie staan nog niet in de app. Kijk later nog eens.</div>';return}
+ const W=L.find(x=>x.seizoen==wwtSel)||L.find(x=>x.actueel)||L[0];
+ const st=(W.stand||[]).slice().sort((a,b)=>b.punten-a.punten),wd=(W.wedstrijden||[]).slice().sort((a,b)=>a.datum.localeCompare(b.datum)),nx=wd.find(w=>w.datum>=TODAY);
+ const rk=r=>1+st.filter(o=>o.punten>r.punten+1e-9).length;
+ app.innerHTML=`<h1>WWT-competitie</h1><p class="mu small" style="margin-top:-6px">Westland Waterweg Trofee ${esc(W.seizoen)}</p>
+ ${L.length>1?`<div class="sel">${L.map(x=>`<button class="${x===W?'on':''}" data-wwt="${esc(x.seizoen)}">${esc(x.seizoen)}</button>`).join('')}</div>`:''}
+ ${nx?`<div class="card big"><span class="mu">${nx.datum==TODAY?'Vandaag':'Volgende wedstrijd'}</span><div style="font-size:22px;font-weight:800;margin:4px 0">${(x=>x[0].toUpperCase()+x.slice(1))(dLang(nx.datum))}${nx.tijd?', '+esc(nx.tijd):''}</div><span class="mu">${nx.thuis?'Thuiswedstrijd':'Uitwedstrijd'}</span>
+  <div class="vs"><div><b>${nx.thuis?'’t Mazzeltje':esc(nx.tegen)}</b></div><i>tegen</i><div><b>${nx.thuis?esc(nx.tegen):'’t Mazzeltje'}</b></div></div>${nx.opm?`<span class="mu small">${esc(nx.opm)}</span>`:''}</div>`:''}
+ <h2>Stand${W.stand_na?' na '+esc(W.stand_na):''}</h2>
+ ${st.length?`<table><thead><tr><th>#</th><th>Club</th><th>Punten</th></tr></thead><tbody>${st.map(r=>`<tr class="${isMz(r.club)?'me':''}"><td class="rk">${rk(r)}</td><td>${esc(r.club)}</td><td><b>${fp(r.punten)}</b></td></tr>`).join('')}</tbody></table>`:'<div class="card mu">Nog geen stand.</div>'}
+ <h2>Wedstrijden van ’t Mazzeltje</h2>
+ ${wd.length?`<table><thead><tr><th style="text-align:left">Datum</th><th>Tegenstander</th><th>Waar</th></tr></thead><tbody>${wd.map(w=>`<tr style="${w.datum<TODAY?'opacity:.5':''}" class="${nx&&w===nx?'me':''}"><td style="text-align:left;white-space:nowrap">${dKort(w.datum)}${w.tijd?`<div class="small mu">${esc(w.tijd)}</div>`:''}</td><td>${esc(w.tegen)}${w.opm?`<div class="small mu">${esc(w.opm)}</div>`:''}</td><td>${w.thuis?'<span class="pill g">Thuis</span>':'<span class="pill">Uit</span>'}</td></tr>`).join('')}</tbody></table>
+ <p class="mu small">Grijs = al gespeeld. Datums kunnen nog veranderen; de wedstrijdleider houdt dit bij.</p>`:'<div class="card mu">Nog geen wedstrijden ingevuld.</div>'}`}
 function nu(){const x=new Date();return `${x.getDate()} ${MN[x.getMonth()].slice(0,3)} ${pad(x.getHours())}:${pad(x.getMinutes())}`}
 function route(keep){let r=location.hash.slice(1);
  if(r=='leider'&&S.me&&isL()){document.getElementById('sub').textContent='Wedstrijdleider';nav.innerHTML='';rLeider();if(!keep)scrollTo(0,0);return}
@@ -276,11 +295,12 @@ function route(keep){let r=location.hash.slice(1);
  document.getElementById('sub').textContent=P(S.me).name;
  const nw=S.meld.filter(m=>!m.gezien).length;
  nav.innerHTML=TABS.map(([k,t])=>`<a href="#${k}" class="${k==r?'on':''} ${k=='afmelden'&&k!=r?'af':''}"><svg viewBox="0 0 24 24">${ic[k]}</svg>${t}</a>`).join('')+(isL()?`<a href="#leider"><svg viewBox="0 0 24 24">${ic.leider}</svg>Leider${nw?' ('+nw+')':''}</a>`:'');
- ({home:rHome,stand:rStand,uitslagen:rUitslagen,mijn:rMijn,afmelden:rAfmelden})[r]();if(!keep)scrollTo(0,0)}
+ ({home:rHome,stand:rStand,uitslagen:rUitslagen,mijn:rMijn,wwt:rWwt,afmelden:rAfmelden})[r]();if(!keep)scrollTo(0,0)}
 const go=h=>{if(location.hash=='#'+h)route();else location.hash=h};
 
 let bip=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();bip=e;if(!location.hash||location.hash=='#home')route(1)});
-document.addEventListener('click',async e=>{const b=e.target.closest('[data-installeer],[data-herlaad],[data-links],[data-kopl],[data-deel],[data-wtw],[data-kopie],[data-schud],[data-lafm],[data-lin],[data-instin],[data-os],[data-instx],[data-go],[data-uit],[data-intrek]');if(!b)return;
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-installeer],[data-herlaad],[data-links],[data-kopl],[data-deel],[data-wtw],[data-kopie],[data-schud],[data-lafm],[data-lin],[data-instin],[data-os],[data-instx],[data-go],[data-uit],[data-intrek],[data-wwt]');if(!b)return;
+ if(b.dataset.wwt){wwtSel=b.dataset.wwt;rWwt();return}
  if(b.dataset.installeer&&bip){bip.prompt();const c=await bip.userChoice;bip=null;if(c.outcome=='accepted'){S.inst=1;save()}route(1);return}
  if(b.dataset.herlaad){start();return}
  if(b.dataset.os){os=b.dataset.os;route(1);return}
