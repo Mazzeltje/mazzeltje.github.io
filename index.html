@@ -49,6 +49,7 @@ table{width:100%;border-collapse:collapse;background:var(--card);border-radius:1
 th,td{padding:9px 8px;text-align:right;border-bottom:1px solid var(--ln)}
 th{font-size:13px;color:var(--mu);font-weight:600;background:var(--tint)}
 th:nth-child(2),td:nth-child(2){text-align:left}
+.mh th:nth-child(2),.mh td:nth-child(2){text-align:right}
 tr.me td{background:light-dark(#fff7b8,#3a3a10);font-weight:800}
 td.rk{width:2.2em;font-weight:800}
 .up{color:var(--gr);font-size:12px}.dn{color:var(--rd);font-size:12px}
@@ -78,6 +79,12 @@ nav a.af{color:var(--rd)}
 .melding{border-left:5px solid var(--rd)}
 .melding.nieuw{box-shadow:0 0 0 2px var(--rd)}
 .small{font-size:13px}
+.tops{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:8px}
+.tops div{background:var(--navy);color:#fff;border-radius:16px;padding:14px}
+.tops span{display:block;font-size:14px;color:#c9d3f5}.tops b{display:block;font-size:40px;line-height:1.05;color:var(--yel)}
+.tops em{display:block;font-style:normal;font-size:13px;color:#c9d3f5}.tops small{display:block;margin-top:8px;font-size:14px;font-weight:700}.tops small .mu{color:#c9d3f5;font-weight:400}
+.stats.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.hi{background:var(--yel);color:#0b1f6b;border-radius:8px;padding:2px 8px;font-weight:800}
 .mini{display:block;margin:6px 0 0 auto;border:2px solid var(--ln);background:transparent;border-radius:10px;padding:6px 12px;min-height:40px;font-weight:800;font-size:14px;cursor:pointer}
 .mini.k{border-color:var(--rd);color:var(--rd)}
 .inst{border:2px solid var(--yel)}
@@ -139,9 +146,9 @@ const tegen=(id,n)=>{const I=eff(n);if(!I)return null;for(const [a,b] of I.paren
 const f2=x=>x.toFixed(2).replace('.',',');
 const app=document.getElementById('app'),nav=document.getElementById('nav');
 const toast=t=>{const e=document.getElementById('toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',3800)};
-const ic={home:'<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',stand:'<path d="M5 20V10M12 20V4M19 20v-7"/>',uitslagen:'<rect x="4" y="4" width="16" height="17" rx="2"/><path d="M8 2v4M16 2v4M4 10h16"/>',mijn:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/>',afmelden:'<circle cx="12" cy="12" r="9"/><path d="M8 8l8 8M16 8l-8 8"/>',leider:'<path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8M10 20a2 2 0 0 0 4 0"/>'};
-const TABS=[['home','Start'],['stand','Stand'],['uitslagen','Speeldag'],['mijn','Mijn'],['afmelden','Afmelden']];
-let uitSel=null;
+const ic={home:'<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',stand:'<path d="M5 20V10M12 20V4M19 20v-7"/>',uitslagen:'<rect x="4" y="4" width="16" height="17" rx="2"/><path d="M8 2v4M16 2v4M4 10h16"/>',mijn:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/>',afmelden:'<circle cx="12" cy="12" r="9"/><path d="M8 8l8 8M16 8l-8 8"/>',wwt:'<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/>',leider:'<path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8M10 20a2 2 0 0 0 4 0"/>'};
+const TABS=[['home','Start'],['stand','Stand'],['uitslagen','Speeldag'],['mijn','Mijn'],['wwt','WWT'],['afmelden','Afmelden']];
+let uitSel=null,wwtSel=null;
 
 function rWho(){nav.innerHTML='';
  app.innerHTML=`<h1>Welkom bij de Mazzeltje-app</h1><div class="card">Open de app via de <b>persoonlijke link</b> die je van de wedstrijdleider hebt gekregen. Dan zie je meteen je eigen wedstrijden.</div>`}
@@ -158,6 +165,9 @@ async function load(){
  D.indeling={};ind.forEach(x=>{const I=D.indeling[x.n]=D.indeling[x.n]||{paren:[],vrij:null};if(x.b==null)I.vrij=x.a;else I.paren.push([x.a,x.b])});
  S.afw=a.map(x=>({k:x.lid+'-'+x.n,id:x.lid,n:[x.n],reden:x.reden,door:x.door}));
  L=last();PREV=D.matches.reduce((m,x)=>x.n<L&&played(x.n)?Math.max(m,x.n):m,0);
+ try{const w=await sb.from('wwt').select('*');D.wwt=w.error?[]:w.data}catch(e){D.wwt=[]}
+ try{const h=await sb.from('moy_hist').select('*');D.mh=h.error?[]:h.data}catch(e){D.mh=[]}
+ D.seizoen=z.naam||'';
  if(TOK&&S.me==null){const r=await sb.rpc('ik',{t:TOK});if(r.error)throw r.error;S.me=r.data}
  if(S.me&&isL()){const r=await sb.rpc('leider_meldingen',{t:TOK});if(!r.error)S.meld=r.data.reverse().map(m=>({id:m.lid,n:m.dagen,reden:m.reden,soort:m.soort,tijd:fmtT(m.tijd),gezien:m.gezien}))}
 }
@@ -206,16 +216,30 @@ function rUitslagen(){const nx=komend()[0],ps=D.matches.filter(m=>played(m.n)&&(
  <p class="mu">Wedstrijd ${uitSel}, ${dLang(M(uitSel).d)} · ${rows.length} spelers</p>
  <table><thead><tr><th>#</th><th>Naam</th><th>Gemaakt</th><th>Punten</th><th>Serie</th></tr></thead><tbody>${rows.map((x,i)=>`<tr class="${x.p.id==S.me?'me':''}"><td class="rk">${i+1}</td><td>${esc(x.p.name)}</td><td>${x.r[0]}/${x.te}</td><td><b>${f2(x.pt)}</b></td><td>${x.r[1]}</td></tr>`).join('')}</tbody></table>`}
 
+
+// moyennes per seizoen (eerdere seizoenen uit het scorebord + het huidige seizoen)
+const fmM=x=>x==null?'–':String(Math.round(+x*100)/100).replace('.',',');
+function moyHist(me){const R=(D.mh||[]).filter(x=>x.lid==me.id&&x.seizoen!=D.seizoen).map(x=>({s:x.seizoen,a:x.deel1,b:x.deel2})).sort((x,y)=>x.s.localeCompare(y.s));
+ if(!R.length)return'';R.push({s:D.seizoen,a:mo1(me),b:moy2(me),nu:1});
+ const pts=[];R.forEach((r,i)=>{if(r.a!=null)pts.push({x:i*2,y:+r.a});if(r.b!=null)pts.push({x:i*2+1,y:+r.b})});
+ let svg='';if(pts.length>1){const W=600,H=190,pl=40,pr=14,pt=14,pb=26,ys=pts.map(p=>p.y),lo=Math.floor(Math.min(...ys)/5)*5,hi=Math.ceil(Math.max(...ys)/5)*5||lo+5,n=R.length*2-1,X=x=>pl+(W-pl-pr)*(n?x/n:.5),Y=y=>pt+(H-pt-pb)*(1-(y-lo)/((hi-lo)||1));
+  const gl=[lo,(lo+hi)/2,hi].map(v=>`<line x1="${pl}" x2="${W-pr}" y1="${Y(v)}" y2="${Y(v)}" stroke="currentColor" stroke-opacity=".12"/><text x="${pl-6}" y="${Y(v)+4}" text-anchor="end" font-size="16" fill="currentColor" fill-opacity=".6">${fmM(v)}</text>`).join('');
+  const lab=R.map((r,i)=>`<text x="${X(i*2+.5)}" y="${H-6}" text-anchor="middle" font-size="16" fill="currentColor" fill-opacity=".6">${esc(r.s.replace(/^20(\d\d)-20(\d\d)$/,'’$1-’$2'))}</text>`).join('');
+  svg=`<div class="card" style="padding:10px 8px 4px"><svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Verloop van je moyenne">${gl}${lab}<polyline fill="none" stroke="#2a4fa3" stroke-width="3" stroke-linejoin="round" points="${pts.map(p=>X(p.x)+','+Y(p.y)).join(' ')}"/>${pts.map(p=>`<circle cx="${X(p.x)}" cy="${Y(p.y)}" r="4.5" fill="#ffe600" stroke="#0b1f6b" stroke-width="2"/>`).join('')}</svg></div>`}
+ return`<h2>Mijn moyennes per seizoen</h2>${svg}<table class="mh"><thead><tr><th style="text-align:left">Seizoen</th><th>Deel 1</th><th>Deel 2</th></tr></thead><tbody>${R.slice().reverse().map(r=>`<tr class="${r.nu?'me':''}"><td style="text-align:left">${esc(r.s)}${r.nu?' <span class="mu small">(nu)</span>':''}</td><td>${fmM(r.a)}</td><td>${fmM(r.b)}</td></tr>`).join('')}</tbody></table>`}
 function rMijn(){const me=P(S.me),c=calc(me,L),ms=D.matches.filter(m=>res(m.n,S.me)).reverse(),k=komend().slice(0,6);
  const rij=D.matches.filter(m=>m.d<=TODAY||res(m.n,S.me)).slice().reverse();
- const best=ms.reduce((b,m)=>{const r=res(m.n,S.me),pt=r[0]/moyFor(me,m.n)*10;return !b||pt>b.pt?{m,pt}:b},null);
+ const maxG=Math.max(0,...ms.map(m=>res(m.n,S.me)[0])),maxS=Math.max(0,...ms.map(m=>res(m.n,S.me)[1]||0));
+ const bg=ms.filter(m=>res(m.n,S.me)[0]==maxG),bs=ms.filter(m=>(res(m.n,S.me)[1]||0)==maxS);
+ const wn=L=>L.length?dLang(L[0].d)+(L.length>1?` <span class="mu">(${L.length} keer)</span>`:''):'';
  app.innerHTML=`<h1>Mijn wedstrijden</h1>
- <div class="stats"><div><b>${mo1(me)}</b><span>moyenne deel 1</span></div><div><b>${moy2(me)}</b><span>moyenne deel 2</span></div><div><b>${c.hs}</b><span>hoogste serie</span></div></div>
- ${best?`<div class="note">Beste partij: <b>${f2(best.pt)}</b> punten op ${dLang(best.m.d)}.</div>`:''}
+ ${ms.length?`<div class="tops"><div><span>Beste partij</span><b>${maxG}</b><em>caramboles</em><small>${wn(bg)}</small></div><div><span>Hoogste serie</span><b>${maxS}</b><em>caramboles achter elkaar</em><small>${wn(bs)}</small></div></div>`:''}
+ <div class="stats two"><div><b>${mo1(me)}</b><span>moyenne deel 1</span></div><div><b>${moy2(me)}</b><span>moyenne deel 2</span></div></div>
  <h2>Komende speeldagen</h2><ul class="list">${k.map(m=>{const af=afwBij(S.me,m.n),tg=tegen(S.me,m.n);return `<li><div><b>${dLang(m.d)}</b><div class="mu small">${af?'':tg?'tegen '+esc(P(tg).name):tg===0?'vrij':'indeling volgt'}</div></div><span class="r">${af?'<span class="pill r">afgemeld</span><button class="mini" data-intrek="'+m.n+'">Toch spelen</button>':'<span class="pill g">ik speel</span><button class="mini k" data-go="afmelden" data-pre="'+m.n+'">Kan niet</button>'}</span></li>`}).join('')}</ul>
- <h2>Alle speeldagen tot nu toe</h2><p class="mu small">${ms.length} keer gespeeld van ${rij.filter(m=>m.d<=TODAY).length} speeldagen.</p><table><thead><tr><th>Wedstr.</th><th>Datum</th><th>Gemaakt</th><th>Punten</th><th>Serie</th></tr></thead><tbody>${rij.map(m=>{const r=res(m.n,S.me),te=moyFor(me,m.n);
+ ${moyHist(me)}
+ <h2>Alle speeldagen tot nu toe</h2><p class="mu small">${ms.length} keer gespeeld van ${rij.filter(m=>m.d<=TODAY).length} speeldagen. Je beste partij en hoogste serie zijn geel gemaakt.</p><table><thead><tr><th>Wedstr.</th><th>Datum</th><th>Gemaakt</th><th>Punten</th><th>Serie</th></tr></thead><tbody>${rij.map(m=>{const r=res(m.n,S.me),te=moyFor(me,m.n);
  if(!r)return `<tr><td>${m.n}</td><td>${dKort(m.d)}</td><td colspan="3" class="mu" style="text-align:center">${played(m.n)?'niet gespeeld':'nog geen uitslagen'}</td></tr>`;
- return `<tr><td>${m.n}</td><td>${dKort(m.d)}${m.d>TODAY?'<div class="small" style="color:var(--gr)">vooruit gespeeld</div>':''}</td><td>${r[0]}/${te}</td><td><b>${f2(r[0]/te*10)}</b></td><td>${r[1]}</td></tr>`}).join('')}</tbody></table>`}
+ return `<tr><td>${m.n}</td><td>${dKort(m.d)}${m.d>TODAY?'<div class="small" style="color:var(--gr)">vooruit gespeeld</div>':''}</td><td>${r[0]==maxG?`<span class="hi">${r[0]}</span>`:r[0]}</td><td><b>${f2(r[0]/te*10)}</b></td><td>${r[1]==maxS?`<span class="hi">${r[1]}</span>`:r[1]}</td></tr>`}).join('')}</tbody></table>`}
 
 let pre=null,deel=null;
 function rAfmelden(){const kk=komend();if(pre)deel=pre>D.split?2:1;if(!deel)deel=kk.length&&kk[0].n<=D.split?1:2;
@@ -260,6 +284,24 @@ function rLeider(){const nw=S.meld.filter(m=>!m.gezien).length,k=komend().slice(
  if(nw){sb.rpc('leider_gezien',{t:TOK}).then(()=>S.meld.forEach(m=>m.gezien=true))}}
 const appUrl=t=>location.origin+location.pathname+'?id='+t;
 
+
+// WWT-competitie (alleen kijken; het scorebord vult dit)
+const isMz=c=>/mazzel/i.test(c||'');
+const fp=x=>Number(x).toLocaleString('nl-NL',{minimumFractionDigits:2,maximumFractionDigits:2});
+function rWwt(){const L=(D.wwt||[]).slice().sort((a,b)=>b.seizoen.localeCompare(a.seizoen));
+ if(!L.length){app.innerHTML='<h1>WWT-competitie</h1><div class="card">De stand en het programma van de WWT-competitie staan nog niet in de app. Kijk later nog eens.</div>';return}
+ const W=L.find(x=>x.seizoen==wwtSel)||L.find(x=>x.actueel)||L[0];
+ const st=(W.stand||[]).slice().sort((a,b)=>b.punten-a.punten),wd=(W.wedstrijden||[]).slice().sort((a,b)=>a.datum.localeCompare(b.datum)),nx=wd.find(w=>w.datum>=TODAY);
+ const rk=r=>1+st.filter(o=>o.punten>r.punten+1e-9).length;
+ app.innerHTML=`<h1>WWT-competitie</h1><p class="mu small" style="margin-top:-6px">Westland Waterweg Trofee ${esc(W.seizoen)}</p>
+ ${L.length>1?`<div class="sel">${L.map(x=>`<button class="${x===W?'on':''}" data-wwt="${esc(x.seizoen)}">${esc(x.seizoen)}</button>`).join('')}</div>`:''}
+ ${nx?`<div class="card big"><span class="mu">${nx.datum==TODAY?'Vandaag':'Volgende wedstrijd'}</span><div style="font-size:22px;font-weight:800;margin:4px 0">${(x=>x[0].toUpperCase()+x.slice(1))(dLang(nx.datum))}${nx.tijd?', '+esc(nx.tijd):''}</div><span class="mu">${nx.thuis?'Thuiswedstrijd':'Uitwedstrijd'}</span>
+  <div class="vs"><div><b>${nx.thuis?'’t Mazzeltje':esc(nx.tegen)}</b></div><i>tegen</i><div><b>${nx.thuis?esc(nx.tegen):'’t Mazzeltje'}</b></div></div>${nx.opm?`<span class="mu small">${esc(nx.opm)}</span>`:''}</div>`:''}
+ <h2>${W.stand_na?esc(W.stand_na):'Stand'}</h2>
+ ${st.length?`<table><thead><tr><th>#</th><th>Club</th><th>Punten</th></tr></thead><tbody>${st.map(r=>`<tr class="${isMz(r.club)?'me':''}"><td class="rk">${rk(r)}</td><td>${esc(r.club)}</td><td><b>${fp(r.punten)}</b></td></tr>`).join('')}</tbody></table>`:'<div class="card mu">Nog geen stand.</div>'}
+ <h2>Wedstrijden van ’t Mazzeltje</h2>
+ ${wd.length?`<table><thead><tr><th style="text-align:left">Datum</th><th>Tegenstander</th><th>Waar</th></tr></thead><tbody>${wd.map(w=>`<tr style="${w.datum<TODAY?'opacity:.5':''}" class="${nx&&w===nx?'me':''}"><td style="text-align:left;white-space:nowrap">${dKort(w.datum)}${w.tijd?`<div class="small mu">${esc(w.tijd)}</div>`:''}</td><td>${esc(w.tegen)}${w.opm?`<div class="small mu">${esc(w.opm)}</div>`:''}</td><td>${w.thuis?'<span class="pill g">Thuis</span>':'<span class="pill">Uit</span>'}</td></tr>`).join('')}</tbody></table>
+ <p class="mu small">Grijs = al gespeeld. Datums kunnen nog veranderen; de wedstrijdleider houdt dit bij.</p>`:'<div class="card mu">Nog geen wedstrijden ingevuld.</div>'}`}
 function nu(){const x=new Date();return `${x.getDate()} ${MN[x.getMonth()].slice(0,3)} ${pad(x.getHours())}:${pad(x.getMinutes())}`}
 function route(keep){let r=location.hash.slice(1);
  if(r=='leider'&&S.me&&isL()){document.getElementById('sub').textContent='Wedstrijdleider';nav.innerHTML='';rLeider();if(!keep)scrollTo(0,0);return}
@@ -268,11 +310,12 @@ function route(keep){let r=location.hash.slice(1);
  document.getElementById('sub').textContent=P(S.me).name;
  const nw=S.meld.filter(m=>!m.gezien).length;
  nav.innerHTML=TABS.map(([k,t])=>`<a href="#${k}" class="${k==r?'on':''} ${k=='afmelden'&&k!=r?'af':''}"><svg viewBox="0 0 24 24">${ic[k]}</svg>${t}</a>`).join('')+(isL()?`<a href="#leider"><svg viewBox="0 0 24 24">${ic.leider}</svg>Leider${nw?' ('+nw+')':''}</a>`:'');
- ({home:rHome,stand:rStand,uitslagen:rUitslagen,mijn:rMijn,afmelden:rAfmelden})[r]();if(!keep)scrollTo(0,0)}
+ ({home:rHome,stand:rStand,uitslagen:rUitslagen,mijn:rMijn,wwt:rWwt,afmelden:rAfmelden})[r]();if(!keep)scrollTo(0,0)}
 const go=h=>{if(location.hash=='#'+h)route();else location.hash=h};
 
 let bip=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();bip=e;if(!location.hash||location.hash=='#home')route(1)});
-document.addEventListener('click',async e=>{const b=e.target.closest('[data-installeer],[data-herlaad],[data-links],[data-kopl],[data-deel],[data-wtw],[data-kopie],[data-schud],[data-lafm],[data-lin],[data-instin],[data-os],[data-instx],[data-go],[data-uit],[data-intrek]');if(!b)return;
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-installeer],[data-herlaad],[data-links],[data-kopl],[data-deel],[data-wtw],[data-kopie],[data-schud],[data-lafm],[data-lin],[data-instin],[data-os],[data-instx],[data-go],[data-uit],[data-intrek],[data-wwt]');if(!b)return;
+ if(b.dataset.wwt){wwtSel=b.dataset.wwt;rWwt();return}
  if(b.dataset.installeer&&bip){bip.prompt();const c=await bip.userChoice;bip=null;if(c.outcome=='accepted'){S.inst=1;save()}route(1);return}
  if(b.dataset.herlaad){start();return}
  if(b.dataset.os){os=b.dataset.os;route(1);return}
