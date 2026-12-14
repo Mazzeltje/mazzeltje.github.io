@@ -78,6 +78,12 @@ nav a.af{color:var(--rd)}
 .melding{border-left:5px solid var(--rd)}
 .melding.nieuw{box-shadow:0 0 0 2px var(--rd)}
 .small{font-size:13px}
+.tops{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:8px}
+.tops div{background:var(--navy);color:#fff;border-radius:16px;padding:14px}
+.tops span{display:block;font-size:14px;color:#c9d3f5}.tops b{display:block;font-size:40px;line-height:1.05;color:var(--yel)}
+.tops em{display:block;font-style:normal;font-size:13px;color:#c9d3f5}.tops small{display:block;margin-top:8px;font-size:14px;font-weight:700}.tops small .mu{color:#c9d3f5;font-weight:400}
+.stats.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.hi{background:var(--yel);color:#0b1f6b;border-radius:8px;padding:2px 8px;font-weight:800}
 .mini{display:block;margin:6px 0 0 auto;border:2px solid var(--ln);background:transparent;border-radius:10px;padding:6px 12px;min-height:40px;font-weight:800;font-size:14px;cursor:pointer}
 .mini.k{border-color:var(--rd);color:var(--rd)}
 .inst{border:2px solid var(--yel)}
@@ -208,14 +214,16 @@ function rUitslagen(){const nx=komend()[0],ps=D.matches.filter(m=>played(m.n)&&(
 
 function rMijn(){const me=P(S.me),c=calc(me,L),ms=D.matches.filter(m=>res(m.n,S.me)).reverse(),k=komend().slice(0,6);
  const rij=D.matches.filter(m=>m.d<=TODAY||res(m.n,S.me)).slice().reverse();
- const best=ms.reduce((b,m)=>{const r=res(m.n,S.me),pt=r[0]/moyFor(me,m.n)*10;return !b||pt>b.pt?{m,pt}:b},null);
+ const maxG=Math.max(0,...ms.map(m=>res(m.n,S.me)[0])),maxS=Math.max(0,...ms.map(m=>res(m.n,S.me)[1]||0));
+ const bg=ms.filter(m=>res(m.n,S.me)[0]==maxG),bs=ms.filter(m=>(res(m.n,S.me)[1]||0)==maxS);
+ const wn=L=>L.length?dLang(L[0].d)+(L.length>1?` <span class="mu">(${L.length} keer)</span>`:''):'';
  app.innerHTML=`<h1>Mijn wedstrijden</h1>
- <div class="stats"><div><b>${mo1(me)}</b><span>moyenne deel 1</span></div><div><b>${moy2(me)}</b><span>moyenne deel 2</span></div><div><b>${c.hs}</b><span>hoogste serie</span></div></div>
- ${best?`<div class="note">Beste partij: <b>${f2(best.pt)}</b> punten op ${dLang(best.m.d)}.</div>`:''}
+ ${ms.length?`<div class="tops"><div><span>Beste partij</span><b>${maxG}</b><em>caramboles</em><small>${wn(bg)}</small></div><div><span>Hoogste serie</span><b>${maxS}</b><em>caramboles achter elkaar</em><small>${wn(bs)}</small></div></div>`:''}
+ <div class="stats two"><div><b>${mo1(me)}</b><span>moyenne deel 1</span></div><div><b>${moy2(me)}</b><span>moyenne deel 2</span></div></div>
  <h2>Komende speeldagen</h2><ul class="list">${k.map(m=>{const af=afwBij(S.me,m.n),tg=tegen(S.me,m.n);return `<li><div><b>${dLang(m.d)}</b><div class="mu small">${af?'':tg?'tegen '+esc(P(tg).name):tg===0?'vrij':'indeling volgt'}</div></div><span class="r">${af?'<span class="pill r">afgemeld</span><button class="mini" data-intrek="'+m.n+'">Toch spelen</button>':'<span class="pill g">ik speel</span><button class="mini k" data-go="afmelden" data-pre="'+m.n+'">Kan niet</button>'}</span></li>`}).join('')}</ul>
- <h2>Alle speeldagen tot nu toe</h2><p class="mu small">${ms.length} keer gespeeld van ${rij.filter(m=>m.d<=TODAY).length} speeldagen.</p><table><thead><tr><th>Wedstr.</th><th>Datum</th><th>Gemaakt</th><th>Punten</th><th>Serie</th></tr></thead><tbody>${rij.map(m=>{const r=res(m.n,S.me),te=moyFor(me,m.n);
+ <h2>Alle speeldagen tot nu toe</h2><p class="mu small">${ms.length} keer gespeeld van ${rij.filter(m=>m.d<=TODAY).length} speeldagen. Je beste partij en hoogste serie zijn geel gemaakt.</p><table><thead><tr><th>Wedstr.</th><th>Datum</th><th>Gemaakt</th><th>Punten</th><th>Serie</th></tr></thead><tbody>${rij.map(m=>{const r=res(m.n,S.me),te=moyFor(me,m.n);
  if(!r)return `<tr><td>${m.n}</td><td>${dKort(m.d)}</td><td colspan="3" class="mu" style="text-align:center">${played(m.n)?'niet gespeeld':'nog geen uitslagen'}</td></tr>`;
- return `<tr><td>${m.n}</td><td>${dKort(m.d)}${m.d>TODAY?'<div class="small" style="color:var(--gr)">vooruit gespeeld</div>':''}</td><td>${r[0]}/${te}</td><td><b>${f2(r[0]/te*10)}</b></td><td>${r[1]}</td></tr>`}).join('')}</tbody></table>`}
+ return `<tr><td>${m.n}</td><td>${dKort(m.d)}${m.d>TODAY?'<div class="small" style="color:var(--gr)">vooruit gespeeld</div>':''}</td><td>${r[0]==maxG?`<span class="hi">${r[0]}</span>`:r[0]}</td><td><b>${f2(r[0]/te*10)}</b></td><td>${r[1]==maxS?`<span class="hi">${r[1]}</span>`:r[1]}</td></tr>`}).join('')}</tbody></table>`}
 
 let pre=null,deel=null;
 function rAfmelden(){const kk=komend();if(pre)deel=pre>D.split?2:1;if(!deel)deel=kk.length&&kk[0].n<=D.split?1:2;
