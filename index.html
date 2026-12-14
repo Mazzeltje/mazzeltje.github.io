@@ -282,7 +282,7 @@ function rWwt(){const L=(D.wwt||[]).slice().sort((a,b)=>b.seizoen.localeCompare(
  ${L.length>1?`<div class="sel">${L.map(x=>`<button class="${x===W?'on':''}" data-wwt="${esc(x.seizoen)}">${esc(x.seizoen)}</button>`).join('')}</div>`:''}
  ${nx?`<div class="card big"><span class="mu">${nx.datum==TODAY?'Vandaag':'Volgende wedstrijd'}</span><div style="font-size:22px;font-weight:800;margin:4px 0">${(x=>x[0].toUpperCase()+x.slice(1))(dLang(nx.datum))}${nx.tijd?', '+esc(nx.tijd):''}</div><span class="mu">${nx.thuis?'Thuiswedstrijd':'Uitwedstrijd'}</span>
   <div class="vs"><div><b>${nx.thuis?'’t Mazzeltje':esc(nx.tegen)}</b></div><i>tegen</i><div><b>${nx.thuis?esc(nx.tegen):'’t Mazzeltje'}</b></div></div>${nx.opm?`<span class="mu small">${esc(nx.opm)}</span>`:''}</div>`:''}
- <h2>Stand${W.stand_na?' na '+esc(W.stand_na):''}</h2>
+ <h2>${W.stand_na?esc(W.stand_na):'Stand'}</h2>
  ${st.length?`<table><thead><tr><th>#</th><th>Club</th><th>Punten</th></tr></thead><tbody>${st.map(r=>`<tr class="${isMz(r.club)?'me':''}"><td class="rk">${rk(r)}</td><td>${esc(r.club)}</td><td><b>${fp(r.punten)}</b></td></tr>`).join('')}</tbody></table>`:'<div class="card mu">Nog geen stand.</div>'}
  <h2>Wedstrijden van ’t Mazzeltje</h2>
  ${wd.length?`<table><thead><tr><th style="text-align:left">Datum</th><th>Tegenstander</th><th>Waar</th></tr></thead><tbody>${wd.map(w=>`<tr style="${w.datum<TODAY?'opacity:.5':''}" class="${nx&&w===nx?'me':''}"><td style="text-align:left;white-space:nowrap">${dKort(w.datum)}${w.tijd?`<div class="small mu">${esc(w.tijd)}</div>`:''}</td><td>${esc(w.tegen)}${w.opm?`<div class="small mu">${esc(w.opm)}</div>`:''}</td><td>${w.thuis?'<span class="pill g">Thuis</span>':'<span class="pill">Uit</span>'}</td></tr>`).join('')}</tbody></table>
