@@ -91,6 +91,27 @@ nav a.af{color:var(--rd)}
 .inst ol{margin:8px 0;padding-left:22px}.inst li{margin:6px 0}
 .seg{display:flex;gap:6px;margin:8px 0}.seg button{flex:1;border:1px solid var(--ln);background:var(--card);border-radius:10px;min-height:40px;font-weight:700;cursor:pointer}.seg button.on{background:var(--navy);color:#fff}
 .x{float:right;border:0;background:transparent;font-size:22px;line-height:1;cursor:pointer;color:var(--mu);min-width:44px;min-height:44px;margin:-10px -10px 0 0}
+/* speeltijden: van/tot kiezen met twee scrollwieltjes */
+.tijd{display:flex;align-items:center;gap:8px;width:100%;border:1px dashed var(--ln);background:transparent;border-radius:12px;padding:10px 12px;min-height:48px;margin-top:8px;cursor:pointer;text-align:left;font-weight:700}
+.big .tijd{border-color:#4660b0;color:#fff}.tijd svg{flex:none;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}.tijd span{margin-left:auto;font-size:13px;font-weight:600;opacity:.8}
+.tijd.gk{border-style:solid;border-color:var(--yel)}
+.tlink{border:0;background:var(--tint);border-radius:8px;padding:6px 10px;margin-top:6px;min-height:36px;font-size:14px;cursor:pointer;color:var(--ink)}.tlink u{color:var(--mu);font-size:13px}
+.sheetbg{position:fixed;inset:0;background:#0008;z-index:20;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--card);width:100%;max-width:520px;border-radius:20px 20px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom));max-height:96vh;overflow:auto}
+.sheet h3{margin:0;font-size:21px}
+.wielen{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center;margin:14px 0 6px}
+.wielen>i{font-style:normal;font-weight:800;color:var(--mu);padding-top:24px}
+.wielen label{display:block;text-align:center;font-weight:800;margin-bottom:4px}
+.wiel{position:relative;height:220px;overflow-y:scroll;scroll-snap-type:y mandatory;border:1px solid var(--ln);border-radius:14px;background:var(--tint);scrollbar-width:none;overscroll-behavior:contain}
+.wiel::-webkit-scrollbar{display:none}
+.wiel div{height:44px;line-height:44px;text-align:center;font-size:20px;scroll-snap-align:center;color:var(--mu);transition:color .15s,font-size .15s}
+.wiel div.on{color:var(--ink);font-size:26px;font-weight:800}
+.wiel div.leeg{scroll-snap-align:none}
+.wielwrap{position:relative}.wielwrap:after{content:"";position:absolute;left:6px;right:6px;top:50%;height:44px;margin-top:-22px;border-top:2px solid var(--yel);border-bottom:2px solid var(--yel);pointer-events:none;border-radius:4px}
+.tmsg{border-radius:10px;padding:10px 12px;font-size:15px;margin:10px 0;background:var(--tint)}
+.tmsg.ok{background:light-dark(#dcf5e2,#123a1e);color:var(--gr)}.tmsg.fout{background:light-dark(#ffe3d6,#4a2210);color:var(--rd)}
+label.alle{display:flex;gap:10px;align-items:center;margin:6px 0 12px;cursor:pointer}label.alle input{width:22px;height:22px;accent-color:#0b1f6b}
+.uur{display:inline-block;font-size:12px;font-weight:800;background:var(--yel);color:#0b1f6b;border-radius:8px;padding:1px 7px;margin-bottom:4px}
 @media(max-width:380px){th,td{padding:8px 5px;font-size:14px}}
 </style>
 </head>
@@ -147,6 +168,18 @@ function eff(n){const B=D.indeling[n];if(!B)return null;
  return{paren,volgt:[...new Set(volgt)]}}
 const tegen=(id,n)=>{const I=eff(n);if(!I)return null;for(const [a,b] of I.paren){if(a==id)return b;if(b==id)return a}return I.volgt.includes(id)?0:null};
 const f2=x=>x.toFixed(2).replace('.',',');
+// speeltijden: minuten na middernacht (840 = 14:00)
+const hm=m=>pad(Math.floor(m/60))+':'+pad(m%60);
+const duurTxt=m=>m%60?(Math.floor(m/60)+',5 uur').replace(/^0,5 uur$/,'een half uur'):m/60==1?'1 uur':m/60+' uur';
+const eigenTijd=(id,n)=>(D.st||{})[id+'-'+n]||null;
+const venster=(id,n)=>{const T=D.tijd,x=eigenTijd(id,n);return x?[Math.max(T.aanvang,x[0]),Math.min(T.einde,x[1])]:[T.aanvang,T.einde]};
+const metTijden=(n,ids)=>D.tijd&&ids.some(id=>eigenTijd(id,n));
+// ongeveer hoe laat begint elke partij? (partijen op volgorde, wie klaar is laat de volgende beginnen)
+function planning(n,paren){const T=D.tijd,tf=Array(Math.max(1,T.tafels||1)).fill(T.aanvang);
+ return paren.map(([a,b])=>{const wa=venster(a,n),wb=venster(b,n),i=tf.indexOf(Math.min(...tf)),s=Math.max(tf[i],wa[0],wb[0]);tf[i]=s+T.duur;return{s,past:s+T.duur<=Math.min(wa[1],wb[1])}})}
+const tijdIc='<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
+function tijdKnop(n,cls){if(!D.tijd)return'';const x=eigenTijd(S.me,n);
+ return `<button class="tijd ${x?'gk':''} ${cls||''}" data-tijd="${n}">${tijdIc}<em style="font-style:normal">${x?`Ik kan van <b>${hm(x[0])}</b> tot <b>${hm(x[1])}</b>`:'Ik kan de hele middag'}</em><span>${x?'wijzigen':'tijd kiezen'}</span></button>`}
 const app=document.getElementById('app'),nav=document.getElementById('nav');
 const toast=t=>{const e=document.getElementById('toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',3800)};
 const ic={home:'<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',stand:'<path d="M5 20V10M12 20V4M19 20v-7"/>',uitslagen:'<rect x="4" y="4" width="16" height="17" rx="2"/><path d="M8 2v4M16 2v4M4 10h16"/>',mijn:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/>',afmelden:'<circle cx="12" cy="12" r="9"/><path d="M8 8l8 8M16 8l-8 8"/>',wwt:'<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/>',leider:'<path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8M10 20a2 2 0 0 0 4 0"/>'};
@@ -163,6 +196,8 @@ async function load(){
  const err=R.find(x=>x.error);if(err)throw err.error;
  const [z,l,sd,u,ind,a]=R.map(x=>x.data);
  D.minMoy=z.min_moy;D.split=z.split;
+ D.tijd=z.aanvang!=null?{aanvang:z.aanvang,einde:z.einde,duur:z.duur,tafels:z.tafels}:null;D.st={};
+ if(D.tijd){const T=await sb.from('speeltijd').select('lid,n,van,tot');if(T.error)D.tijd=null;else T.data.forEach(x=>D.st[x.lid+'-'+x.n]=[x.van,x.tot])}
  D.players=l.map(p=>({id:p.id,name:p.naam,moy1:+p.moy1,moy2:p.moy2,actief:p.actief}));D.leiders=l.filter(p=>p.leider).map(p=>p.id);
  D.matches=sd.map(x=>({n:x.n,d:x.datum}));
  D.results={};u.forEach(x=>{(D.results[x.n]=D.results[x.n]||{})[x.lid]=[x.gemaakt,x.serie]});
@@ -191,6 +226,8 @@ function rHome(){const me=P(S.me),k=komend(),t=table(L),mine=t.find(r=>r.p.id==S
   if(af)h+=`<p style="margin:12px 0"><span class="pill r">Je bent afgemeld</span></p><p class="mu" style="margin:0 0 12px">De wedstrijdleider weet ervan en deelt je niet in.</p><button class="btn o" style="color:#fff" data-intrek="${nx.n}">Toch spelen? Afmelding intrekken</button>`;
   else{h+=tg?`<div class="vs"><div><b>${esc(voor(S.me))}</b><span class="mu">${moyFor(me,nx.n)} te maken</span></div><i>tegen</i><div><b>${esc(P(tg).name)}</b><span class="mu">${moyFor(P(tg),nx.n)} te maken</span></div></div>`:tg===0?`<p>Je bent ingedeeld, je <b>tegenstander volgt</b> nog.</p>`:`<p class="mu">De indeling is nog niet bekend.</p>`;
    h+=`<button class="btn y" data-go="afmelden" data-pre="${nx.n}">Ik kan niet: afmelden</button>`}
+  if(!af)h+=tijdKnop(nx.n);
+  if(!af&&tg&&metTijden(nx.n,[S.me,tg])){const I=eff(nx.n),i=I.paren.findIndex(p=>p.includes(S.me));if(i>=0)h+=`<p style="margin:10px 0 0">Jullie beginnen rond <b>${hm(planning(nx.n,I.paren)[i].s)}</b>.</p>`}
   h+=`<button class="btn o" style="color:#fff;margin-top:8px" data-go="uitslagen">Alle partijen van ${dKort(nx.d)} bekijken</button>`
   h+='</div>'}
  if(mine&&mine.c)h+=`<div class="stats"><div><b>${mine.rk}</b><span>positie</span></div><div><b>${f2(mine.gp)}</b><span>gem. punten</span></div><div><b>${mine.c}</b><span>gespeeld</span></div></div>`;
@@ -208,9 +245,9 @@ function rStand(){const t=table(L),pv={};if(PREV)table(PREV).forEach(r=>pv[r.p.i
 function rWtw(n){const I=eff(n),af=afwDag(n);
  if(!I)return `<p class="mu">Wedstrijd ${n}, ${dLang(M(n).d)}</p><div class="card mu">De indeling voor deze speeldag is nog niet gemaakt.</div>`;
  const kant=(id,ri)=>{const p=P(id),te=moyFor(p,n),x=res(n,id);return `<div style="text-align:${ri?'right':'left'}"><b>${esc(p.name)}</b><div class="mu small">${x?`<b style="color:var(--ink);font-size:16px">${x[0]}</b>/${te} · ${f2(x[0]/te*10)} pnt`:te+' te maken'}</div></div>`};
- const klaar=I.paren.filter(([a,b])=>res(n,a)&&res(n,b)).length,lv=M(n).d==TODAY;
+ const klaar=I.paren.filter(([a,b])=>res(n,a)&&res(n,b)).length,lv=M(n).d==TODAY,pl=metTijden(n,I.paren.flat())?planning(n,I.paren):null;
  return `<p class="mu">Wedstrijd ${n}, ${dLang(M(n).d)} · ${I.paren.length} partijen ${lv?`<span class="pill r">● live ${klaar}/${I.paren.length}</span>`:''}</p>
- <ul class="list">${I.paren.map(([a,b])=>`<li style="display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;${a==S.me||b==S.me?'border:2px solid #ffe600':''}">${kant(a,0)}<span class="mu small">tegen</span>${kant(b,1)}</li>`).join('')}</ul>
+ <ul class="list">${I.paren.map(([a,b],i)=>`<li style="display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;${a==S.me||b==S.me?'border:2px solid #ffe600':''}">${kant(a,0)}<span class="mu small" style="text-align:center">${pl?`<span class="uur">${hm(pl[i].s)}</span><br>`:''}tegen</span>${kant(b,1)}</li>`).join('')}</ul>${pl?'<p class="mu small">De tijden zijn ongeveer: wie klaar is, laat de volgende partij beginnen.</p>':''}
  ${I.volgt.length?`<p class="small">Tegenstander volgt: <b>${I.volgt.map(id=>esc(P(id).name)).join(', ')}</b></p>`:''}${af.length?`<p class="small" style="color:var(--rd)">Afwezig: ${af.map(esc).join(', ')}</p>`:''}
  ${lv?'<p class="mu small">De uitslagen verschijnen hier vanzelf zodra ze in het scorebord worden ingevuld.</p>':''}`}
 function rUitslagen(){const nx=komend()[0],ps=D.matches.filter(m=>played(m.n)&&(!nx||m.n!=nx.n)).reverse();if(uitSel==null)uitSel=nx?nx.n:L;
@@ -239,7 +276,7 @@ function rMijn(){const me=P(S.me),c=calc(me,L),ms=D.matches.filter(m=>res(m.n,S.
  app.innerHTML=`<h1>Mijn wedstrijden</h1>
  ${ms.length?`<div class="tops"><div><span>Beste partij</span><b>${maxG}</b><em>caramboles</em><small>${wn(bg)}</small></div><div><span>Hoogste serie</span><b>${maxS}</b><em>caramboles achter elkaar</em><small>${wn(bs)}</small></div></div>`:''}
  <div class="stats two"><div><b>${mo1(me)}</b><span>moyenne deel 1</span></div><div><b>${moy2(me)}</b><span>moyenne deel 2</span></div></div>
- <h2>Komende speeldagen</h2><ul class="list">${k.map(m=>{const af=afwBij(S.me,m.n),tg=tegen(S.me,m.n);return `<li><div><b>${dLang(m.d)}</b><div class="mu small">${af?'':tg?'tegen '+esc(P(tg).name):tg===0?'tegenstander volgt':'indeling volgt'}</div></div><span class="r">${af?'<span class="pill r">afgemeld</span><button class="mini" data-intrek="'+m.n+'">Toch spelen</button>':'<span class="pill g">ik speel</span><button class="mini k" data-go="afmelden" data-pre="'+m.n+'">Kan niet</button>'}</span></li>`}).join('')}</ul>
+ <h2>Komende speeldagen</h2><ul class="list">${k.map(m=>{const af=afwBij(S.me,m.n),tg=tegen(S.me,m.n);return `<li><div><b>${dLang(m.d)}</b><div class="mu small">${af?'':tg?'tegen '+esc(P(tg).name):tg===0?'tegenstander volgt':'indeling volgt'}</div>${!af&&D.tijd?(x=>`<button class="tlink" data-tijd="${m.n}">🕑 ${x?`<b>${hm(x[0])}–${hm(x[1])}</b>`:'hele middag'} <u>wijzig</u></button>`)(eigenTijd(S.me,m.n)):''}</div><span class="r">${af?'<span class="pill r">afgemeld</span><button class="mini" data-intrek="'+m.n+'">Toch spelen</button>':'<span class="pill g">ik speel</span><button class="mini k" data-go="afmelden" data-pre="'+m.n+'">Kan niet</button>'}</span></li>`}).join('')}</ul>
  ${moyHist(me)}
  <h2>Alle speeldagen tot nu toe</h2><p class="mu small">${ms.length} keer gespeeld van ${rij.filter(m=>m.d<=TODAY).length} speeldagen. Je beste partij en hoogste serie zijn geel gemaakt.</p><table><thead><tr><th>Wedstr.</th><th>Datum</th><th>Gemaakt</th><th>Punten</th><th>Serie</th></tr></thead><tbody>${rij.map(m=>{const r=res(m.n,S.me),te=moyFor(me,m.n);
  if(!r)return `<tr><td>${m.n}</td><td>${dKort(m.d)}</td><td colspan="3" class="mu" style="text-align:center">${played(m.n)?'niet gespeeld':'nog geen uitslagen'}</td></tr>`;
@@ -292,7 +329,7 @@ function rLeider(){const nw=S.meld.filter(m=>!m.gezien).length,k=komend().slice(
  const I=eff(wtw),af=ag.filter(x=>x.n==wtw);
  app.innerHTML=`<h1>Wedstrijdleider</h1>
  <h2>Meldingen ${nw?`<span class="pill r">${nw} nieuw</span>`:''}</h2>
- ${S.meld.length?`<ul class="list">${S.meld.slice().reverse().slice(0,8).map(m=>`<li class="melding ${m.gezien?'':'nieuw'}"><div><b>${esc(P(m.id).name)}</b> ${m.soort=='af'?'meldt zich af':'speelt toch mee'}<div class="mu small">${m.n.map(n=>dKort(M(n).d)).join(', ')}${m.reden?' · '+esc(m.reden):''}</div></div><span class="r mu small">${esc(m.tijd)}</span></li>`).join('')}</ul>`:'<div class="card mu">Nog geen meldingen van leden.</div>'}
+ ${S.meld.length?`<ul class="list">${S.meld.slice().reverse().slice(0,8).map(m=>`<li class="melding ${m.gezien?'':'nieuw'}"><div><b>${esc(P(m.id).name)}</b> ${m.soort=='af'?'meldt zich af':m.soort=='tijd'?(m.reden?'kan alleen '+esc(m.reden).replace('-',' tot '):'kan weer de hele middag'):'speelt toch mee'}<div class="mu small">${m.n.map(n=>dKort(M(n).d)).join(', ')}${m.reden&&m.soort!='tijd'?' · '+esc(m.reden):''}</div></div><span class="r mu small">${esc(m.tijd)}</span></li>`).join('')}</ul>`:'<div class="card mu">Nog geen meldingen van leden.</div>'}
  <h2>Wie tegen wie</h2><div class="sel">${k.map(m=>`<button class="${m.n==wtw?'on':''}" data-wtw="${m.n}">${dKort(m.d)}</button>`).join('')}</div>
  <div class="card"><b>${dLang(M(wtw).d)}</b> <span class="mu small">· wedstrijd ${wtw}</span>
  ${I?`<img id="schema" alt="Speelschema wedstrijd ${wtw}" style="display:block;width:100%;border-radius:12px;margin:10px 0;border:1px solid var(--ln)">
@@ -343,7 +380,7 @@ function route(keep){let r=location.hash.slice(1);
 const go=h=>{if(location.hash=='#'+h)route();else location.hash=h};
 
 let bip=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();bip=e;if(!location.hash||location.hash=='#home')route(1)});
-document.addEventListener('click',async e=>{const b=e.target.closest('[data-installeer],[data-herlaad],[data-links],[data-kopl],[data-deel],[data-wtw],[data-kopie],[data-deelpl],[data-schud],[data-lafm],[data-lin],[data-instin],[data-os],[data-instx],[data-go],[data-uit],[data-intrek],[data-wwt]');if(!b)return;
+document.addEventListener('click',async e=>{if(e.target.closest('[data-tijd],[data-tdicht],[data-topsl],[data-theel]')||e.target.id=='sheet'){tijdKlik(e);return}const b=e.target.closest('[data-installeer],[data-herlaad],[data-links],[data-kopl],[data-deel],[data-wtw],[data-kopie],[data-deelpl],[data-schud],[data-lafm],[data-lin],[data-instin],[data-os],[data-instx],[data-go],[data-uit],[data-intrek],[data-wwt]');if(!b)return;
  if(b.dataset.wwt){wwtSel=b.dataset.wwt;rWwt();return}
  if(b.dataset.installeer&&bip){bip.prompt();const c=await bip.userChoice;bip=null;if(c.outcome=='accepted'){S.inst=1;save()}route(1);return}
  if(b.dataset.herlaad){start();return}
@@ -356,8 +393,15 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-inst
  if(b.dataset.links){const r=await sb.rpc('leider_links',{t:TOK});if(r.error){toast('Links ophalen lukte niet.');return}LINKS=r.data;route(1);return}
  b.disabled=true;
  try{
- if(b.dataset.schud){const ids=D.players.filter(p=>p.actief).map(p=>p.id).filter(id=>!afwBij(id,wtw));for(let i=ids.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[ids[i],ids[j]]=[ids[j],ids[i]]}
-  const vrij=ids.length%2?ids.pop():null,paren=[...Array(ids.length/2)].map((_,i)=>[ids[2*i],ids[2*i+1]]);if(vrij)paren.push([vrij,null]);
+ if(b.dataset.schud){const ids0=D.players.filter(p=>p.actief).map(p=>p.id).filter(id=>!afwBij(id,wtw));let best=null,bc=1e9;
+  // met speeltijden: vaak schudden en de indeling houden waarin de meeste partijen in ieders tijd passen
+  for(let t=0;t<(D.tijd?400:1);t++){const ids=ids0.slice();for(let i=ids.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[ids[i],ids[j]]=[ids[j],ids[i]]}
+   const vrij=ids.length%2?ids.pop():null;let pr=[...Array(ids.length/2)].map((_,i)=>[ids[2*i],ids[2*i+1]]),c=0;
+   if(D.tijd){const ov=([a,b])=>{const x=venster(a,wtw),y=venster(b,wtw);return Math.min(x[1],y[1])-Math.max(x[0],y[0])};c=pr.filter(p=>ov(p)<D.tijd.duur).length*10;
+    pr.sort((p,q)=>Math.max(venster(p[0],wtw)[0],venster(p[1],wtw)[0])-Math.max(venster(q[0],wtw)[0],venster(q[1],wtw)[0])||Math.min(venster(p[0],wtw)[1],venster(p[1],wtw)[1])-Math.min(venster(q[0],wtw)[1],venster(q[1],wtw)[1]));
+    c+=planning(wtw,pr).filter(x=>!x.past).length}
+   if(c<bc){bc=c;best={pr,vrij}}if(!c)break}
+  const vrij=best.vrij,paren=best.pr.slice();if(vrij)paren.push([vrij,null]);if(bc)setTimeout(()=>toast('Let op: niet elke partij past in de tijden die de leden hebben gekozen.'),3900);
   await rpc('leider_indeling',{dag:wtw,paren});route(1);toast('Nieuwe indeling opgeslagen.');return}
  if(b.dataset.lafm){const id=+document.getElementById('lid').value,n=+document.getElementById('ldag').value;if(afwBij(id,n)){toast(P(id).name+' is die dag al afgemeld.');return}
   await rpc('leider_afwezig',{lid_id:id,dag:n,af:true,reden:document.getElementById('lrd').value.trim()});route(1);toast(P(id).name+' is afgemeld.');return}
@@ -376,11 +420,41 @@ document.addEventListener('submit',async e=>{e.preventDefault();const n=[...docu
  try{await rpc('afmelden',{dagen:n,reden:document.getElementById('rd').value.trim()})}catch(x){bt.disabled=false;bt.textContent='Afmelding versturen';return}
  go('home');toast(`Verstuurd! Je bent afgemeld voor ${n.length} speeldag${n.length>1?'en':''}.`)});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState=='visible'&&S.me)opnieuw()});
+// ---- speeltijd kiezen: een venster met twee scrollwieltjes (per half uur) ----
+let TS=null;const RH=44;
+function tijdOpen(n){const T=D.tijd,x=eigenTijd(S.me,n),stap=30,vans=[],tots=[];
+ for(let m=T.aanvang;m<T.einde;m+=stap)vans.push(m);for(let m=T.aanvang+stap;m<=T.einde;m+=stap)tots.push(m);
+ TS={n,vans,tots};const wd=dt(M(n).d).getDay(),zelfde=komend().filter(m=>m.n>n&&dt(m.d).getDay()==wd);
+ const wiel=(id,L)=>`<div class="wielwrap"><div class="wiel" id="${id}" tabindex="0"><div class="leeg"></div><div class="leeg"></div>${L.map(m=>`<div>${hm(m)}</div>`).join('')}<div class="leeg"></div><div class="leeg"></div></div></div>`;
+ document.body.insertAdjacentHTML('beforeend',`<div class="sheetbg" id="sheet"><div class="sheet" role="dialog" aria-label="Speeltijd kiezen">
+ <button class="x" data-tdicht="1" aria-label="Sluiten">×</button><h3>Wanneer kun je spelen?</h3><p class="mu" style="margin:2px 0 0">${(d=>d[0].toUpperCase()+d.slice(1))(dLang(M(n).d))}</p>
+ <div class="wielen"><div><label>Van</label>${wiel('wv',vans)}</div><i>tot</i><div><label>Tot</label>${wiel('wt',tots)}</div></div>
+ <div class="tmsg" id="tmsg"></div>
+ ${zelfde.length?`<label class="alle"><input type="checkbox" id="talle"> Ook voor alle volgende ${DG[wd]}en (${zelfde.length})</label>`:''}
+ <button class="btn y" data-topsl="1">Opslaan</button><button class="btn o" data-theel="1">Ik kan de hele middag</button></div></div>`);
+ document.body.style.overflow='hidden';
+ const zet=(id,L,v)=>{const w=document.getElementById(id);w.scrollTop=Math.max(0,L.indexOf(v))*RH;w.addEventListener('scroll',()=>{clearTimeout(w.t);w.t=setTimeout(tijdCheck,60)})};
+ zet('wv',vans,x?x[0]:T.aanvang);zet('wt',tots,x?x[1]:T.einde);tijdCheck()}
+const wielW=(id,L)=>L[Math.max(0,Math.min(L.length-1,Math.round(document.getElementById(id).scrollTop/RH)))];
+function tijdCheck(){if(!TS)return;const v=wielW('wv',TS.vans),t=wielW('wt',TS.tots),d=D.tijd.duur,e=document.getElementById('tmsg');
+ [['wv',TS.vans,v],['wt',TS.tots,t]].forEach(([id,L,w])=>[...document.getElementById(id).children].filter(c=>!c.classList.contains('leeg')).forEach((c,i)=>c.classList.toggle('on',L[i]==w)));
+ TS.ok=t-v>=d;e.className='tmsg '+(TS.ok?'ok':'fout');
+ e.innerHTML=t<=v?'De eindtijd moet na de begintijd liggen.':TS.ok?`Je kunt <b>${duurTxt(t-v)}</b>. Je wordt ingedeeld tegen iemand die in deze tijd ook kan.`:`Dat is te kort: een partij duurt ongeveer <b>${duurTxt(d)}</b>. Kies een later eindtijd of een eerdere begintijd.`}
+function tijdDicht(){document.getElementById('sheet')?.remove();document.body.style.overflow='';TS=null}
+async function tijdKlik(e){const b=e.target.closest('[data-tijd],[data-tdicht],[data-topsl],[data-theel]');
+ if(!b){if(e.target.id=='sheet')tijdDicht();return}
+ if(b.dataset.tijd){tijdOpen(+b.dataset.tijd);return}
+ if(b.dataset.tdicht){tijdDicht();return}
+ const n=TS.n,wd=dt(M(n).d).getDay(),dagen=[n,...(document.getElementById('talle')?.checked?komend().filter(m=>m.n>n&&dt(m.d).getDay()==wd).map(m=>m.n):[])];
+ let v=null,t=null;if(b.dataset.topsl){v=wielW('wv',TS.vans);t=wielW('wt',TS.tots);if(!TS.ok){toast(t<=v?'De eindtijd moet na de begintijd liggen.':'Te kort: een partij duurt ongeveer '+duurTxt(D.tijd.duur)+'.');return}
+  if(v==D.tijd.aanvang&&t==D.tijd.einde){v=null;t=null}}
+ b.disabled=true;try{await rpc('speeltijd_kiezen',{dagen,van_min:v,tot_min:t})}catch(x){b.disabled=false;return}
+ tijdDicht();route(1);toast((v==null?'Opgeslagen: je kunt de hele middag':`Opgeslagen: ${hm(v)} tot ${hm(t)}`)+(dagen.length>1?` (${dagen.length} speeldagen)`:'')+'. De wedstrijdleider ziet het meteen.')}
 async function start(){app.innerHTML='<p class="mu" style="text-align:center;margin-top:40px">Even laden...</p>';
  try{await load()}catch(e){rFout('De gegevens konden niet worden opgehaald. Controleer je internet en probeer het opnieuw.');return}
  if(TOK&&!S.me){try{localStorage.removeItem('mz-tok')}catch(e){}app.innerHTML='<h1>Deze link werkt niet</h1><div class="card">Vraag de wedstrijdleider om je persoonlijke link opnieuw te sturen.</div>';return}
  route();
- sb.channel('mz').on('postgres_changes',{event:'*',schema:'public',table:'uitslagen'},opnieuw).on('postgres_changes',{event:'*',schema:'public',table:'indeling_afwezig'},opnieuw).on('postgres_changes',{event:'*',schema:'public',table:'afwezig'},opnieuw).on('postgres_changes',{event:'*',schema:'public',table:'indeling'},opnieuw).subscribe();
+ sb.channel('mz').on('postgres_changes',{event:'*',schema:'public',table:'uitslagen'},opnieuw).on('postgres_changes',{event:'*',schema:'public',table:'indeling_afwezig'},opnieuw).on('postgres_changes',{event:'*',schema:'public',table:'afwezig'},opnieuw).on('postgres_changes',{event:'*',schema:'public',table:'indeling'},opnieuw).on('postgres_changes',{event:'*',schema:'public',table:'speeltijd'},opnieuw).subscribe();
 }
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 addEventListener('hashchange',()=>route());
