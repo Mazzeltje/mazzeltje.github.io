@@ -170,7 +170,7 @@ const tegen=(id,n)=>{const I=eff(n);if(!I)return null;for(const [a,b] of I.paren
 const f2=x=>x.toFixed(2).replace('.',',');
 // speeltijden: minuten na middernacht (840 = 14:00)
 const hm=m=>pad(Math.floor(m/60))+':'+pad(m%60);
-const duurTxt=m=>m%60?(Math.floor(m/60)+',5 uur').replace(/^0,5 uur$/,'een half uur'):m/60==1?'1 uur':m/60+' uur';
+const duurTxt=m=>{const u=Math.floor(m/60),r=m%60;return m<60?m+' minuten':r==30?(u+',5 uur'):r?`${u} uur en ${r} minuten`:u+' uur'};
 const eigenTijd=(id,n)=>(D.st||{})[id+'-'+n]||null;
 const venster=(id,n)=>{const T=D.tijd,x=eigenTijd(id,n);return x?[Math.max(T.aanvang,x[0]),Math.min(T.einde,x[1])]:[T.aanvang,T.einde]};
 const metTijden=(n,ids)=>D.tijd&&ids.some(id=>eigenTijd(id,n));
@@ -380,7 +380,7 @@ function route(keep){let r=location.hash.slice(1);
 const go=h=>{if(location.hash=='#'+h)route();else location.hash=h};
 
 let bip=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();bip=e;if(!location.hash||location.hash=='#home')route(1)});
-document.addEventListener('click',async e=>{if(e.target.closest('[data-tijd],[data-tdicht],[data-topsl],[data-theel]')||e.target.id=='sheet'){tijdKlik(e);return}const b=e.target.closest('[data-installeer],[data-herlaad],[data-links],[data-kopl],[data-deel],[data-wtw],[data-kopie],[data-deelpl],[data-schud],[data-lafm],[data-lin],[data-instin],[data-os],[data-instx],[data-go],[data-uit],[data-intrek],[data-wwt]');if(!b)return;
+document.addEventListener('click',async e=>{const tw=e.target.closest('[data-twk]');if(tw){document.querySelectorAll('[data-twk]').forEach(x=>x.classList.toggle('on',x===tw));return}if(e.target.closest('[data-tijd],[data-tdicht],[data-topsl],[data-theel]')||e.target.id=='sheet'){tijdKlik(e);return}const b=e.target.closest('[data-installeer],[data-herlaad],[data-links],[data-kopl],[data-deel],[data-wtw],[data-kopie],[data-deelpl],[data-schud],[data-lafm],[data-lin],[data-instin],[data-os],[data-instx],[data-go],[data-uit],[data-intrek],[data-wwt]');if(!b)return;
  if(b.dataset.wwt){wwtSel=b.dataset.wwt;rWwt();return}
  if(b.dataset.installeer&&bip){bip.prompt();const c=await bip.userChoice;bip=null;if(c.outcome=='accepted'){S.inst=1;save()}route(1);return}
  if(b.dataset.herlaad){start();return}
@@ -430,7 +430,7 @@ function tijdOpen(n){const T=D.tijd,x=eigenTijd(S.me,n),stap=30,vans=[],tots=[];
  <button class="x" data-tdicht="1" aria-label="Sluiten">×</button><h3>Wanneer kun je spelen?</h3><p class="mu" style="margin:2px 0 0">${(d=>d[0].toUpperCase()+d.slice(1))(dLang(M(n).d))}</p>
  <div class="wielen"><div><label>Van</label>${wiel('wv',vans)}</div><i>tot</i><div><label>Tot</label>${wiel('wt',tots)}</div></div>
  <div class="tmsg" id="tmsg"></div>
- ${zelfde.length?`<label class="alle"><input type="checkbox" id="talle"> Ook voor alle volgende ${DG[wd]}en (${zelfde.length})</label>`:''}
+ ${komend().some(m=>m.n>n)?`<p class="mu small" style="margin:10px 0 4px">Voor welke speeldagen?</p><div class="seg" id="twelk"><button class="on" data-twk="1">Alleen deze dag</button>${zelfde.length?`<button data-twk="2">Elke ${DG[wd]}</button>`:''}<button data-twk="3">Hele seizoen</button></div>`:''}
  <button class="btn y" data-topsl="1">Opslaan</button><button class="btn o" data-theel="1">Ik kan de hele middag</button></div></div>`);
  document.body.style.overflow='hidden';
  const zet=(id,L,v)=>{const w=document.getElementById(id);w.scrollTop=Math.max(0,L.indexOf(v))*RH;w.addEventListener('scroll',()=>{clearTimeout(w.t);w.t=setTimeout(tijdCheck,60)})};
@@ -445,7 +445,7 @@ async function tijdKlik(e){const b=e.target.closest('[data-tijd],[data-tdicht],[
  if(!b){if(e.target.id=='sheet')tijdDicht();return}
  if(b.dataset.tijd){tijdOpen(+b.dataset.tijd);return}
  if(b.dataset.tdicht){tijdDicht();return}
- const n=TS.n,wd=dt(M(n).d).getDay(),dagen=[n,...(document.getElementById('talle')?.checked?komend().filter(m=>m.n>n&&dt(m.d).getDay()==wd).map(m=>m.n):[])];
+ const n=TS.n,wd=dt(M(n).d).getDay(),wk=+(document.querySelector('[data-twk].on')?.dataset.twk||1),dagen=[n,...komend().filter(m=>m.n>n&&(wk==3||wk==2&&dt(m.d).getDay()==wd)).map(m=>m.n)];
  let v=null,t=null;if(b.dataset.topsl){v=wielW('wv',TS.vans);t=wielW('wt',TS.tots);if(!TS.ok){toast(t<=v?'De eindtijd moet na de begintijd liggen.':'Te kort: een partij duurt ongeveer '+duurTxt(D.tijd.duur)+'.');return}
   if(v==D.tijd.aanvang&&t==D.tijd.einde){v=null;t=null}}
  b.disabled=true;try{await rpc('speeltijd_kiezen',{dagen,van_min:v,tot_min:t})}catch(x){b.disabled=false;return}
