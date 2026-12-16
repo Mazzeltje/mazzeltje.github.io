@@ -347,7 +347,7 @@ function rAfmelden(){const kk=komend();if(pre)deel=pre>D.split?2:1;if(!deel)deel
  pre=null}
 
 let wtw=null;
-function wtwTekst(n){const I=eff(n);return `’t Mazzeltje, wie tegen wie\n${dLang(M(n).d)} (wedstrijd ${n})\n\n`+I.paren.map(([a,b])=>`${P(a).name} (${moyFor(P(a),n)}) - ${P(b).name} (${moyFor(P(b),n)})`).join('\n')+(I.volgt.length?`\n\nTegenstander volgt: ${I.volgt.map(id=>P(id).name).join(', ')}`:'')+(afwDag(n).length?`\nAfwezig: ${afwDag(n).join(', ')}`:'')}
+function wtwTekst(n){const I=eff(n);return `’t Mazzeltje, wie tegen wie\n${dLang(M(n).d)} (wedstrijd ${n})\n\n`+(TP=>I.paren.map(([a,b],i)=>`${TP?'± '+hm(TP[i].s)+'  ':''}${P(a).name} (${moyFor(P(a),n)}) - ${P(b).name} (${moyFor(P(b),n)})`).join('\n'))(D.tijd&&I.paren.length?planning(n,I.paren):null)+(I.volgt.length?`\n\nTegenstander volgt: ${I.volgt.map(id=>P(id).name).join(', ')}`:'')+(afwDag(n).length?`\nAfwezig: ${afwDag(n).join(', ')}`:'')}
 let LINKS=null;
 const LOGO=new Image();LOGO.src='logo.png';
 function rr(c,x,y,w,h,rad){c.beginPath();c.roundRect?c.roundRect(x,y,w,h,rad):c.rect(x,y,w,h)}
@@ -359,9 +359,10 @@ function plaatje(n){const I=eff(n),af=afwDag(n),W=1080,rh=74,F='"Nunito Sans","S
  c.fillStyle='#fff';rr(c,30,25,300,140,18);c.fill();if(LOGO.complete&&LOGO.naturalWidth){const h=124,w=LOGO.naturalWidth*h/LOGO.naturalHeight;c.drawImage(LOGO,30+(300-w)/2,33,w,h)}
  c.fillStyle='#ffe600';c.font=`800 52px ${F}`;c.fillText('Speelschema wedstrijd '+n,365,95);
  c.fillStyle='#fff';c.font=`600 36px ${F}`;const d=dLang(M(n).d);c.fillText(d[0].toUpperCase()+d.slice(1),365,148);
- let y=230;I.paren.forEach(([a,b],i)=>{c.fillStyle=i%2?'#fff':'#fff3c4';rr(c,30,y,W-60,rh,10);c.fill();
+ const TP=D.tijd&&I.paren.length?planning(n,I.paren):null;let y=230;I.paren.forEach(([a,b],i)=>{c.fillStyle=i%2?'#fff':'#fff3c4';rr(c,30,y,W-60,rh,10);c.fill();
   c.fillStyle='#0b1f6b';c.beginPath();c.arc(80,y+rh/2,22,0,7);c.fill();c.fillStyle='#fff';c.font=`800 26px ${F}`;c.textAlign='center';c.fillText(i+1,80,y+rh/2+9);
-  c.fillStyle='#0b1f6b';c.font=`700 34px ${F}`;c.textAlign='right';c.fillText(P(a).name,W/2-50,y+rh/2+12);
+  if(TP){c.textAlign='left';c.fillStyle='#5d6a92';c.font=`700 24px ${F}`;c.fillText(hm(TP[i].s),116,y+rh/2+8)}
+  c.fillStyle='#0b1f6b';c.font=`700 34px ${F}`;c.textAlign='right';c.fillText(P(a).name,W/2-50,y+rh/2+12,W/2-(TP?250:130));
   c.textAlign='center';c.fillStyle='#5d6a92';c.font=`600 26px ${F}`;c.fillText('tegen',W/2,y+rh/2+9);
   c.textAlign='left';c.fillStyle='#0b1f6b';c.font=`700 34px ${F}`;c.fillText(P(b).name,W/2+50,y+rh/2+12);y+=rh+10});
  c.textAlign='left';c.fillStyle='#0b1f6b';c.font=`600 32px ${F}`;y+=40;
