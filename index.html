@@ -173,7 +173,7 @@ const hm=m=>pad(Math.floor(m/60))+':'+pad(m%60);
 const duurTxt=m=>{const u=Math.floor(m/60),r=m%60;return m<60?m+' minuten':r==30?(u+',5 uur'):r?`${u} uur en ${r} minuten`:u+' uur'};
 const eigenTijd=(id,n)=>(D.st||{})[id+'-'+n]||null;
 const venster=(id,n)=>{const T=D.tijd,x=eigenTijd(id,n);return x?[Math.max(T.aanvang,x[0]),Math.min(T.einde,x[1])]:[T.aanvang,T.einde]};
-const metTijden=(n,ids)=>D.tijd&&ids.some(id=>eigenTijd(id,n));
+const metTijden=(n,ids)=>!!D.tijd; // begintijden altijd tonen als de speelmiddag bekend is
 // ongeveer hoe laat begint elke partij? (partijen op volgorde, wie klaar is laat de volgende beginnen)
 function planning(n,paren){const T=D.tijd,tf=Array(Math.max(1,T.tafels||1)).fill(T.aanvang);
  return paren.map(([a,b])=>{const wa=venster(a,n),wb=venster(b,n),i=tf.indexOf(Math.min(...tf)),s=Math.max(tf[i],wa[0],wb[0]);tf[i]=s+T.duur;return{s,past:s+T.duur<=Math.min(wa[1],wb[1])}})}
