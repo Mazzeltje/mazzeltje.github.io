@@ -59,6 +59,7 @@ td.rk{width:2.2em;font-weight:800}
 .sel{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:8px}
 .sel button{flex:none;border:1px solid var(--ln);background:var(--card);border-radius:20px;padding:8px 12px;min-height:40px;cursor:pointer;font-size:14px}
 .sel button.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+.sel button.nx:not(.on){border:2px solid var(--navy);font-weight:800}
 .list{list-style:none;padding:0;margin:0}
 .list li{background:var(--card);border:1px solid var(--ln);border-radius:14px;padding:12px 14px;margin-bottom:8px;display:flex;gap:10px;align-items:center}
 .list li .r{margin-left:auto;text-align:right}
@@ -270,12 +271,17 @@ function rWtw(n){const I=eff(n),af=afwDag(n);
  <ul class="list">${I.paren.map(([a,b],i)=>`<li style="display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;${a==S.me||b==S.me?'border:2px solid #ffe600':''}">${kant(a,0)}<span class="mu small" style="text-align:center">${pl?`<span class="uur">${hm(pl[i].s)}</span><br>`:''}tegen</span>${kant(b,1)}</li>`).join('')}</ul>${pl?'<p class="mu small">De tijden zijn ongeveer: wie klaar is, laat de volgende partij beginnen.</p>':''}
  ${I.volgt.length?`<p class="small">Tegenstander volgt: <b>${I.volgt.map(id=>esc(P(id).name)).join(', ')}</b></p>`:''}${af.length?`<p class="small" style="color:var(--rd)">Afwezig: ${af.map(esc).join(', ')}</p>`:''}
  ${lv?'<p class="mu small">De uitslagen verschijnen hier vanzelf zodra ze in het scorebord worden ingevuld.</p>':''}`}
-function rUitslagen(){const nx=komend()[0],ps=D.matches.filter(m=>played(m.n)&&(!nx||m.n!=nx.n)).reverse();if(uitSel==null)uitSel=nx?nx.n:L;
- if(nx&&uitSel==nx.n){app.innerHTML=`<h1>Speeldag</h1><div class="sel"><button class="on" data-uit="${nx.n}">${dKort(nx.d)} · ${nx.d==TODAY?'vandaag':'volgende'}</button>${ps.map(m=>`<button data-uit="${m.n}">${dKort(m.d)}</button>`).join('')}</div>`+rWtw(nx.n);return}
+function rUitslagen(){const nx=komend()[0];if(uitSel==null)uitSel=nx?nx.n:L;
+ // op datumvolgorde: links de gespeelde dagen, dan de eerstvolgende, rechts de dagen die al zijn ingedeeld
+ const dagen=D.matches.filter(m=>(played(m.n)&&(!nx||m.n!=nx.n))||(nx&&m.n==nx.n)||(nx&&m.n>nx.n&&D.indeling[m.n]));
+ const knop=m=>`<button class="${m.n==uitSel?'on':''}${nx&&m.n==nx.n?' nx':''}" data-uit="${m.n}">${dKort(m.d)}${nx&&m.n==nx.n?` · ${nx.d==TODAY?'vandaag':'volgende'}`:''}</button>`;
+ const balk=`<h1>Speeldag</h1><div class="sel" id="dagbalk">${dagen.map(knop).join('')}</div>`;
+ const midden=()=>{const b=document.querySelector('#dagbalk button.on'),r=document.getElementById('dagbalk');if(b&&r)r.scrollLeft=b.offsetLeft-r.offsetLeft-(r.clientWidth-b.offsetWidth)/2};
+ if(nx&&uitSel>=nx.n){app.innerHTML=balk+rWtw(uitSel);midden();return}
  const rows=D.players.map(p=>({p,r:res(uitSel,p.id)})).filter(x=>x.r).map(x=>({...x,te:moyFor(x.p,uitSel)})).map(x=>({...x,pt:x.r[0]/x.te*10})).sort((a,b)=>b.pt-a.pt);
- app.innerHTML=`<h1>Speeldag</h1><div class="sel">${nx?`<button data-uit="${nx.n}">${dKort(nx.d)} · ${nx.d==TODAY?'vandaag':'volgende'}</button>`:''}${ps.map(m=>`<button class="${m.n==uitSel?'on':''}" data-uit="${m.n}">${dKort(m.d)}</button>`).join('')}</div>
+ app.innerHTML=balk+`
  <p class="mu">Wedstrijd ${uitSel}, ${dLang(M(uitSel).d)} · ${rows.length} spelers</p>
- <table><thead><tr><th>#</th><th>Naam</th><th>Gemaakt</th><th>Punten</th><th>Serie</th></tr></thead><tbody>${rows.map((x,i)=>`<tr class="${x.p.id==S.me?'me':''}"><td class="rk">${i+1}</td><td>${esc(x.p.name)}</td><td>${x.r[0]}/${x.te}</td><td><b>${f2(x.pt)}</b></td><td>${x.r[1]}</td></tr>`).join('')}</tbody></table>`}
+ <table><thead><tr><th>#</th><th>Naam</th><th>Gemaakt</th><th>Punten</th><th>Serie</th></tr></thead><tbody>${rows.map((x,i)=>`<tr class="${x.p.id==S.me?'me':''}"><td class="rk">${i+1}</td><td>${esc(x.p.name)}</td><td>${x.r[0]}/${x.te}</td><td><b>${f2(x.pt)}</b></td><td>${x.r[1]}</td></tr>`).join('')}</tbody></table>`;midden()}
 
 
 // moyennes per seizoen (eerdere seizoenen uit het scorebord + het huidige seizoen)
