@@ -112,6 +112,17 @@ nav a.af{color:var(--rd)}
 .tmsg.ok{background:light-dark(#dcf5e2,#123a1e);color:var(--gr)}.tmsg.fout{background:light-dark(#ffe3d6,#4a2210);color:var(--rd)}
 label.alle{display:flex;gap:10px;align-items:center;margin:6px 0 12px;cursor:pointer}label.alle input{width:22px;height:22px;accent-color:#0b1f6b}
 .uur{display:inline-block;font-size:12px;font-weight:800;background:var(--yel);color:#0b1f6b;border-radius:8px;padding:1px 7px;margin-bottom:4px}
+nav a{position:relative}
+nav a .dot{position:absolute;top:5px;left:calc(50% + 7px);width:12px;height:12px;border-radius:50%;background:#e0301e;border:2px solid var(--card)}
+.list li a.nwa{display:flex;gap:12px;align-items:center;color:inherit;text-decoration:none;flex:1;min-height:44px}
+.nwa .ik{flex:none;width:38px;height:44px;border-radius:6px;background:var(--tint);display:grid;place-items:center;font-size:11px;font-weight:800;color:var(--rd)}
+.list li.nwn{border:2px solid var(--rd)}
+.nwb{display:block;text-decoration:none;color:inherit;border:2px solid var(--rd);background:light-dark(#fff1ea,#3a1c10)}
+.nwb .lb{color:var(--rd);font-weight:800;font-size:14px}
+.nwb b{display:block;font-size:19px;margin:2px 0 4px}
+.pdfp{display:block;width:100%;background:#fff;border:1px solid var(--ln);border-radius:6px;margin:0 0 12px;box-shadow:0 2px 10px #0002}
+input[type=file]{width:100%;padding:12px;border:2px dashed var(--ln);border-radius:12px;background:var(--card);font-size:15px}
+.terug{display:inline-block;margin:2px 0 6px;color:var(--ink);font-weight:700;text-decoration:none;padding:8px 0;min-height:40px}
 @media(max-width:380px){th,td{padding:8px 5px;font-size:14px}}
 </style>
 </head>
@@ -167,6 +178,12 @@ function eff(n){const B=D.indeling[n];if(!B)return null;
  B.paren.forEach(([a,b])=>{if(ab(a)&&ab(b))return;if(ab(a))volgt.push(b);else if(ab(b))volgt.push(a);else paren.push([a,b])});
  return{paren,volgt:[...new Set(volgt)]}}
 const tegen=(id,n)=>{const I=eff(n);if(!I)return null;for(const [a,b] of I.paren){if(a==id)return b;if(b==id)return a}return I.volgt.includes(id)?0:null};
+// nieuws: wat dit toestel al gelezen heeft
+let GEL=[];try{GEL=JSON.parse(localStorage.getItem('mz-gelezen'))||[]}catch(e){}
+const gelezen=id=>GEL.includes(id);
+const leesMarkeer=id=>{if(!gelezen(id)){GEL.push(id);try{localStorage.setItem('mz-gelezen',JSON.stringify(GEL))}catch(e){}}};
+const ongelezen=()=>(D.nieuws||[]).filter(x=>!gelezen(x.id));
+const datJ=t=>{const x=new Date(t);return `${x.getDate()} ${MN[x.getMonth()]} ${x.getFullYear()}`};
 const f2=x=>x.toFixed(2).replace('.',',');
 // speeltijden: minuten na middernacht (840 = 14:00)
 const hm=m=>pad(Math.floor(m/60))+':'+pad(m%60);
@@ -206,12 +223,13 @@ async function load(){
  L=last();PREV=D.matches.reduce((m,x)=>x.n<L&&played(x.n)?Math.max(m,x.n):m,0);
  try{const w=await sb.from('wwt').select('*');D.wwt=w.error?[]:w.data}catch(e){D.wwt=[]}
  try{const h=await sb.from('moy_hist').select('*');D.mh=h.error?[]:h.data}catch(e){D.mh=[]}
+ try{const n=await sb.from('nieuws').select('id,titel,tekst,bestandsnaam,grootte,geplaatst').order('geplaatst',{ascending:false});D.nieuws=n.error?[]:n.data}catch(e){D.nieuws=[]}
  D.seizoen=z.naam||'';
  if(TOK&&S.me==null){const r=await sb.rpc('ik',{t:TOK});if(r.error)throw r.error;S.me=r.data}
  if(S.me&&isL()){const r=await sb.rpc('leider_meldingen',{t:TOK});if(!r.error)S.meld=r.data.reverse().map(m=>({id:m.lid,n:m.dagen,reden:m.reden,soort:m.soort,tijd:fmtT(m.tijd),gezien:m.gezien}))}
 }
 async function rpc(f,args){const r=await sb.rpc(f,{t:TOK,...args});if(r.error){toast('Dat lukte niet: '+(r.error.message||'geen verbinding'));throw r.error}await load();return r.data}
-let deb=null;const opnieuw=()=>{clearTimeout(deb);deb=setTimeout(async()=>{try{await load();const a=document.activeElement;if(a&&/INPUT|SELECT|TEXTAREA/.test(a.tagName))return;const y=scrollY;route(1);scrollTo(0,y)}catch(e){}},600)};
+let deb=null;const opnieuw=()=>{clearTimeout(deb);deb=setTimeout(async()=>{try{await load();if(/^#nieuws\/\d/.test(location.hash)){route(1,1);return}const a=document.activeElement;if(a&&/INPUT|SELECT|TEXTAREA/.test(a.tagName))return;const y=scrollY;route(1);scrollTo(0,y)}catch(e){}},600)};
 
 let os=/iPhone|iPad|Macintosh/.test(navigator.userAgent)&&!/Android/.test(navigator.userAgent)?'ios':'and';
 const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
@@ -220,7 +238,8 @@ function instCard(){if(S.inst||standalone)return'';
  return `<div class="card inst"><button class="x" data-instx="1" aria-label="Sluiten">×</button><b>Zet de app op je beginscherm</b><p class="mu small" style="margin:4px 0">Weggeklikt? Onderaan deze pagina haal je deze uitleg terug. Op je beginscherm open je de app voortaan met één tik, net als WhatsApp.</p>
  ${bip?'<button class="btn y" data-installeer="1" style="margin:8px 0">Installeren</button>':''}<div class="seg"><button class="${os=='ios'?'on':''}" data-os="ios">iPhone</button><button class="${os=='and'?'on':''}" data-os="and">Android</button></div><ol>${st.map(x=>`<li>${x}</li>`).join('')}</ol></div>`}
 function rHome(){const me=P(S.me),k=komend(),t=table(L),mine=t.find(r=>r.p.id==S.me);
- const nx=k[0];let h=`<h1>Hallo ${esc(voor(S.me))}</h1>`+instCard();
+ const nx=k[0],on=ongelezen();let h=`<h1>Hallo ${esc(voor(S.me))}</h1>`+instCard();
+ if(on.length)h+=`<a class="card nwb" href="#nieuws/${on[0].id}"><span class="lb">● Nieuw bericht</span><b>${esc(on[0].titel)}</b><span class="mu small">${datJ(on[0].geplaatst)} · tik om te lezen ›</span></a>`+(on.length>1?`<a class="btn o" href="#nieuws" style="margin:-4px 0 12px">Nog ${on.length-1} nieuw${on.length>2?'e berichten':' bericht'}</a>`:'');
  if(nx){const af=afwBij(S.me,nx.n),tg=tegen(S.me,nx.n);
   h+=`<div class="card big"><div class="mu">Volgende speeldag · wedstrijd ${nx.n}</div><div style="font-size:22px;font-weight:800">${dLang(nx.d)}</div>`;
   if(af)h+=`<p style="margin:12px 0"><span class="pill r">Je bent afgemeld</span></p><p class="mu" style="margin:0 0 12px">De wedstrijdleider weet ervan en deelt je niet in.</p><button class="btn o" style="color:#fff" data-intrek="${nx.n}">Toch spelen? Afmelding intrekken</button>`;
@@ -231,6 +250,7 @@ function rHome(){const me=P(S.me),k=komend(),t=table(L),mine=t.find(r=>r.p.id==S
   h+=`<button class="btn o" style="color:#fff;margin-top:8px" data-go="uitslagen">Alle partijen van ${dKort(nx.d)} bekijken</button>`
   h+='</div>'}
  if(mine&&mine.c)h+=`<div class="stats"><div><b>${mine.rk}</b><span>positie</span></div><div><b>${f2(mine.gp)}</b><span>gem. punten</span></div><div><b>${mine.c}</b><span>gespeeld</span></div></div>`;
+ if((D.nieuws||[]).length)h+=`<h2>Laatste nieuws</h2><ul class="list">${D.nieuws.slice(0,3).map(nwLi).join('')}</ul>`+(D.nieuws.length>3?`<a class="btn o" href="#nieuws">Alle ${D.nieuws.length} berichten</a>`:'');
  const r=res(L,S.me);
  h+=`<h2>Laatste speeldag, ${dLang(M(L).d)}</h2><div class="card">`+(r?`Je maakte <b>${r[0]}</b> van de <b>${moyFor(me,L)}</b> caramboles: <b>${f2(r[0]/moyFor(me,L)*10)}</b> punten. Hoogste serie ${r[1]}.`:'Je speelde deze keer niet mee.')+`</div>`;
  const top=t.filter(x=>x.c).slice(0,3);
@@ -281,6 +301,34 @@ function rMijn(){const me=P(S.me),c=calc(me,L),ms=D.matches.filter(m=>res(m.n,S.
  <h2>Alle speeldagen tot nu toe</h2><p class="mu small">${ms.length} keer gespeeld van ${rij.filter(m=>m.d<=TODAY).length} speeldagen. Je beste partij en hoogste serie zijn geel gemaakt.</p><table><thead><tr><th>Wedstr.</th><th>Datum</th><th>Gemaakt</th><th>Punten</th><th>Serie</th></tr></thead><tbody>${rij.map(m=>{const r=res(m.n,S.me),te=moyFor(me,m.n);
  if(!r)return `<tr><td>${m.n}</td><td>${dKort(m.d)}</td><td colspan="3" class="mu" style="text-align:center">${played(m.n)?'niet gespeeld':'nog geen uitslagen'}</td></tr>`;
  return `<tr><td>${m.n}</td><td>${dKort(m.d)}${m.d>TODAY?'<div class="small" style="color:var(--gr)">vooruit gespeeld</div>':''}</td><td>${r[0]==maxG?`<span class="hi">${r[0]}</span>`:r[0]}</td><td><b>${f2(r[0]/te*10)}</b></td><td>${r[1]==maxS?`<span class="hi">${r[1]}</span>`:r[1]}</td></tr>`}).join('')}</tbody></table>`}
+
+function nwLi(x){const n=!gelezen(x.id);return `<li class="${n?'nwn':''}"><a class="nwa" href="#nieuws/${x.id}"><span class="ik">${x.grootte!=null?'PDF':'ⓘ'}</span><div><b>${esc(x.titel)}</b><div class="mu small">${datJ(x.geplaatst)}${x.tekst?' · '+esc(x.tekst):''}</div></div><span class="r">${n?'<span class="pill r">nieuw</span>':'<span class="mu">›</span>'}</span></a></li>`}
+function rNieuws(){const N=D.nieuws||[];
+ app.innerHTML=`<h1>Laatste nieuws</h1>`+(N.length?`<ul class="list">${N.map(nwLi).join('')}</ul>`:'<div class="card mu">Er zijn nog geen berichten.</div>')}
+function rBericht(id){const x=(D.nieuws||[]).find(n=>n.id==id);
+ if(!x){app.innerHTML='<a class="terug" href="#nieuws">‹ Alle berichten</a><div class="card">Dit bericht is er niet meer.</div>';return}
+ if(app.dataset.nw==id&&document.getElementById('pdf'))return;
+ app.innerHTML=`<a class="terug" href="#nieuws">‹ Alle berichten</a><h1>${esc(x.titel)}</h1><p class="mu" style="margin-top:-6px">${datJ(x.geplaatst)}</p>${x.tekst?`<div class="card">${esc(x.tekst)}</div>`:''}
+ ${x.grootte!=null?`<button class="btn o" data-pdfdeel="${x.id}" style="margin-bottom:12px">PDF bewaren of doorsturen</button><div id="pdf"><p class="mu" style="text-align:center;margin:30px 0">Het document wordt geladen...</p></div><p class="mu small">Met twee vingers kun je inzoomen.</p>`:''}`;
+ app.dataset.nw=id;if(x.grootte!=null)toonPdf(x.id)}
+const PDFC={};let PDFJS=null;
+async function pdfData(id){if(PDFC[id])return PDFC[id];const r=await sb.from('nieuws_pdf').select('pdf').eq('id',id).single();if(r.error)throw r.error;
+ const b=atob(r.data.pdf),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return PDFC[id]=u}
+async function toonPdf(id){const el=document.getElementById('pdf');
+ try{const u=await pdfData(id);
+  if(!PDFJS){PDFJS=await import('./vendor/pdfjs/pdf.min.mjs');PDFJS.GlobalWorkerOptions.workerSrc=new URL('vendor/pdfjs/pdf.worker.min.mjs',location.href).href}
+  const doc=await PDFJS.getDocument({data:u.slice(),standardFontDataUrl:new URL('vendor/pdfjs/standard_fonts/',location.href).href}).promise;
+  if(!el.isConnected)return;el.innerHTML='';const w=el.clientWidth||600,dpr=Math.min(2,devicePixelRatio||1);
+  for(let i=1;i<=doc.numPages;i++){const pg=await doc.getPage(i),v=pg.getViewport({scale:w*dpr/pg.getViewport({scale:1}).width}),cv=document.createElement('canvas');
+   cv.className='pdfp';cv.width=Math.floor(v.width);cv.height=Math.floor(v.height);cv.setAttribute('aria-label','Pagina '+i);el.appendChild(cv);
+   await pg.render({canvasContext:cv.getContext('2d'),viewport:v}).promise;if(!el.isConnected)break}
+  doc.destroy()}
+ catch(e){console.error(e);if(el.isConnected)el.innerHTML='<div class="card">Het document kon niet worden geladen. Controleer je internet en probeer het opnieuw, of druk hierboven op <b>PDF bewaren of doorsturen</b>.</div>'}}
+async function pdfDeel(id){const x=(D.nieuws||[]).find(n=>n.id==id);let u;try{u=await pdfData(id)}catch(e){toast('Het document ophalen lukte niet.');return}
+ const f=new File([u],x.bestandsnaam||(x.titel+'.pdf'),{type:'application/pdf'});
+ if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:x.titel})}catch(e){}return}
+ const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click();toast('De PDF is opgeslagen bij je downloads.')}
+const b64=f=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]||'');r.onerror=no;r.readAsDataURL(f)});
 
 let pre=null,deel=null;
 function rAfmelden(){const kk=komend();if(pre)deel=pre>D.split?2:1;if(!deel)deel=kk.length&&kk[0].n<=D.split?1:2;
@@ -343,6 +391,12 @@ function rLeider(){const nw=S.meld.filter(m=>!m.gezien).length,k=komend().slice(
  <input type="text" id="lrd" placeholder="Reden (mag leeg blijven)"><button class="btn n" style="margin-top:10px" data-lafm="1">Afmelden</button></div>
  <h2>Agenda afwezig / vakantie</h2>
  ${ag.length?`<ul class="list">${ag.map(x=>`<li><div><b>${esc(P(x.id).name)}</b><div class="mu small">${dLang(M(x.n).d)}${x.reden?' · '+esc(x.reden):''}</div></div><span class="r"><button class="mini" data-lin="${x.id}" data-n="${x.n}">Weer aanmelden</button></span></li>`).join('')}</ul>`:'<div class="card mu">Niemand afgemeld.</div>'}
+ <h2>Nieuws plaatsen</h2><div class="card"><p class="mu small" style="margin-top:0">Bijvoorbeeld het jaarverslag of de notulen. Leden zien het bericht op hun startpagina onder <b>Laatste nieuws</b>, met een rode balk zolang ze het nog niet gelezen hebben.</p>
+ <label class="mu small" for="npdf">PDF-bestand</label><input type="file" id="npdf" accept="application/pdf,.pdf" style="margin:4px 0 10px">
+ <label class="mu small" for="ntit">Titel</label><input type="text" id="ntit" placeholder="Bijvoorbeeld: Notulen bestuursvergadering" style="margin:4px 0 10px">
+ <label class="mu small" for="ntek">Korte tekst (mag leeg blijven)</label><input type="text" id="ntek" placeholder="Bijvoorbeeld: Lees vóór de ledenvergadering" style="margin:4px 0 10px">
+ <button class="btn y" data-nplaats="1">Bericht plaatsen</button></div>
+ ${(D.nieuws||[]).length?`<ul class="list">${D.nieuws.map(x=>`<li><div><b>${esc(x.titel)}</b><div class="mu small">${datJ(x.geplaatst)}${x.grootte!=null?' · PDF':''}</div></div><span class="r" style="display:flex;gap:6px"><a class="mini" style="margin:0;text-decoration:none;color:inherit" href="#nieuws/${x.id}">Bekijk</a><button class="mini k" style="margin:0" data-nweg="${x.id}">Weghalen</button></span></li>`).join('')}</ul>`:''}
  <h2>Persoonlijke links</h2><div class="card"><p class="mu small" style="margin-top:0">Stuur ieder lid zijn eigen link. Daarmee opent de app meteen met zijn naam. Deel een link alleen met dat lid zelf.</p>
  ${LINKS?`<ul class="list">${LINKS.map(x=>{const u=appUrl(x.token),t=`Hoi ${x.naam.split(' ')[0]}! Dit is jouw persoonlijke link voor de app van ’t Mazzeltje. Tik erop en zet de app op je beginscherm:\n${u}`;return `<li><div><b>${esc(x.naam)}</b></div><span class="r" style="display:flex;gap:6px"><a class="mini k" style="text-decoration:none;margin:0" href="https://wa.me/?text=${encodeURIComponent(t)}" target="_blank" rel="noopener">WhatsApp</a> <button class="mini" style="margin:0" data-kopl="${esc(u)}">Kopieer</button></span></li>`}).join('')}</ul>`:'<button class="btn o" data-links="1">Links tonen</button>'}</div>
  <button class="btn n" data-go="home">Terug naar mijn app</button>`;
@@ -369,18 +423,21 @@ function rWwt(){const L=(D.wwt||[]).slice().sort((a,b)=>b.seizoen.localeCompare(
  ${wd.length?`<table><thead><tr><th style="text-align:left">Datum</th><th>Tegenstander</th><th>Waar</th></tr></thead><tbody>${wd.map(w=>`<tr style="${w.datum<TODAY?'opacity:.5':''}" class="${nx&&w===nx?'me':''}"><td style="text-align:left;white-space:nowrap">${dKort(w.datum)}${w.tijd?`<div class="small mu">${esc(w.tijd)}</div>`:''}</td><td>${esc(w.tegen)}${w.opm?`<div class="small mu">${esc(w.opm)}</div>`:''}</td><td>${w.thuis?'<span class="pill g">Thuis</span>':'<span class="pill">Uit</span>'}</td></tr>`).join('')}</tbody></table>
  <p class="mu small">Grijs = al gespeeld. Datums kunnen nog veranderen; de wedstrijdleider houdt dit bij.</p>`:'<div class="card mu">Nog geen wedstrijden ingevuld.</div>'}`}
 function nu(){const x=new Date();return `${x.getDate()} ${MN[x.getMonth()].slice(0,3)} ${pad(x.getHours())}:${pad(x.getMinutes())}`}
-function route(keep){let r=location.hash.slice(1);
+function route(keep,stil){let r=location.hash.slice(1);const nm=r.match(/^nieuws(?:\/(\d+))?$/);if(nm&&nm[1])leesMarkeer(+nm[1]);
  if(r=='leider'&&S.me&&isL()){document.getElementById('sub').textContent='Wedstrijdleider';nav.innerHTML='';rLeider();if(!keep)scrollTo(0,0);return}
  if(!S.me||!P(S.me)){rWho();return}
- if(!TABS.some(t=>t[0]==r))r='home';
+ if(!nm&&!TABS.some(t=>t[0]==r))r='home';
  document.getElementById('sub').textContent=P(S.me).name;
  const nw=S.meld.filter(m=>!m.gezien).length;
- nav.innerHTML=TABS.map(([k,t])=>`<a href="#${k}" class="${k==r?'on':''} ${k=='afmelden'&&k!=r?'af':''}"><svg viewBox="0 0 24 24">${ic[k]}</svg>${t}</a>`).join('')+(isL()?`<a href="#leider"><svg viewBox="0 0 24 24">${ic.leider}</svg>Leider${nw?' ('+nw+')':''}</a>`:'');
- ({home:rHome,stand:rStand,uitslagen:rUitslagen,mijn:rMijn,wwt:rWwt,afmelden:rAfmelden})[r]();if(!keep)scrollTo(0,0)}
+ nav.innerHTML=TABS.map(([k,t])=>`<a href="#${k}" class="${k==r?'on':''} ${k=='afmelden'&&k!=r?'af':''}"><svg viewBox="0 0 24 24">${ic[k]}</svg>${t}${k=='home'&&ongelezen().length?'<span class="dot" aria-label="nieuw bericht"></span>':''}</a>`).join('')+(isL()?`<a href="#leider"><svg viewBox="0 0 24 24">${ic.leider}</svg>Leider${nw?' ('+nw+')':''}</a>`:'');
+ if(nm){if(nm[1])rBericht(+nm[1]);else if(!stil)rNieuws();if(!keep)scrollTo(0,0);return}
+ app.dataset.nw='';({home:rHome,stand:rStand,uitslagen:rUitslagen,mijn:rMijn,wwt:rWwt,afmelden:rAfmelden})[r]();if(!keep)scrollTo(0,0)}
 const go=h=>{if(location.hash=='#'+h)route();else location.hash=h};
 
 let bip=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();bip=e;if(!location.hash||location.hash=='#home')route(1)});
-document.addEventListener('click',async e=>{const tw=e.target.closest('[data-twk]');if(tw){document.querySelectorAll('[data-twk]').forEach(x=>x.classList.toggle('on',x===tw));return}if(e.target.closest('[data-tijd],[data-tdicht],[data-topsl],[data-theel]')||e.target.id=='sheet'){tijdKlik(e);return}const b=e.target.closest('[data-installeer],[data-herlaad],[data-links],[data-kopl],[data-deel],[data-wtw],[data-kopie],[data-deelpl],[data-schud],[data-lafm],[data-lin],[data-instin],[data-os],[data-instx],[data-go],[data-uit],[data-intrek],[data-wwt]');if(!b)return;
+document.addEventListener('click',async e=>{const tw=e.target.closest('[data-twk]');if(tw){document.querySelectorAll('[data-twk]').forEach(x=>x.classList.toggle('on',x===tw));return}if(e.target.closest('[data-tijd],[data-tdicht],[data-topsl],[data-theel]')||e.target.id=='sheet'){tijdKlik(e);return}const b=e.target.closest('[data-installeer],[data-herlaad],[data-links],[data-kopl],[data-deel],[data-wtw],[data-kopie],[data-deelpl],[data-schud],[data-lafm],[data-lin],[data-instin],[data-os],[data-instx],[data-go],[data-uit],[data-intrek],[data-wwt],[data-nplaats],[data-nweg],[data-pdfdeel]');if(!b)return;
+ if(b.dataset.pdfdeel){pdfDeel(+b.dataset.pdfdeel);return}
+ if(b.dataset.nweg&&!b.dataset.zeker){b.dataset.zeker=1;b.textContent='Zeker? Tik nog eens';return}
  if(b.dataset.wwt){wwtSel=b.dataset.wwt;rWwt();return}
  if(b.dataset.installeer&&bip){bip.prompt();const c=await bip.userChoice;bip=null;if(c.outcome=='accepted'){S.inst=1;save()}route(1);return}
  if(b.dataset.herlaad){start();return}
@@ -406,6 +463,13 @@ document.addEventListener('click',async e=>{const tw=e.target.closest('[data-twk
  if(b.dataset.lafm){const id=+document.getElementById('lid').value,n=+document.getElementById('ldag').value;if(afwBij(id,n)){toast(P(id).name+' is die dag al afgemeld.');return}
   await rpc('leider_afwezig',{lid_id:id,dag:n,af:true,reden:document.getElementById('lrd').value.trim()});route(1);toast(P(id).name+' is afgemeld.');return}
  if(b.dataset.lin){const id=+b.dataset.lin,n=+b.dataset.n;await rpc('leider_afwezig',{lid_id:id,dag:n,af:false,reden:''});route(1);toast(P(id).name+' speelt weer mee.');return}
+ if(b.dataset.nweg){await rpc('leider_nieuws_weg',{nid:+b.dataset.nweg});route(1);toast('Het bericht is weggehaald.');return}
+ if(b.dataset.nplaats){const tit=document.getElementById('ntit').value.trim(),tek=document.getElementById('ntek').value.trim(),f=document.getElementById('npdf').files[0];
+  if(!f&&!tek){toast('Kies eerst een PDF-bestand.');return}
+  if(!tit){toast('Geef het bericht eerst een titel.');return}
+  if(f&&f.size>10e6){toast('Deze PDF is te groot (meer dan 10 MB).');return}
+  const d=f?await b64(f):null;if(f&&!atob(d.slice(0,8)).startsWith('%PDF')){toast('Dit is geen PDF-bestand.');return}
+  b.textContent='Bezig met plaatsen...';await rpc('leider_nieuws',{titel:tit,tekst:tek,pdf:d,naam:f?f.name:null});route(1);toast('Het bericht staat in de app.');return}
  if(b.dataset.intrek){await rpc('terugmelden',{dag:+b.dataset.intrek});route(1);toast('Je speelt weer mee! De wedstrijdleider is ingelicht.');return}
  }catch(x){return}finally{b.disabled=false}
  if(b.dataset.instin){S.inst=0;save();route();return}
@@ -413,7 +477,7 @@ document.addEventListener('click',async e=>{const tw=e.target.closest('[data-twk
  if(b.dataset.go){if(b.dataset.pre)pre=+b.dataset.pre;go(b.dataset.go);return}
  if(b.dataset.uit){uitSel=+b.dataset.uit;rUitslagen();return}
 });
-document.addEventListener('change',e=>{const c=e.target;if(c.type=='checkbox')c.closest('label').classList.toggle('on',c.checked)});
+document.addEventListener('change',e=>{const c=e.target;if(c.id=='npdf'){const t=document.getElementById('ntit');if(c.files[0]&&!t.value.trim())t.value=c.files[0].name.replace(/\.pdf$/i,'').replace(/[_]+/g,' ');return}if(c.type=='checkbox')c.closest('label').classList.toggle('on',c.checked)});
 document.addEventListener('submit',async e=>{e.preventDefault();const n=[...document.querySelectorAll('#af input:checked:not(:disabled)')].map(c=>+c.value);
  if(!n.length){toast('Vink eerst minstens één speeldag aan.');return}
  const bt=e.target.querySelector('button[type=submit]');bt.disabled=true;bt.textContent='Bezig met versturen...';
@@ -454,7 +518,7 @@ async function start(){app.innerHTML='<p class="mu" style="text-align:center;mar
  try{await load()}catch(e){rFout('De gegevens konden niet worden opgehaald. Controleer je internet en probeer het opnieuw.');return}
  if(TOK&&!S.me){try{localStorage.removeItem('mz-tok')}catch(e){}app.innerHTML='<h1>Deze link werkt niet</h1><div class="card">Vraag de wedstrijdleider om je persoonlijke link opnieuw te sturen.</div>';return}
  route();
- sb.channel('mz').on('postgres_changes',{event:'*',schema:'public',table:'uitslagen'},opnieuw).on('postgres_changes',{event:'*',schema:'public',table:'indeling_afwezig'},opnieuw).on('postgres_changes',{event:'*',schema:'public',table:'afwezig'},opnieuw).on('postgres_changes',{event:'*',schema:'public',table:'indeling'},opnieuw).on('postgres_changes',{event:'*',schema:'public',table:'speeltijd'},opnieuw).subscribe();
+ sb.channel('mz').on('postgres_changes',{event:'*',schema:'public',table:'uitslagen'},opnieuw).on('postgres_changes',{event:'*',schema:'public',table:'indeling_afwezig'},opnieuw).on('postgres_changes',{event:'*',schema:'public',table:'afwezig'},opnieuw).on('postgres_changes',{event:'*',schema:'public',table:'indeling'},opnieuw).on('postgres_changes',{event:'*',schema:'public',table:'nieuws'},opnieuw).on('postgres_changes',{event:'*',schema:'public',table:'speeltijd'},opnieuw).subscribe();
 }
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 addEventListener('hashchange',()=>route());
