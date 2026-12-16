@@ -372,6 +372,20 @@ function plaatje(n){const I=eff(n),af=afwDag(n),W=1080,rh=74,F='"Nunito Sans","S
 async function deelPlaatje(n){const cv=plaatje(n),blob=await new Promise(r=>cv.toBlob(r,'image/png')),f=new File([blob],`speelschema-wedstrijd-${n}.png`,{type:'image/png'});
  if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f]})}catch(e){}return}
  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=f.name;a.click();toast('Het plaatje is opgeslagen. Stuur het in WhatsApp als foto.')}
+// ---- gaten opvullen: alleen wie zonder tegenstander zit opnieuw koppelen, de rest blijft staan (zelfde idee als het scorebord) ----
+function losseSpelers(n){const I=eff(n);if(!I)return[];const in_=new Set([...I.paren.flat(),...I.volgt]);
+ return[...I.volgt,...D.players.filter(p=>p.actief&&!in_.has(p.id)&&!afwOok(p.id,n)).map(p=>p.id)]}
+let gatenKlaar=null;
+function gatenOpvullen(n){const I=eff(n),los=losseSpelers(n);if(los.length<2)return null;
+ const C={};for(const k in D.indeling){if(+k==n||+k<=D.split)continue;D.indeling[k].paren.forEach(([a,b])=>{const x=a<b?a+'-'+b:b+'-'+a;C[x]=(C[x]||0)+1})}
+ const ov=(a,b)=>{if(!D.tijd)return 1e9;const x=venster(a,n),y=venster(b,n);return Math.min(x[1],y[1])-Math.max(x[0],y[0])};
+ const cost=(a,b)=>(C[a<b?a+'-'+b:b+'-'+a]||0)*10+(ov(a,b)<(D.tijd?D.tijd.duur:0)?1000:0);
+ let best=null,bc=1e9;for(let t=0;t<300;t++){const r=los.slice().sort(()=>Math.random()-.5);let vj=null;
+  // wie al "tegenstander volgt" had (de reserve) speelt liefst mee
+  if(r.length%2){vj=r.splice(Math.floor(Math.random()*r.length),1)[0]}
+  const pr=[];while(r.length){const a=r.shift();let bi=0,bv=1e9;r.forEach((b,i)=>{const c=cost(a,b)+Math.random()*.5;if(c<bv){bv=c;bi=i}});pr.push([a,r.splice(bi,1)[0]])}
+  const tc=pr.reduce((s,[a,b])=>s+cost(a,b),0)+(vj!=null&&I.volgt.includes(vj)?5:0);if(tc<bc){bc=tc;best={pr,vj}}if(bc==0)break}
+ return{paren:[...I.paren,...best.pr],nieuw:best.pr,vrij:best.vj}}
 function rLeider(){const nw=S.meld.filter(m=>!m.gezien).length,k=komend().slice(0,4);if(!k.length){app.innerHTML='<h1>Wedstrijdleider</h1><div class="card">Geen komende speeldagen.</div>';return}if(!wtw||!k.some(m=>m.n==wtw))wtw=k[0].n;
  const ag=[];S.afw.forEach(a=>a.n.forEach(n=>ag.push({id:a.id,n,reden:a.reden})));ag.sort((a,b)=>a.n-b.n||P(a.id).name.localeCompare(P(b.id).name,'nl'));
  const I=eff(wtw),af=ag.filter(x=>x.n==wtw);
@@ -384,7 +398,11 @@ function rLeider(){const nw=S.meld.filter(m=>!m.gezien).length,k=komend().slice(
  <button class="btn" style="background:#25d366;color:#fff" data-deelpl="1">Delen via WhatsApp</button>
  <p class="mu small">Kies daarna <b>WhatsApp</b> en de groep van de club, en druk op verzenden.</p>
  <a class="btn o" href="https://wa.me/?text=${encodeURIComponent(wtwTekst(wtw))}" target="_blank" rel="noopener">Alleen tekst versturen</a>
- <button class="btn o" data-kopie="1">Tekst kopiëren</button>`:'<p class="mu">Nog geen indeling voor deze dag.</p>'}<button class="${I?'btn o':'btn y'}" data-schud="1">${I?'Opnieuw indelen':'Indeling maken'}</button></div>
+ <button class="btn o" data-kopie="1">Tekst kopiëren</button>`:'<p class="mu">Nog geen indeling voor deze dag.</p>'}${I&&losseSpelers(wtw).length>=2?`<div class="note" style="margin-top:12px"><b>${losseSpelers(wtw).map(id=>esc(P(id).name)).join(' en ')}</b> ${losseSpelers(wtw).length>2?'hebben':'hebben allebei'} nog geen tegenstander (door een afmelding). Met de knop hieronder koppel je alleen hen; de andere partijen blijven staan.</div><button class="btn y" data-gaten="1">Alleen gaten opvullen</button>`:''}
+ ${gatenKlaar&&gatenKlaar.n==wtw?`<div class="card" style="border:2px solid var(--gr);margin-top:12px"><b>✅ Schema aangepast</b><ul style="margin:6px 0 10px;padding-left:20px">${gatenKlaar.txt.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>
+  <button class="btn" style="background:#25d366;color:#fff" data-deelpl="1">Nieuw schema delen via WhatsApp</button>
+  <button class="btn o" data-gnieuws="1">Nieuwsbericht in de app: “Let op, schema aangepast”</button><button class="btn o" data-gok="1">Klaar</button></div>`:''}
+ <button class="${I?'btn o':'btn y'}" data-schud="1" style="margin-top:8px">${I?'Alles opnieuw indelen (loting)':'Indeling maken'}</button></div>
  <h2>Iemand afmelden</h2><div class="card"><p class="mu small" style="margin-top:0">Hoorde je het mondeling of via WhatsApp? Meld het lid hier af.</p>
  <label class="mu small" for="lid">Lid</label><select id="lid" style="width:100%;min-height:48px;border:1px solid var(--ln);border-radius:12px;padding:10px;background:var(--card);font-size:16px;margin:4px 0 10px">${D.players.slice().sort((a,b)=>a.name.localeCompare(b.name,'nl')).map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('')}</select>
  <label class="mu small" for="ldag">Speeldag</label><select id="ldag" style="width:100%;min-height:48px;border:1px solid var(--ln);border-radius:12px;padding:10px;background:var(--card);font-size:16px;margin:4px 0 10px">${komend().map(m=>`<option value="${m.n}" ${m.n==wtw?'selected':''}>${dLang(m.d)}</option>`).join('')}</select>
@@ -435,7 +453,7 @@ function route(keep,stil){let r=location.hash.slice(1);const nm=r.match(/^nieuws
 const go=h=>{if(location.hash=='#'+h)route();else location.hash=h};
 
 let bip=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();bip=e;if(!location.hash||location.hash=='#home')route(1)});
-document.addEventListener('click',async e=>{const tw=e.target.closest('[data-twk]');if(tw){document.querySelectorAll('[data-twk]').forEach(x=>x.classList.toggle('on',x===tw));return}if(e.target.closest('[data-tijd],[data-tdicht],[data-topsl],[data-theel]')||e.target.id=='sheet'){tijdKlik(e);return}const b=e.target.closest('[data-installeer],[data-herlaad],[data-links],[data-kopl],[data-deel],[data-wtw],[data-kopie],[data-deelpl],[data-schud],[data-lafm],[data-lin],[data-instin],[data-os],[data-instx],[data-go],[data-uit],[data-intrek],[data-wwt],[data-alle],[data-nplaats],[data-nweg],[data-pdfdeel]');if(!b)return;
+document.addEventListener('click',async e=>{const tw=e.target.closest('[data-twk]');if(tw){document.querySelectorAll('[data-twk]').forEach(x=>x.classList.toggle('on',x===tw));return}if(e.target.closest('[data-tijd],[data-tdicht],[data-topsl],[data-theel]')||e.target.id=='sheet'){tijdKlik(e);return}const b=e.target.closest('[data-installeer],[data-herlaad],[data-links],[data-kopl],[data-deel],[data-wtw],[data-kopie],[data-deelpl],[data-schud],[data-lafm],[data-lin],[data-instin],[data-os],[data-instx],[data-go],[data-uit],[data-intrek],[data-wwt],[data-alle],[data-nplaats],[data-nweg],[data-pdfdeel],[data-gaten],[data-gnieuws],[data-gok]');if(!b)return;
  if(b.dataset.pdfdeel){pdfDeel(+b.dataset.pdfdeel);return}
  if(b.dataset.nweg&&!b.dataset.zeker){b.dataset.zeker=1;b.textContent='Zeker? Tik nog eens';return}
  if(b.dataset.alle){mijnAlle=!mijnAlle;const y=scrollY;rMijn();if(!mijnAlle)b.scrollIntoView&&document.querySelector('[data-alle]')?.scrollIntoView({block:'center'});else scrollTo(0,y);return}
@@ -446,11 +464,16 @@ document.addEventListener('click',async e=>{const tw=e.target.closest('[data-twk
  if(b.dataset.deel){deel=+b.dataset.deel;rAfmelden();return}
  if(b.dataset.wtw){wtw=+b.dataset.wtw;route(1);return}
  if(b.dataset.deelpl){deelPlaatje(wtw);return}
+ if(b.dataset.gok){gatenKlaar=null;route(1);return}
  if(b.dataset.kopie){navigator.clipboard.writeText(wtwTekst(wtw)).then(()=>toast('Gekopieerd. Plak het in de groepsapp.'),()=>toast('Kopiëren lukte niet op dit toestel.'));return}
  if(b.dataset.kopl){navigator.clipboard.writeText(b.dataset.kopl).then(()=>toast('Link gekopieerd.'),()=>toast('Kopiëren lukte niet op dit toestel.'));return}
  if(b.dataset.links){const r=await sb.rpc('leider_links',{t:TOK});if(r.error){toast('Links ophalen lukte niet.');return}LINKS=r.data;route(1);return}
  b.disabled=true;
  try{
+ if(b.dataset.gaten){const g=gatenOpvullen(wtw);if(!g){toast('Er valt niets op te vullen.');return}
+  const paren=g.paren.map(p=>p.slice());if(g.vrij!=null)paren.push([g.vrij,null]);await rpc('leider_indeling',{dag:wtw,paren});
+  gatenKlaar={n:wtw,txt:[...g.nieuw.map(([a,c])=>`${P(a).name} speelt nu tegen ${P(c).name}`),...(g.vrij!=null?[`${P(g.vrij).name}: tegenstander volgt`]:[])]};route(1);toast('Schema aangepast. De leden zien het meteen in de app.');return}
+ if(b.dataset.gnieuws){const m=M(wtw),d=dLang(m.d);await rpc('leider_nieuws',{titel:'Let op: speelschema '+d+' aangepast',tekst:gatenKlaar?gatenKlaar.txt.join('. ')+'. Kijk bij Speeldag voor het nieuwe schema.':'Kijk bij Speeldag voor het nieuwe schema.',pdf:null,naam:null});toast('Het nieuwsbericht staat in de app.');return}
  if(b.dataset.schud){const ids0=D.players.filter(p=>p.actief).map(p=>p.id).filter(id=>!afwBij(id,wtw));let best=null,bc=1e9;
   // met speeltijden: vaak schudden en de indeling houden waarin de meeste partijen in ieders tijd passen
   for(let t=0;t<(D.tijd?400:1);t++){const ids=ids0.slice();for(let i=ids.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[ids[i],ids[j]]=[ids[j],ids[i]]}
