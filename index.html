@@ -288,7 +288,7 @@ function moyHist(me){const R=(D.mh||[]).filter(x=>x.lid==me.id&&x.seizoen!=D.sei
   const lab=R.map((r,i)=>`<text x="${X(i*2+.5)}" y="${H-6}" text-anchor="middle" font-size="16" fill="currentColor" fill-opacity=".6">${esc(r.s.replace(/^20(\d\d)-20(\d\d)$/,'’$1-’$2'))}</text>`).join('');
   svg=`<div class="card" style="padding:10px 8px 4px"><svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Verloop van je moyenne">${gl}${lab}<polyline fill="none" stroke="#2a4fa3" stroke-width="3" stroke-linejoin="round" points="${pts.map(p=>X(p.x)+','+Y(p.y)).join(' ')}"/>${pts.map(p=>`<circle cx="${X(p.x)}" cy="${Y(p.y)}" r="5" fill="#ffe600" stroke="#0b1f6b" stroke-width="2"/><text x="${X(p.x)}" y="${Y(p.y)-12}" text-anchor="middle" font-size="19" font-weight="800" fill="currentColor" stroke="var(--card)" stroke-width="5" paint-order="stroke">${fmM(p.y)}</text>`).join('')}</svg></div>`}
  return`<h2>Mijn moyennes per seizoen</h2>${svg}<table class="mh"><thead><tr><th style="text-align:left">Seizoen</th><th>Deel 1</th><th>Deel 2</th></tr></thead><tbody>${R.slice().reverse().map(r=>`<tr class="${r.nu?'me':''}"><td style="text-align:left">${esc(r.s)}${r.nu?' <span class="mu small">(nu)</span>':''}</td><td>${fmM(r.a)}</td><td>${fmM(r.b)}</td></tr>`).join('')}</tbody></table>`}
-function rMijn(){const me=P(S.me),c=calc(me,L),ms=D.matches.filter(m=>res(m.n,S.me)).reverse(),k=komend().slice(0,6);
+function rMijn(){const me=P(S.me),c=calc(me,L),ms=D.matches.filter(m=>res(m.n,S.me)).reverse(),alleK=komend(),k=mijnAlle?alleK:alleK.slice(0,6);
  const rij=D.matches.filter(m=>m.d<=TODAY||res(m.n,S.me)).slice().reverse();
  const maxG=Math.max(0,...ms.map(m=>res(m.n,S.me)[0])),maxS=Math.max(0,...ms.map(m=>res(m.n,S.me)[1]||0));
  const bg=ms.filter(m=>res(m.n,S.me)[0]==maxG),bs=ms.filter(m=>(res(m.n,S.me)[1]||0)==maxS);
@@ -296,7 +296,7 @@ function rMijn(){const me=P(S.me),c=calc(me,L),ms=D.matches.filter(m=>res(m.n,S.
  app.innerHTML=`<h1>Mijn wedstrijden</h1>
  ${ms.length?`<div class="tops"><div><span>Beste partij</span><b>${maxG}</b><em>caramboles</em><small>${wn(bg)}</small></div><div><span>Hoogste serie</span><b>${maxS}</b><em>caramboles achter elkaar</em><small>${wn(bs)}</small></div></div>`:''}
  <div class="stats two"><div><b>${mo1(me)}</b><span>moyenne deel 1</span></div><div><b>${moy2(me)}</b><span>moyenne deel 2</span></div></div>
- <h2>Komende speeldagen</h2><ul class="list">${k.map(m=>{const af=afwBij(S.me,m.n),tg=tegen(S.me,m.n);return `<li><div><b>${dLang(m.d)}</b><div class="mu small">${af?'':tg?'tegen '+esc(P(tg).name):tg===0?'tegenstander volgt':'indeling volgt'}</div>${!af&&D.tijd?(x=>`<button class="tlink" data-tijd="${m.n}">🕑 ${x?`<b>${hm(x[0])}–${hm(x[1])}</b>`:'hele middag'} <u>wijzig</u></button>`)(eigenTijd(S.me,m.n)):''}</div><span class="r">${af?'<span class="pill r">afgemeld</span><button class="mini" data-intrek="'+m.n+'">Toch spelen</button>':'<span class="pill g">ik speel</span><button class="mini k" data-go="afmelden" data-pre="'+m.n+'">Kan niet</button>'}</span></li>`}).join('')}</ul>
+ <h2>Komende speeldagen</h2><ul class="list">${k.map(m=>{const af=afwBij(S.me,m.n),tg=tegen(S.me,m.n);return `<li><div><b>${dLang(m.d)}</b><div class="mu small">${af?esc((S.afw.find(x=>x.id==S.me&&x.n.includes(m.n))||{}).reden||''):tg?'tegen '+esc(P(tg).name):tg===0?'tegenstander volgt':'indeling volgt'}</div>${!af&&D.tijd?(x=>`<button class="tlink" data-tijd="${m.n}">🕑 ${x?`<b>${hm(x[0])}–${hm(x[1])}</b>`:'hele middag'} <u>wijzig</u></button>`)(eigenTijd(S.me,m.n)):''}</div><span class="r">${af?'<span class="pill r">afgemeld</span><button class="mini" data-intrek="'+m.n+'">Toch spelen</button>':'<span class="pill g">ik speel</span><button class="mini k" data-go="afmelden" data-pre="'+m.n+'">Kan niet</button>'}</span></li>`}).join('')}</ul>${alleK.length>6?`<button class="btn o" data-alle="1">${mijnAlle?'Minder tonen':`Alle ${alleK.length} komende speeldagen tonen`}</button>`:''}
  ${moyHist(me)}
  <h2>Alle speeldagen tot nu toe</h2><p class="mu small">${ms.length} keer gespeeld van ${rij.filter(m=>m.d<=TODAY).length} speeldagen. Je beste partij en hoogste serie zijn geel gemaakt.</p><table><thead><tr><th>Wedstr.</th><th>Datum</th><th>Gemaakt</th><th>Punten</th><th>Serie</th></tr></thead><tbody>${rij.map(m=>{const r=res(m.n,S.me),te=moyFor(me,m.n);
  if(!r)return `<tr><td>${m.n}</td><td>${dKort(m.d)}</td><td colspan="3" class="mu" style="text-align:center">${played(m.n)?'niet gespeeld':'nog geen uitslagen'}</td></tr>`;
@@ -330,7 +330,7 @@ async function pdfDeel(id){const x=(D.nieuws||[]).find(n=>n.id==id);let u;try{u=
  const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click();toast('De PDF is opgeslagen bij je downloads.')}
 const b64=f=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]||'');r.onerror=no;r.readAsDataURL(f)});
 
-let pre=null,deel=null;
+let pre=null,deel=null,mijnAlle=false;
 function rAfmelden(){const kk=komend();if(pre)deel=pre>D.split?2:1;if(!deel)deel=kk.length&&kk[0].n<=D.split?1:2;
  const k=kk.filter(m=>deel==1?m.n<=D.split:m.n>D.split),mijn=[];
  const rng=d=>{const L=D.matches.filter(m=>d==1?m.n<=D.split:m.n>D.split);return dKort(L[0].d)+' t/m '+dKort(L[L.length-1].d)};
@@ -435,9 +435,10 @@ function route(keep,stil){let r=location.hash.slice(1);const nm=r.match(/^nieuws
 const go=h=>{if(location.hash=='#'+h)route();else location.hash=h};
 
 let bip=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();bip=e;if(!location.hash||location.hash=='#home')route(1)});
-document.addEventListener('click',async e=>{const tw=e.target.closest('[data-twk]');if(tw){document.querySelectorAll('[data-twk]').forEach(x=>x.classList.toggle('on',x===tw));return}if(e.target.closest('[data-tijd],[data-tdicht],[data-topsl],[data-theel]')||e.target.id=='sheet'){tijdKlik(e);return}const b=e.target.closest('[data-installeer],[data-herlaad],[data-links],[data-kopl],[data-deel],[data-wtw],[data-kopie],[data-deelpl],[data-schud],[data-lafm],[data-lin],[data-instin],[data-os],[data-instx],[data-go],[data-uit],[data-intrek],[data-wwt],[data-nplaats],[data-nweg],[data-pdfdeel]');if(!b)return;
+document.addEventListener('click',async e=>{const tw=e.target.closest('[data-twk]');if(tw){document.querySelectorAll('[data-twk]').forEach(x=>x.classList.toggle('on',x===tw));return}if(e.target.closest('[data-tijd],[data-tdicht],[data-topsl],[data-theel]')||e.target.id=='sheet'){tijdKlik(e);return}const b=e.target.closest('[data-installeer],[data-herlaad],[data-links],[data-kopl],[data-deel],[data-wtw],[data-kopie],[data-deelpl],[data-schud],[data-lafm],[data-lin],[data-instin],[data-os],[data-instx],[data-go],[data-uit],[data-intrek],[data-wwt],[data-alle],[data-nplaats],[data-nweg],[data-pdfdeel]');if(!b)return;
  if(b.dataset.pdfdeel){pdfDeel(+b.dataset.pdfdeel);return}
  if(b.dataset.nweg&&!b.dataset.zeker){b.dataset.zeker=1;b.textContent='Zeker? Tik nog eens';return}
+ if(b.dataset.alle){mijnAlle=!mijnAlle;const y=scrollY;rMijn();if(!mijnAlle)b.scrollIntoView&&document.querySelector('[data-alle]')?.scrollIntoView({block:'center'});else scrollTo(0,y);return}
  if(b.dataset.wwt){wwtSel=b.dataset.wwt;rWwt();return}
  if(b.dataset.installeer&&bip){bip.prompt();const c=await bip.userChoice;bip=null;if(c.outcome=='accepted'){S.inst=1;save()}route(1);return}
  if(b.dataset.herlaad){start();return}
