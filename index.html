@@ -227,7 +227,7 @@ async function load(){
  try{const n=await sb.from('nieuws').select('id,titel,tekst,bestandsnaam,grootte,geplaatst').order('geplaatst',{ascending:false});D.nieuws=n.error?[]:n.data}catch(e){D.nieuws=[]}
  D.seizoen=z.naam||'';
  if(TOK&&S.me==null){const r=await sb.rpc('ik',{t:TOK});if(r.error)throw r.error;S.me=r.data}
- if(S.me&&isL()){const r=await sb.rpc('leider_meldingen',{t:TOK});if(!r.error)S.meld=r.data.reverse().map(m=>({id:m.lid,n:m.dagen,reden:m.reden,soort:m.soort,tijd:fmtT(m.tijd),gezien:m.gezien}))}
+ if(S.me&&isL()){const r=await sb.rpc('leider_meldingen',{t:TOK});if(!r.error)S.meld=r.data.reverse().map(m=>({mid:m.id,gelezen:!!m.gelezen,id:m.lid,n:m.dagen,reden:m.reden,soort:m.soort,tijd:fmtT(m.tijd),gezien:m.gezien}))}
 }
 async function rpc(f,args){const r=await sb.rpc(f,{t:TOK,...args});if(r.error){toast('Dat lukte niet: '+(r.error.message||'geen verbinding'));throw r.error}await load();return r.data}
 let deb=null;const opnieuw=()=>{clearTimeout(deb);deb=setTimeout(async()=>{try{await load();if(/^#nieuws\/\d/.test(location.hash)){route(1,1);return}const a=document.activeElement;if(a&&/INPUT|SELECT|TEXTAREA/.test(a.tagName))return;const y=scrollY;route(1);scrollTo(0,y)}catch(e){}},600)};
@@ -393,12 +393,18 @@ function gatenOpvullen(n){const I=eff(n),los=losseSpelers(n);if(los.length<2)ret
   const pr=[];while(r.length){const a=r.shift();let bi=0,bv=1e9;r.forEach((b,i)=>{const c=cost(a,b)+Math.random()*.5;if(c<bv){bv=c;bi=i}});pr.push([a,r.splice(bi,1)[0]])}
   const tc=pr.reduce((s,[a,b])=>s+cost(a,b),0)+(vj!=null&&I.volgt.includes(vj)?5:0);if(tc<bc){bc=tc;best={pr,vj}}if(bc==0)break}
  return{paren:[...I.paren,...best.pr],nieuw:best.pr,vrij:best.vj}}
+let mHist=false;
+const meldTxt=m=>m.soort=='af'?'meldt zich af':m.soort=='tijd'?(m.reden?'kan alleen '+esc(m.reden).replace('-',' tot '):'kan weer de hele middag'):'speelt toch mee';
 function rLeider(){const nw=S.meld.filter(m=>!m.gezien).length,k=komend().slice(0,4);if(!k.length){app.innerHTML='<h1>Wedstrijdleider</h1><div class="card">Geen komende speeldagen.</div>';return}if(!wtw||!k.some(m=>m.n==wtw))wtw=k[0].n;
  const ag=[];S.afw.forEach(a=>a.n.forEach(n=>ag.push({id:a.id,n,reden:a.reden})));ag.sort((a,b)=>a.n-b.n||P(a.id).name.localeCompare(P(b.id).name,'nl'));
  const I=eff(wtw),af=ag.filter(x=>x.n==wtw);
  app.innerHTML=`<h1>Wedstrijdleider</h1>
  <h2>Meldingen ${nw?`<span class="pill r">${nw} nieuw</span>`:''}</h2>
- ${S.meld.length?`<ul class="list">${S.meld.slice().reverse().slice(0,8).map(m=>`<li class="melding ${m.gezien?'':'nieuw'}"><div><b>${esc(P(m.id).name)}</b> ${m.soort=='af'?'meldt zich af':m.soort=='tijd'?(m.reden?'kan alleen '+esc(m.reden).replace('-',' tot '):'kan weer de hele middag'):'speelt toch mee'}<div class="mu small">${m.n.map(n=>dKort(M(n).d)).join(', ')}${m.reden&&m.soort!='tijd'?' · '+esc(m.reden):''}</div></div><span class="r mu small">${esc(m.tijd)}</span></li>`).join('')}</ul>`:'<div class="card mu">Nog geen meldingen van leden.</div>'}
+ ${(()=>{const L=S.meld.slice().reverse(),act=L.filter(m=>!m.gelezen),his=L.filter(m=>m.gelezen);
+  const li=(m,k)=>`<li class="melding ${m.gezien||k?'':'nieuw'}"><div><b>${esc(P(m.id).name)}</b> ${meldTxt(m)}<div class="mu small">${m.n.map(n=>M(n)?dKort(M(n).d):'').filter(Boolean).join(', ')}${m.reden&&m.soort!='tijd'?' · '+esc(m.reden):''}</div><div class="mu small">${esc(m.tijd)}</div></div><span class="r" style="display:flex;flex-direction:column;align-items:stretch;gap:6px;flex-shrink:0;white-space:nowrap">${k?`<button class="mini" style="margin:0" data-mterug="${m.mid}">Terugzetten</button><button class="mini k" style="margin:0" data-mweg="${m.mid}">Verwijderen</button>`:`<button class="mini" style="margin:0" data-mgel="${m.mid}">✓ Gelezen</button>`}</span></li>`;
+  return (act.length?`<ul class="list">${act.map(m=>li(m,0)).join('')}</ul>${act.length>1?`<button class="btn o" data-mgel="alle">Alles gelezen</button>`:''}`:`<div class="card mu">${his.length?'Geen nieuwe meldingen. Alles is gelezen.':'Nog geen meldingen van leden.'}</div>`)
+  +(his.length?`<button class="btn o" data-mhist="1">${mHist?'Historie verbergen':`Historie bekijken (${his.length})`}</button>`:'')
+  +(mHist&&his.length?`<h2>Historie</h2><p class="mu small" style="margin-top:-6px">Gelezen meldingen. Na het seizoen worden ze vanzelf gewist.</p><ul class="list">${his.map(m=>li(m,1)).join('')}</ul>`:'')})()}
  <h2>Wie tegen wie</h2><div class="sel">${k.map(m=>`<button class="${m.n==wtw?'on':''}" data-wtw="${m.n}">${dKort(m.d)}</button>`).join('')}</div>
  <div class="card"><b>${dLang(M(wtw).d)}</b> <span class="mu small">· wedstrijd ${wtw}</span>
  ${I?`<img id="schema" alt="Speelschema wedstrijd ${wtw}" style="display:block;width:100%;border-radius:12px;margin:10px 0;border:1px solid var(--ln)">
@@ -460,8 +466,13 @@ function route(keep,stil){let r=location.hash.slice(1);const nm=r.match(/^nieuws
 const go=h=>{if(location.hash=='#'+h)route();else location.hash=h};
 
 let bip=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();bip=e;if(!location.hash||location.hash=='#home')route(1)});
-document.addEventListener('click',async e=>{const tw=e.target.closest('[data-twk]');if(tw){document.querySelectorAll('[data-twk]').forEach(x=>x.classList.toggle('on',x===tw));return}if(e.target.closest('[data-tijd],[data-tdicht],[data-topsl],[data-theel]')||e.target.id=='sheet'){tijdKlik(e);return}const b=e.target.closest('[data-installeer],[data-herlaad],[data-links],[data-kopl],[data-deel],[data-wtw],[data-kopie],[data-deelpl],[data-schud],[data-lafm],[data-lin],[data-instin],[data-os],[data-instx],[data-go],[data-uit],[data-intrek],[data-wwt],[data-alle],[data-nplaats],[data-nweg],[data-pdfdeel],[data-gaten],[data-gnieuws],[data-gok]');if(!b)return;
+document.addEventListener('click',async e=>{const tw=e.target.closest('[data-twk]');if(tw){document.querySelectorAll('[data-twk]').forEach(x=>x.classList.toggle('on',x===tw));return}if(e.target.closest('[data-tijd],[data-tdicht],[data-topsl],[data-theel]')||e.target.id=='sheet'){tijdKlik(e);return}const b=e.target.closest('[data-installeer],[data-herlaad],[data-links],[data-kopl],[data-deel],[data-wtw],[data-kopie],[data-deelpl],[data-schud],[data-lafm],[data-lin],[data-instin],[data-os],[data-instx],[data-go],[data-uit],[data-intrek],[data-wwt],[data-alle],[data-nplaats],[data-nweg],[data-pdfdeel],[data-gaten],[data-gnieuws],[data-gok],[data-mgel],[data-mterug],[data-mweg],[data-mhist]');if(!b)return;
  if(b.dataset.pdfdeel){pdfDeel(+b.dataset.pdfdeel);return}
+ if(b.dataset.mhist){mHist=!mHist;route(1);return}
+ if(b.dataset.mgel){const a=b.dataset.mgel=='alle';b.disabled=true;try{await rpc('leider_melding_gelezen',{mid:a?null:+b.dataset.mgel,ja:true})}catch(x){b.disabled=false;return}route(1);toast(a?'Alle meldingen staan nu in de historie.':'Gelezen. De melding staat nu in de historie.');return}
+ if(b.dataset.mterug){await rpc('leider_melding_gelezen',{mid:+b.dataset.mterug,ja:false});route(1);toast('De melding staat weer bovenaan.');return}
+ if(b.dataset.mweg&&!b.dataset.zeker){b.dataset.zeker=1;b.textContent='Zeker? Tik nog eens';return}
+ if(b.dataset.mweg){await rpc('leider_melding_weg',{mid:+b.dataset.mweg});route(1);toast('De melding is verwijderd.');return}
  if(b.dataset.nweg&&!b.dataset.zeker){b.dataset.zeker=1;b.textContent='Zeker? Tik nog eens';return}
  if(b.dataset.alle){mijnAlle=!mijnAlle;const y=scrollY;rMijn();if(!mijnAlle)b.scrollIntoView&&document.querySelector('[data-alle]')?.scrollIntoView({block:'center'});else scrollTo(0,y);return}
  if(b.dataset.wwt){wwtSel=b.dataset.wwt;rWwt();return}
