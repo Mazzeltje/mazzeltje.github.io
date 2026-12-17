@@ -171,7 +171,7 @@ const last=()=>D.matches.reduce((m,x)=>played(x.n)?Math.max(m,x.n):m,0);
 const komend=()=>D.matches.filter(m=>m.d>=TODAY);
 const isL=()=>D.leiders.includes(S.me);
 const afwBij=(id,n)=>S.afw.some(a=>a.id==id&&a.n.includes(n));
-const afwDag=n=>[...new Set([...S.afw.filter(a=>a.n.includes(n)).map(a=>a.id),...((D.dafw||{})[n]||[])])].map(id=>P(id)).filter(Boolean).map(p=>p.name).sort((a,b)=>a.localeCompare(b,'nl'));
+const afwDag=n=>[...new Set([...S.afw.filter(a=>a.n.includes(n)).map(a=>a.id),...((D.dafw||{})[n]||[]),...((D.dvast||{})[n]||[])])].map(id=>P(id)).filter(Boolean).map(p=>p.name).sort((a,b)=>a.localeCompare(b,'nl'));
 const afwOok=(id,n)=>afwBij(id,n)||((D.dafw||{})[n]||[]).includes(id);
 // speelt die dag niet door zijn vaste speeldag ("Speelt op" in het scorebord)
 const vastNiet=(id,n)=>((D.dvast||{})[n]||[]).includes(id);
