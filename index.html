@@ -173,6 +173,8 @@ const isL=()=>D.leiders.includes(S.me);
 const afwBij=(id,n)=>S.afw.some(a=>a.id==id&&a.n.includes(n));
 const afwDag=n=>[...new Set([...S.afw.filter(a=>a.n.includes(n)).map(a=>a.id),...((D.dafw||{})[n]||[])])].map(id=>P(id)).filter(Boolean).map(p=>p.name).sort((a,b)=>a.localeCompare(b,'nl'));
 const afwOok=(id,n)=>afwBij(id,n)||((D.dafw||{})[n]||[]).includes(id);
+// speelt die dag niet door zijn vaste speeldag ("Speelt op" in het scorebord)
+const vastNiet=(id,n)=>((D.dvast||{})[n]||[]).includes(id);
 function eff(n){const B=D.indeling[n];if(!B)return null;
  // laat de indeling zien zoals die is opgeslagen; wie afwezig is valt weg, zijn tegenstander wacht op een nieuwe
  const ab=id=>afwOok(id,n),paren=[],volgt=B.volgt.filter(id=>!ab(id));
@@ -211,6 +213,7 @@ const fmtT=t=>{const x=new Date(t);return `${x.getDate()} ${MN[x.getMonth()].sli
 async function load(){
  const R=await Promise.all([sb.from('seizoen').select('*').single(),sb.from('leden_pub').select('*'),sb.from('speeldagen').select('*').order('n'),sb.from('uitslagen').select('*'),sb.from('indeling').select('*'),sb.from('afwezig').select('*')]);
  const IA=await sb.from('indeling_afwezig').select('*');D.dafw={};if(!IA.error)(IA.data||[]).forEach(x=>(D.dafw[x.n]=D.dafw[x.n]||[]).push(x.lid));
+ try{const IV=await sb.from('indeling_vast').select('*');D.dvast={};if(!IV.error)(IV.data||[]).forEach(x=>(D.dvast[x.n]=D.dvast[x.n]||[]).push(x.lid))}catch(e){D.dvast={}}
  const err=R.find(x=>x.error);if(err)throw err.error;
  const [z,l,sd,u,ind,a]=R.map(x=>x.data);
  D.minMoy=z.min_moy;D.split=z.split;
@@ -381,7 +384,7 @@ async function deelPlaatje(n){const cv=plaatje(n),blob=await new Promise(r=>cv.t
  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=f.name;a.click();toast('Het plaatje is opgeslagen. Stuur het in WhatsApp als foto.')}
 // ---- gaten opvullen: alleen wie zonder tegenstander zit opnieuw koppelen, de rest blijft staan (zelfde idee als het scorebord) ----
 function losseSpelers(n){const I=eff(n);if(!I)return[];const in_=new Set([...I.paren.flat(),...I.volgt]);
- return[...I.volgt,...D.players.filter(p=>p.actief&&!in_.has(p.id)&&!afwOok(p.id,n)).map(p=>p.id)]}
+ return[...I.volgt,...D.players.filter(p=>p.actief&&!in_.has(p.id)&&!afwOok(p.id,n)&&!vastNiet(p.id,n)).map(p=>p.id)]}
 let gatenKlaar=null;
 // wie links staat, begint de partij. Afwisselen: tegen dezelfde tegenstander begint de ander;
 // eerste keer tegen elkaar: wie dit seizoen het minst vaak begonnen is
@@ -496,7 +499,7 @@ document.addEventListener('click',async e=>{const tw=e.target.closest('[data-twk
   const paren=g.paren.map(p=>p.slice());if(g.vrij!=null)paren.push([g.vrij,null]);await rpc('leider_indeling',{dag:wtw,paren});
   gatenKlaar={n:wtw,txt:[...g.nieuw.map(([a,c])=>`${P(a).name} speelt nu tegen ${P(c).name}`),...(g.vrij!=null?[`${P(g.vrij).name}: tegenstander volgt`]:[])]};route(1);toast('Schema aangepast. De leden zien het meteen in de app.');return}
  if(b.dataset.gnieuws){const m=M(wtw),d=dLang(m.d);await rpc('leider_nieuws',{titel:'Let op: speelschema '+d+' aangepast',tekst:gatenKlaar?gatenKlaar.txt.join('. ')+'. Kijk bij Speeldag voor het nieuwe schema.':'Kijk bij Speeldag voor het nieuwe schema.',pdf:null,naam:null});toast('Het nieuwsbericht staat in de app.');return}
- if(b.dataset.schud){const ids0=D.players.filter(p=>p.actief).map(p=>p.id).filter(id=>!afwBij(id,wtw));let best=null,bc=1e9;
+ if(b.dataset.schud){const ids0=D.players.filter(p=>p.actief).map(p=>p.id).filter(id=>!afwOok(id,wtw)&&!vastNiet(id,wtw));let best=null,bc=1e9;
   // met speeltijden: vaak schudden en de indeling houden waarin de meeste partijen in ieders tijd passen
   for(let t=0;t<(D.tijd?400:1);t++){const ids=ids0.slice();for(let i=ids.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[ids[i],ids[j]]=[ids[j],ids[i]]}
    const vrij=ids.length%2?ids.pop():null;let pr=[...Array(ids.length/2)].map((_,i)=>[ids[2*i],ids[2*i+1]]),c=0;
@@ -564,7 +567,7 @@ async function start(){app.innerHTML='<p class="mu" style="text-align:center;mar
  try{await load()}catch(e){rFout('De gegevens konden niet worden opgehaald. Controleer je internet en probeer het opnieuw.');return}
  if(TOK&&!S.me){try{localStorage.removeItem('mz-tok')}catch(e){}app.innerHTML='<h1>Deze link werkt niet</h1><div class="card">Vraag de wedstrijdleider om je persoonlijke link opnieuw te sturen.</div>';return}
  route();
- sb.channel('mz').on('postgres_changes',{event:'*',schema:'public',table:'uitslagen'},opnieuw).on('postgres_changes',{event:'*',schema:'public',table:'indeling_afwezig'},opnieuw).on('postgres_changes',{event:'*',schema:'public',table:'afwezig'},opnieuw).on('postgres_changes',{event:'*',schema:'public',table:'indeling'},opnieuw).on('postgres_changes',{event:'*',schema:'public',table:'nieuws'},opnieuw).on('postgres_changes',{event:'*',schema:'public',table:'speeltijd'},opnieuw).subscribe();
+ sb.channel('mz').on('postgres_changes',{event:'*',schema:'public',table:'uitslagen'},opnieuw).on('postgres_changes',{event:'*',schema:'public',table:'indeling_afwezig'},opnieuw).on('postgres_changes',{event:'*',schema:'public',table:'indeling_vast'},opnieuw).on('postgres_changes',{event:'*',schema:'public',table:'afwezig'},opnieuw).on('postgres_changes',{event:'*',schema:'public',table:'indeling'},opnieuw).on('postgres_changes',{event:'*',schema:'public',table:'nieuws'},opnieuw).on('postgres_changes',{event:'*',schema:'public',table:'speeltijd'},opnieuw).subscribe();
 }
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 addEventListener('hashchange',()=>route());
