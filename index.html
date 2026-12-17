@@ -383,6 +383,10 @@ async function deelPlaatje(n){const cv=plaatje(n),blob=await new Promise(r=>cv.t
 function losseSpelers(n){const I=eff(n);if(!I)return[];const in_=new Set([...I.paren.flat(),...I.volgt]);
  return[...I.volgt,...D.players.filter(p=>p.actief&&!in_.has(p.id)&&!afwOok(p.id,n)).map(p=>p.id)]}
 let gatenKlaar=null;
+// wie links staat, begint de partij. Afwisselen: tegen dezelfde tegenstander begint de ander;
+// eerste keer tegen elkaar: wie dit seizoen het minst vaak begonnen is
+function wieBegint(n,pr){const H={},T={};for(const k in D.indeling){if(+k>=n)continue;D.indeling[k].paren.forEach(([a,b])=>{H[a+'>'+b]=(H[a+'>'+b]||0)+1;T[a]=(T[a]||0)+1})}
+ return pr.map(([a,b])=>{const d=(H[a+'>'+b]||0)-(H[b+'>'+a]||0),e=(T[a]||0)-(T[b]||0);return d>0||(d==0&&e>0)?[b,a]:[a,b]})}
 function gatenOpvullen(n){const I=eff(n),los=losseSpelers(n);if(los.length<2)return null;
  const C={};for(const k in D.indeling){if(+k==n||+k<=D.split)continue;D.indeling[k].paren.forEach(([a,b])=>{const x=a<b?a+'-'+b:b+'-'+a;C[x]=(C[x]||0)+1})}
  const ov=(a,b)=>{if(!D.tijd)return 1e9;const x=venster(a,n),y=venster(b,n);return Math.min(x[1],y[1])-Math.max(x[0],y[0])};
@@ -392,7 +396,7 @@ function gatenOpvullen(n){const I=eff(n),los=losseSpelers(n);if(los.length<2)ret
   if(r.length%2){vj=r.splice(Math.floor(Math.random()*r.length),1)[0]}
   const pr=[];while(r.length){const a=r.shift();let bi=0,bv=1e9;r.forEach((b,i)=>{const c=cost(a,b)+Math.random()*.5;if(c<bv){bv=c;bi=i}});pr.push([a,r.splice(bi,1)[0]])}
   const tc=pr.reduce((s,[a,b])=>s+cost(a,b),0)+(vj!=null&&I.volgt.includes(vj)?5:0);if(tc<bc){bc=tc;best={pr,vj}}if(bc==0)break}
- return{paren:[...I.paren,...best.pr],nieuw:best.pr,vrij:best.vj}}
+ const nw=wieBegint(n,best.pr);return{paren:[...I.paren,...nw],nieuw:nw,vrij:best.vj}}
 let mHist=false;
 const meldTxt=m=>m.soort=='af'?'meldt zich af':m.soort=='tijd'?(m.reden?'kan alleen '+esc(m.reden).replace('-',' tot '):'kan weer de hele middag'):'speelt toch mee';
 function rLeider(){const nw=S.meld.filter(m=>!m.gezien).length,k=komend().slice(0,4);if(!k.length){app.innerHTML='<h1>Wedstrijdleider</h1><div class="card">Geen komende speeldagen.</div>';return}if(!wtw||!k.some(m=>m.n==wtw))wtw=k[0].n;
@@ -500,7 +504,7 @@ document.addEventListener('click',async e=>{const tw=e.target.closest('[data-twk
     pr.sort((p,q)=>Math.max(venster(p[0],wtw)[0],venster(p[1],wtw)[0])-Math.max(venster(q[0],wtw)[0],venster(q[1],wtw)[0])||Math.min(venster(p[0],wtw)[1],venster(p[1],wtw)[1])-Math.min(venster(q[0],wtw)[1],venster(q[1],wtw)[1]));
     c+=planning(wtw,pr).filter(x=>!x.past).length}
    if(c<bc){bc=c;best={pr,vrij}}if(!c)break}
-  const vrij=best.vrij,paren=best.pr.slice();if(vrij)paren.push([vrij,null]);if(bc)setTimeout(()=>toast('Let op: niet elke partij past in de tijden die de leden hebben gekozen.'),3900);
+  const vrij=best.vrij,paren=wieBegint(wtw,best.pr);if(vrij)paren.push([vrij,null]);if(bc)setTimeout(()=>toast('Let op: niet elke partij past in de tijden die de leden hebben gekozen.'),3900);
   await rpc('leider_indeling',{dag:wtw,paren});route(1);toast('Nieuwe indeling opgeslagen.');return}
  if(b.dataset.lafm){const id=+document.getElementById('lid').value,n=+document.getElementById('ldag').value;if(afwBij(id,n)){toast(P(id).name+' is die dag al afgemeld.');return}
   await rpc('leider_afwezig',{lid_id:id,dag:n,af:true,reden:document.getElementById('lrd').value.trim()});route(1);toast(P(id).name+' is afgemeld.');return}
