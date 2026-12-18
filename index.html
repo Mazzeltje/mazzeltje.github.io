@@ -143,8 +143,8 @@ try{if(TOK)localStorage.setItem('mz-tok',TOK);else TOK=localStorage.getItem('mz-
 let D={minMoy:18,split:31,players:[],matches:[],results:{},indeling:{},leiders:[]},L=0,PREV=0;
 const KEY='mz-app-1';
 let S={me:null,afw:[],meld:[],inst:0};
-try{const x=JSON.parse(localStorage.getItem(KEY));if(x)S.inst=x.inst||0}catch(e){}
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({inst:S.inst}))}catch(e){}};
+try{const x=JSON.parse(localStorage.getItem(KEY));if(x){S.inst=x.inst||0;S.pushWeg=x.pushWeg||0}}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({inst:S.inst,pushWeg:S.pushWeg||0}))}catch(e){}};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad=n=>String(n).padStart(2,'0');
 const td=new Date(),TODAY=`${td.getFullYear()}-${pad(td.getMonth()+1)}-${pad(td.getDate())}`;
@@ -236,13 +236,48 @@ async function rpc(f,args){const r=await sb.rpc(f,{t:TOK,...args});if(r.error){t
 let deb=null;const opnieuw=()=>{clearTimeout(deb);deb=setTimeout(async()=>{try{await load();if(/^#nieuws\/\d/.test(location.hash)){route(1,1);return}const a=document.activeElement;if(a&&/INPUT|SELECT|TEXTAREA/.test(a.tagName))return;const y=scrollY;route(1);scrollTo(0,y)}catch(e){}},600)};
 
 let os=/iPhone|iPad|Macintosh/.test(navigator.userAgent)&&!/Android/.test(navigator.userAgent)?'ios':'and';
+/* ---------- pushmeldingen: seintje en stipje op het app-icoon (13-push.sql) ---------- */
+const VAPID='BMzNo9fTH5CwKLMwtVZYnyDcWVARQxWaP9iQxTcl0DwI3nYjkmVvGDdPfBoN-vzFaf4jvvAzjLODkPysN2BiAHY';
+let PUSH=null;   // null = weet nog niet, 'geen' = kan niet op dit toestel, 'ios' = eerst op beginscherm zetten, 'nee' = geweigerd, 'uit', 'aan'
+const b64u=s=>{const b=atob((s+'='.repeat((4-s.length%4)%4)).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(b,c=>c.charCodeAt(0))};
+async function pushReg(){return navigator.serviceWorker.getRegistration()}
+async function pushCheck(){const ios=/iphone|ipad|ipod/i.test(navigator.userAgent)||navigator.platform=='MacIntel'&&navigator.maxTouchPoints>1;
+ if(!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window)){PUSH=ios&&!standalone?'ios':'geen';return}
+ if(Notification.permission=='denied'){PUSH='nee';return}
+ try{const r=await pushReg(),sub=r&&await r.pushManager.getSubscription();PUSH=sub?'aan':'uit';
+  if(sub&&TOK)sb.rpc('push_aan',{t:TOK,abo:sub.toJSON()}).then(()=>{},()=>{})}catch(e){PUSH='geen'}}
+// met tijdslimiet, zodat de knop nooit stil blijft hangen; bij een fout blijft de reden in beeld staan
+const binnen=(pr,ms,wat)=>Promise.race([pr,new Promise((_,f)=>setTimeout(()=>f(new Error(wat)),ms))]);
+let PUSHFOUT='';
+async function swKlaar(){let r=await navigator.serviceWorker.getRegistration();if(!r)r=await navigator.serviceWorker.register('sw.js');
+ if(r.active)return r;const w=r.installing||r.waiting;if(w)await new Promise(ok=>{w.addEventListener('statechange',()=>{if(w.state=='activated')ok()});if(w.state=='activated')ok()});return r}
+async function pushAan(){PUSHFOUT='';let stap='toestemming vragen';
+ try{if(Notification.permission!='granted'){const p=await binnen(Notification.requestPermission(),15000,'je telefoon liet de vraag niet zien. Open je link in Chrome (typ hem in de adresbalk, niet via de app) en tik daar op Meldingen aanzetten. Daarna werkt het ook in de app');
+   if(p!='granted'){PUSH=p=='denied'?'nee':'uit';PUSHFOUT=p=='denied'?'Meldingen zijn geblokkeerd. Zet ze aan bij Instellingen › Apps › Mazzeltje › Meldingen.':'Je hebt geen toestemming gegeven.';toast(PUSHFOUT);return}}
+  stap='app klaarzetten';const r=await binnen(swKlaar(),15000,'de app werd niet klaargezet');
+  stap='aanmelden bij Google';const sub=await binnen(r.pushManager.getSubscription(),10000,'geen antwoord')||await binnen(r.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(VAPID)}),30000,'geen antwoord van de meldingendienst');
+  stap='opslaan';const x=await binnen(sb.rpc('push_aan',{t:TOK,abo:sub.toJSON()}),15000,'geen verbinding');if(x.error)throw x.error;PUSH='aan';toast('🔔 Meldingen staan aan.')}
+ catch(e){PUSHFOUT='Lukte niet bij "'+stap+'": '+(e&&e.message||e);toast(PUSHFOUT)}}
+async function pushUit(){try{const r=await pushReg(),sub=r&&await r.pushManager.getSubscription();if(sub){await sb.rpc('push_uit',{t:TOK,endpoint:sub.endpoint});await sub.unsubscribe()}PUSH='uit';toast('Meldingen staan uit.')}
+ catch(e){toast('Uitzetten lukte niet.')}}
+// app open = alles gezien: stipje en meldingen weghalen
+function pushGezien(){if(document.visibilityState!='visible')return;try{navigator.clearAppBadge&&navigator.clearAppBadge().catch(()=>{})}catch(e){}
+ pushReg().then(r=>r&&r.getNotifications().then(ns=>ns.forEach(n=>n.close()))).catch(()=>{})}
+document.addEventListener('visibilitychange',pushGezien);
+function pushCard(){const L=isL(),wat=L?'als een lid zich afmeldt of een andere tijd kiest, en als er nieuws is':'als er een nieuw bericht is';
+ if(PUSH=='uit'&&!S.pushWeg)return`<div class="card"><b>🔔 Seintje op je telefoon?</b><p class="mu small" style="margin:6px 0 10px">Dan krijg je een melding ${wat}, en een stipje op het app-icoon.</p>${PUSHFOUT?`<p class="small" style="color:#b3261e;margin:0 0 10px">⚠️ ${esc(PUSHFOUT)}</p>`:''}<button class="btn y" data-pushaan="1">${PUSHFOUT?'Opnieuw proberen':'Meldingen aanzetten'}</button><button class="btn o" data-pushweg="1">Nee, liever niet</button></div>`;
+ return''}
+function pushRegel(){if(PUSH=='aan')return`<p class="mu small" style="margin-top:14px">🔔 Meldingen staan aan op deze telefoon. <button class="mini" data-pushuit="1">Uitzetten</button></p>`;
+ if(PUSH=='uit'&&S.pushWeg)return`<p class="mu small" style="margin-top:14px">🔕 Meldingen staan uit. <button class="mini" data-pushaan="1">Aanzetten</button>${PUSHFOUT?`<br><span style="color:#b3261e">⚠️ ${esc(PUSHFOUT)}</span>`:''}</p>`;
+ if(PUSH=='ios')return`<p class="mu small" style="margin-top:14px">🔔 Meldingen krijgen op een iPhone? Zet de app eerst op je beginscherm en open hem daar.</p>`;
+ if(PUSH=='nee')return`<p class="mu small" style="margin-top:14px">🔕 Meldingen zijn geblokkeerd voor deze app. Je kunt ze aanzetten in de instellingen van je telefoon.</p>`;return''}
 const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
 function instCard(){if(S.inst||standalone)return'';
  const st=os=='ios'?['Druk onderin op de knop <b>Delen</b> (vierkantje met pijl omhoog).','Scroll omlaag en kies <b>Zet op beginscherm</b>.','Druk rechtsboven op <b>Voeg toe</b>. Klaar!']:[bip?'Of druk in Chrome rechtsboven op de <b>drie puntjes</b> (⋮).':'Druk in Chrome rechtsboven op de <b>drie puntjes</b> (⋮).','Kies <b>App installeren</b> of <b>Toevoegen aan startscherm</b>.','Druk op <b>Installeren</b>. Klaar!'];
  return `<div class="card inst"><button class="x" data-instx="1" aria-label="Sluiten">×</button><b>Zet de app op je beginscherm</b><p class="mu small" style="margin:4px 0">Weggeklikt? Onderaan deze pagina haal je deze uitleg terug. Op je beginscherm open je de app voortaan met één tik, net als WhatsApp.</p>
  ${bip?'<button class="btn y" data-installeer="1" style="margin:8px 0">Installeren</button>':''}<div class="seg"><button class="${os=='ios'?'on':''}" data-os="ios">iPhone</button><button class="${os=='and'?'on':''}" data-os="and">Android</button></div><ol>${st.map(x=>`<li>${x}</li>`).join('')}</ol></div>`}
 function rHome(){const me=P(S.me),k=komend(),t=table(L),mine=t.find(r=>r.p.id==S.me);
- const nx=k[0],on=ongelezen();let h=`<h1>Hallo ${esc(voor(S.me))}</h1>`+instCard();
+ const nx=k[0],on=ongelezen();let h=`<h1>Hallo ${esc(voor(S.me))}</h1>`+instCard()+pushCard();
  if(on.length)h+=`<a class="card nwb" href="#nieuws/${on[0].id}"><span class="lb">● Nieuw bericht</span><b>${esc(on[0].titel)}</b><span class="mu small">${datJ(on[0].geplaatst)} · tik om te lezen ›</span></a>`+(on.length>1?`<a class="btn o" href="#nieuws" style="margin:-4px 0 12px">Nog ${on.length-1} nieuw${on.length>2?'e berichten':' bericht'}</a>`:'');
  if(nx){const af=afwBij(S.me,nx.n),tg=tegen(S.me,nx.n);
   h+=`<div class="card big"><div class="mu">Volgende speeldag · wedstrijd ${nx.n}</div><div style="font-size:22px;font-weight:800">${dLang(nx.d)}</div>`;
@@ -258,7 +293,7 @@ function rHome(){const me=P(S.me),k=komend(),t=table(L),mine=t.find(r=>r.p.id==S
  const r=res(L,S.me);
  h+=`<h2>Laatste speeldag, ${dLang(M(L).d)}</h2><div class="card">`+(r?`Je maakte <b>${r[0]}</b> van de <b>${moyFor(me,L)}</b> caramboles: <b>${f2(r[0]/moyFor(me,L)*10)}</b> punten. Hoogste serie ${r[1]}.`:'Je speelde deze keer niet mee.')+`</div>`;
  const top=t.filter(x=>x.c).slice(0,3);
- h+=`<h2>Bovenaan de stand</h2><ul class="list">${top.map(x=>`<li><b>${x.rk}.</b> ${esc(x.p.name)}<span class="r"><b>${f2(x.gp)}</b> <span class="mu small">pnt</span></span></li>`).join('')}</ul><button class="btn o" data-go="stand">Hele stand bekijken</button>`+(S.inst&&!standalone?`<button class="btn o" data-instin="1">App op je beginscherm zetten? Zo doe je dat</button>`:'');
+ h+=`<h2>Bovenaan de stand</h2><ul class="list">${top.map(x=>`<li><b>${x.rk}.</b> ${esc(x.p.name)}<span class="r"><b>${f2(x.gp)}</b> <span class="mu small">pnt</span></span></li>`).join('')}</ul><button class="btn o" data-go="stand">Hele stand bekijken</button>`+(S.inst&&!standalone?`<button class="btn o" data-instin="1">App op je beginscherm zetten? Zo doe je dat</button>`:'')+pushRegel();
  app.innerHTML=h}
 
 function rStand(){const t=table(L),pv={};if(PREV)table(PREV).forEach(r=>pv[r.p.id]=r.rk);
@@ -418,7 +453,7 @@ function rLeider(){const nw=S.meld.filter(m=>!m.gezien).length,k=komend().slice(
  <button class="btn" style="background:#25d366;color:#fff" data-deelpl="1">Delen via WhatsApp</button>
  <p class="mu small">Kies daarna <b>WhatsApp</b> en de groep van de club, en druk op verzenden.</p>
  <a class="btn o" href="https://wa.me/?text=${encodeURIComponent(wtwTekst(wtw))}" target="_blank" rel="noopener">Alleen tekst versturen</a>
- <button class="btn o" data-kopie="1">Tekst kopiëren</button>`:'<p class="mu">Nog geen indeling voor deze dag.</p>'}${I&&losseSpelers(wtw).length>=2?`<div class="note" style="margin-top:12px"><b>${losseSpelers(wtw).map(id=>esc(P(id).name)).join(' en ')}</b> ${losseSpelers(wtw).length>2?'hebben':'hebben allebei'} nog geen tegenstander (door een afmelding). Met de knop hieronder koppel je alleen hen; de andere partijen blijven staan.</div><button class="btn y" data-gaten="1">Alleen gaten opvullen</button>`:''}
+ <button class="btn o" data-kopie="1">Tekst kopiëren</button>${losseSpelers(wtw).length<2&&!(gatenKlaar&&gatenKlaar.n==wtw)?`<button class="btn o" data-gnieuws="1">Nieuwsbericht in de app: “Let op, schema aangepast”</button>`:''}`:'<p class="mu">Nog geen indeling voor deze dag.</p>'}${I&&losseSpelers(wtw).length>=2?`<div class="note" style="margin-top:12px"><b>${losseSpelers(wtw).map(id=>esc(P(id).name)).join(' en ')}</b> ${losseSpelers(wtw).length>2?'hebben':'hebben allebei'} nog geen tegenstander (door een afmelding). Met de knop hieronder koppel je alleen hen; de andere partijen blijven staan.</div><button class="btn y" data-gaten="1">Alleen gaten opvullen</button>`:''}
  ${gatenKlaar&&gatenKlaar.n==wtw?`<div class="card" style="border:2px solid var(--gr);margin-top:12px"><b>✅ Schema aangepast</b><ul style="margin:6px 0 10px;padding-left:20px">${gatenKlaar.txt.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>
   <button class="btn" style="background:#25d366;color:#fff" data-deelpl="1">Nieuw schema delen via WhatsApp</button>
   <button class="btn o" data-gnieuws="1">Nieuwsbericht in de app: “Let op, schema aangepast”</button><button class="btn o" data-gok="1">Klaar</button></div>`:''}
@@ -473,13 +508,17 @@ function route(keep,stil){let r=location.hash.slice(1);const nm=r.match(/^nieuws
 const go=h=>{if(location.hash=='#'+h)route();else location.hash=h};
 
 let bip=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();bip=e;if(!location.hash||location.hash=='#home')route(1)});
-document.addEventListener('click',async e=>{const tw=e.target.closest('[data-twk]');if(tw){document.querySelectorAll('[data-twk]').forEach(x=>x.classList.toggle('on',x===tw));return}if(e.target.closest('[data-tijd],[data-tdicht],[data-topsl],[data-theel]')||e.target.id=='sheet'){tijdKlik(e);return}const b=e.target.closest('[data-installeer],[data-herlaad],[data-links],[data-kopl],[data-deel],[data-wtw],[data-kopie],[data-deelpl],[data-schud],[data-lafm],[data-lin],[data-instin],[data-os],[data-instx],[data-go],[data-uit],[data-intrek],[data-wwt],[data-alle],[data-nplaats],[data-nweg],[data-pdfdeel],[data-gaten],[data-gnieuws],[data-gok],[data-mgel],[data-mterug],[data-mweg],[data-mhist]');if(!b)return;
+document.addEventListener('click',async e=>{const tw=e.target.closest('[data-twk]');if(tw){document.querySelectorAll('[data-twk]').forEach(x=>x.classList.toggle('on',x===tw));return}if(e.target.closest('[data-tijd],[data-tdicht],[data-topsl],[data-theel]')||e.target.id=='sheet'){tijdKlik(e);return}const b=e.target.closest('[data-installeer],[data-herlaad],[data-links],[data-kopl],[data-deel],[data-wtw],[data-kopie],[data-deelpl],[data-schud],[data-lafm],[data-lin],[data-instin],[data-os],[data-instx],[data-go],[data-uit],[data-intrek],[data-wwt],[data-alle],[data-nplaats],[data-nweg],[data-pdfdeel],[data-gaten],[data-gnieuws],[data-pushaan],[data-pushuit],[data-pushweg],[data-gok],[data-mgel],[data-mterug],[data-mweg],[data-mhist]');if(!b)return;
  if(b.dataset.pdfdeel){pdfDeel(+b.dataset.pdfdeel);return}
+ if(b.dataset.pushaan){b.disabled=true;b.textContent='Even geduld…';S.pushWeg=0;save();await pushAan();route(1);return}
+ if(b.dataset.pushuit){b.disabled=true;await pushUit();S.pushWeg=1;save();route(1);return}
+ if(b.dataset.pushweg){S.pushWeg=1;save();route(1);return}
  if(b.dataset.mhist){mHist=!mHist;route(1);return}
  if(b.dataset.mgel){const a=b.dataset.mgel=='alle';b.disabled=true;try{await rpc('leider_melding_gelezen',{mid:a?null:+b.dataset.mgel,ja:true})}catch(x){b.disabled=false;return}route(1);toast(a?'Alle meldingen staan nu in de historie.':'Gelezen. De melding staat nu in de historie.');return}
  if(b.dataset.mterug){await rpc('leider_melding_gelezen',{mid:+b.dataset.mterug,ja:false});route(1);toast('De melding staat weer bovenaan.');return}
  if(b.dataset.mweg&&!b.dataset.zeker){b.dataset.zeker=1;b.textContent='Zeker? Tik nog eens';return}
  if(b.dataset.mweg){await rpc('leider_melding_weg',{mid:+b.dataset.mweg});route(1);toast('De melding is verwijderd.');return}
+ if(b.dataset.gnieuws&&!b.dataset.zeker){b.dataset.zeker=1;b.textContent='Bericht plaatsen? Tik nog eens';return}
  if(b.dataset.nweg&&!b.dataset.zeker){b.dataset.zeker=1;b.textContent='Zeker? Tik nog eens';return}
  if(b.dataset.alle){mijnAlle=!mijnAlle;const y=scrollY;rMijn();if(!mijnAlle)b.scrollIntoView&&document.querySelector('[data-alle]')?.scrollIntoView({block:'center'});else scrollTo(0,y);return}
  if(b.dataset.wwt){wwtSel=b.dataset.wwt;rWwt();return}
@@ -569,7 +608,8 @@ async function start(){app.innerHTML='<p class="mu" style="text-align:center;mar
  route();
  sb.channel('mz').on('postgres_changes',{event:'*',schema:'public',table:'uitslagen'},opnieuw).on('postgres_changes',{event:'*',schema:'public',table:'indeling_afwezig'},opnieuw).on('postgres_changes',{event:'*',schema:'public',table:'indeling_vast'},opnieuw).on('postgres_changes',{event:'*',schema:'public',table:'afwezig'},opnieuw).on('postgres_changes',{event:'*',schema:'public',table:'indeling'},opnieuw).on('postgres_changes',{event:'*',schema:'public',table:'nieuws'},opnieuw).on('postgres_changes',{event:'*',schema:'public',table:'speeltijd'},opnieuw).subscribe();
 }
-if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{}).finally(()=>pushCheck().then(()=>{if(!location.hash||/^#(home)?$/.test(location.hash))route(1)}));
+pushGezien();
 addEventListener('hashchange',()=>route());
 start();
 }
