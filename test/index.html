@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Mazzeltje TEST</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="../icon-192.png">
+<link rel="apple-touch-icon" href="../icon-192.png">
+<meta name="apple-mobile-web-app-title" content="Mazzeltje">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0b1f6b">
+<style>
+:root{color-scheme:light dark;--navy:#0b1f6b;--yel:#ffe600;--bg:light-dark(#eef3fb,#0a1330);--card:light-dark(#fff,#13204a);--ink:light-dark(#0b1f6b,#eef2ff);--mu:light-dark(#5d6a92,#a9b4d8);--ln:light-dark(#d6deef,#26346a);--tint:light-dark(#e6edf9,#1a2a5c);--gr:light-dark(#1a8a35,#5fd27d);--rd:light-dark(#c63d0a,#ff8a5c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.45 "Nunito Sans","Segoe UI",Arial,sans-serif;font-variant-numeric:tabular-nums;overflow-x:clip;padding-bottom:calc(78px + env(safe-area-inset-bottom))}
+button,input,select,textarea{font:inherit;color:inherit}
+header{background:var(--navy);color:#fff;padding:calc(12px + env(safe-area-inset-top)) 16px 14px;position:sticky;top:0;z-index:5}
+.hd{max-width:640px;margin:auto;display:flex;align-items:center;gap:12px}
+.hd img{height:46px;background:#fff;border-radius:10px;padding:3px 6px}
+.hd b{display:block;font-size:19px;line-height:1.1}
+.hd small{color:#c9d3f5}
+.hd button{margin-left:auto;background:transparent;border:1px solid #4660b0;color:#fff;border-radius:20px;padding:6px 12px;font-size:14px;min-height:36px;cursor:pointer}
+main{max-width:640px;margin:auto;padding:14px 14px 20px}
+h1{font-size:26px;line-height:1.1;margin:6px 0 12px}
+h2{font-size:18px;margin:22px 0 8px}
+.card{background:var(--card);border:1px solid var(--ln);border-radius:16px;padding:16px;margin:0 0 12px}
+.big{background:var(--navy);color:#fff;border:0}
+.big .mu{color:#c9d3f5}
+.mu{color:var(--mu)}
+.vs{display:flex;align-items:center;gap:10px;margin:12px 0}
+.vs div{flex:1;background:#ffffff14;border-radius:12px;padding:10px;text-align:center}
+.vs b{display:block;font-size:17px}
+.vs i{font-style:normal;color:var(--yel);font-weight:800}
+.btn{display:block;width:100%;border:0;border-radius:12px;padding:14px;font-weight:800;font-size:17px;cursor:pointer;min-height:50px;text-align:center;text-decoration:none}
+.btn.y{background:var(--yel);color:#0b1f6b}
+.btn.n{background:var(--navy);color:#fff}
+.btn.o{background:transparent;border:2px solid var(--ln);color:var(--ink)}
+.btn+.btn{margin-top:8px}
+.btn:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #ffb800;outline-offset:2px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.stats div{background:var(--card);border:1px solid var(--ln);border-radius:14px;padding:10px;text-align:center}
+.stats b{display:block;font-size:24px}
+.stats span{font-size:13px;color:var(--mu)}
+table{width:100%;border-collapse:collapse;background:var(--card);border-radius:14px;overflow:hidden;border:1px solid var(--ln)}
+th,td{padding:9px 8px;text-align:right;border-bottom:1px solid var(--ln)}
+th{font-size:13px;color:var(--mu);font-weight:600;background:var(--tint)}
+th:nth-child(2),td:nth-child(2){text-align:left}
+.mh th:nth-child(2),.mh td:nth-child(2){text-align:right}
+tr.me td{background:light-dark(#fff7b8,#3a3a10);font-weight:800}
+td.rk{width:2.2em;font-weight:800}
+.up{color:var(--gr);font-size:12px}.dn{color:var(--rd);font-size:12px}
+.pill{display:inline-block;border-radius:20px;padding:2px 10px;font-size:13px;font-weight:700;background:var(--tint)}
+.pill.r{background:light-dark(#ffe3d6,#4a2210);color:var(--rd)}
+.pill.g{background:light-dark(#dcf5e2,#123a1e);color:var(--gr)}
+.sel{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:8px}
+.sel button{flex:none;border:1px solid var(--ln);background:var(--card);border-radius:20px;padding:8px 12px;min-height:40px;cursor:pointer;font-size:14px}
+.sel button.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+.sel button.nx:not(.on){border:2px solid var(--navy);font-weight:800}
+.list{list-style:none;padding:0;margin:0}
+.list li{background:var(--card);border:1px solid var(--ln);border-radius:14px;padding:12px 14px;margin-bottom:8px;display:flex;gap:10px;align-items:center}
+.list li .r{margin-left:auto;text-align:right}
+label.dag{display:flex;gap:12px;align-items:center;background:var(--card);border:1px solid var(--ln);border-radius:14px;padding:12px 14px;margin-bottom:8px;cursor:pointer;min-height:54px}
+label.dag input{width:24px;height:24px;accent-color:#0b1f6b}
+label.dag.on{border-color:var(--rd);background:light-dark(#fff1ea,#3a1c10)}
+textarea,input[type=text]{width:100%;border:1px solid var(--ln);border-radius:12px;padding:12px;background:var(--card);font-size:16px}
+.who{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.who button{background:var(--card);border:1px solid var(--ln);border-radius:12px;padding:12px;min-height:50px;cursor:pointer;text-align:left;font-weight:600}
+nav{position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:1px solid var(--ln);display:flex;justify-content:center;padding-bottom:env(safe-area-inset-bottom);z-index:5}
+nav a{flex:1;max-width:128px;text-align:center;padding:8px 2px 10px;color:var(--mu);text-decoration:none;font-size:12px;font-weight:700;min-height:60px}
+nav a svg{display:block;margin:0 auto 2px;width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+nav a.on{color:var(--ink)}
+nav a.on svg{stroke:#0b1f6b;background:var(--yel);border-radius:10px;padding:2px;width:36px}
+nav a.af{color:var(--rd)}
+.toast{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);background:#0b1f6b;color:#fff;padding:12px 18px;border-radius:14px;font-weight:700;box-shadow:0 6px 24px #0004;max-width:90vw;z-index:9;display:none}
+.note{border-left:4px solid var(--yel);background:var(--tint);border-radius:10px;padding:10px 12px;font-size:14px;margin:12px 0}
+.melding{border-left:5px solid var(--rd)}
+.melding.nieuw{box-shadow:0 0 0 2px var(--rd)}
+.small{font-size:13px}
+.tops{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:8px}
+.tops div{background:var(--navy);color:#fff;border-radius:16px;padding:14px}
+.tops span{display:block;font-size:14px;color:#c9d3f5}.tops b{display:block;font-size:40px;line-height:1.05;color:var(--yel)}
+.tops em{display:block;font-style:normal;font-size:13px;color:#c9d3f5}.tops small{display:block;margin-top:8px;font-size:14px;font-weight:700}.tops small .mu{color:#c9d3f5;font-weight:400}
+.stats.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.hi{background:var(--yel);color:#0b1f6b;border-radius:8px;padding:2px 8px;font-weight:800}
+.mini{display:block;margin:6px 0 0 auto;border:2px solid var(--ln);background:transparent;border-radius:10px;padding:6px 12px;min-height:40px;font-weight:800;font-size:14px;cursor:pointer}
+.mini.k{border-color:var(--rd);color:var(--rd)}
+.inst{border:2px solid var(--yel)}
+.inst ol{margin:8px 0;padding-left:22px}.inst li{margin:6px 0}
+.seg{display:flex;gap:6px;margin:8px 0}.seg button{flex:1;border:1px solid var(--ln);background:var(--card);border-radius:10px;min-height:40px;font-weight:700;cursor:pointer}.seg button.on{background:var(--navy);color:#fff}
+.x{float:right;border:0;background:transparent;font-size:22px;line-height:1;cursor:pointer;color:var(--mu);min-width:44px;min-height:44px;margin:-10px -10px 0 0}
+/* speeltijden: van/tot kiezen met twee scrollwieltjes */
+.tijd{display:flex;align-items:center;gap:8px;width:100%;border:1px dashed var(--ln);background:transparent;border-radius:12px;padding:10px 12px;min-height:48px;margin-top:8px;cursor:pointer;text-align:left;font-weight:700}
+.big .tijd{border-color:#4660b0;color:#fff}.tijd svg{flex:none;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}.tijd span{margin-left:auto;font-size:13px;font-weight:600;opacity:.8}
+.tijd.gk{border-style:solid;border-color:var(--yel)}
+.tlink{border:0;background:var(--tint);border-radius:8px;padding:6px 10px;margin-top:6px;min-height:36px;font-size:14px;cursor:pointer;color:var(--ink)}.tlink u{color:var(--mu);font-size:13px}
+.sheetbg{position:fixed;inset:0;background:#0008;z-index:20;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--card);width:100%;max-width:520px;border-radius:20px 20px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom));max-height:96vh;overflow:auto}
+.sheet h3{margin:0;font-size:21px}
+.wielen{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center;margin:14px 0 6px}
+.wielen>i{font-style:normal;font-weight:800;color:var(--mu);padding-top:24px}
+.wielen label{display:block;text-align:center;font-weight:800;margin-bottom:4px}
+.wiel{position:relative;height:220px;overflow-y:scroll;scroll-snap-type:y mandatory;border:1px solid var(--ln);border-radius:14px;background:var(--tint);scrollbar-width:none;overscroll-behavior:contain}
+.wiel::-webkit-scrollbar{display:none}
+.wiel div{height:44px;line-height:44px;text-align:center;font-size:20px;scroll-snap-align:center;color:var(--mu);transition:color .15s,font-size .15s}
+.wiel div.on{color:var(--ink);font-size:26px;font-weight:800}
+.wiel div.leeg{scroll-snap-align:none}
+.wielwrap{position:relative}.wielwrap:after{content:"";position:absolute;left:6px;right:6px;top:50%;height:44px;margin-top:-22px;border-top:2px solid var(--yel);border-bottom:2px solid var(--yel);pointer-events:none;border-radius:4px}
+.tmsg{border-radius:10px;padding:10px 12px;font-size:15px;margin:10px 0;background:var(--tint)}
+.tmsg.ok{background:light-dark(#dcf5e2,#123a1e);color:var(--gr)}.tmsg.fout{background:light-dark(#ffe3d6,#4a2210);color:var(--rd)}
+label.alle{display:flex;gap:10px;align-items:center;margin:6px 0 12px;cursor:pointer}label.alle input{width:22px;height:22px;accent-color:#0b1f6b}
+.uur{display:inline-block;font-size:12px;font-weight:800;background:var(--yel);color:#0b1f6b;border-radius:8px;padding:1px 7px;margin-bottom:4px}
+nav a{position:relative}
+nav a .dot{position:absolute;top:5px;left:calc(50% + 7px);width:12px;height:12px;border-radius:50%;background:#e0301e;border:2px solid var(--card)}
+.list li a.nwa{display:flex;gap:12px;align-items:center;color:inherit;text-decoration:none;flex:1;min-height:44px}
+.nwa .ik{flex:none;width:38px;height:44px;border-radius:6px;background:var(--tint);display:grid;place-items:center;font-size:11px;font-weight:800;color:var(--rd)}
+.list li.nwn{border:2px solid var(--rd)}
+.nwb{display:block;text-decoration:none;color:inherit;border:2px solid var(--rd);background:light-dark(#fff1ea,#3a1c10)}
+.nwb .lb{color:var(--rd);font-weight:800;font-size:14px}
+.nwb b{display:block;font-size:19px;margin:2px 0 4px}
+.pdfp{display:block;width:100%;background:#fff;border:1px solid var(--ln);border-radius:6px;margin:0 0 12px;box-shadow:0 2px 10px #0002}
+input[type=file]{width:100%;padding:12px;border:2px dashed var(--ln);border-radius:12px;background:var(--card);font-size:15px}
+.terug{display:inline-block;margin:2px 0 6px;color:var(--ink);font-weight:700;text-decoration:none;padding:8px 0;min-height:40px}
+@media(max-width:380px){th,td{padding:8px 5px;font-size:14px}}
+</style>
+</head>
+<body><div style="background:#ff8a00;color:#000;text-align:center;font:700 13px system-ui;padding:4px">TESTVERSIE · meldingen</div>
+<header><div class="hd"><img src="../logo.png" alt="’t Mazzeltje"><div><b>’t Mazzeltje</b><small id="sub">Competitie 2026-2027</small></div><button id="wissel" hidden>Vernieuwen</button></div></header>
+
+<main id="app"></main>
+<nav id="nav"></nav>
+<div class="toast" id="toast"></div>
+<script src="../vendor/supabase.js"></script>
+<script>
+{
+const SB_URL='https://breujpesrlwhzkfmpeym.supabase.co',SB_KEY='sb_publishable_-Sxmwrp5BKOIzwbZytki1Q_Uh0KVUwD';
+const sb=supabase.createClient(SB_URL,SB_KEY);
+const qs=new URLSearchParams(location.search);let TOK=qs.get('id');
+try{if(TOK)localStorage.setItem('mz-tok',TOK);else TOK=localStorage.getItem('mz-tok')}catch(e){}
+let D={minMoy:18,split:31,players:[],matches:[],results:{},indeling:{},leiders:[]},L=0,PREV=0;
+const KEY='mz-app-1';
+let S={me:null,afw:[],meld:[],inst:0};
+try{const x=JSON.parse(localStorage.getItem(KEY));if(x){S.inst=x.inst||0;S.pushWeg=x.pushWeg||0}}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({inst:S.inst,pushWeg:S.pushWeg||0}))}catch(e){}};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const td=new Date(),TODAY=`${td.getFullYear()}-${pad(td.getMonth()+1)}-${pad(td.getDate())}`;
+const DG=['zondag','maandag','dinsdag','woensdag','donderdag','vrijdag','zaterdag'],MN=['januari','februari','maart','april','mei','juni','juli','augustus','september','oktober','november','december'];
+const dt=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const dLang=s=>{const x=dt(s);return `${DG[x.getDay()]} ${x.getDate()} ${MN[x.getMonth()]}`};
+const dKort=s=>{const x=dt(s);return `${x.getDate()} ${MN[x.getMonth()].slice(0,3)}`};
+const P=id=>D.players.find(p=>p.id==id);
+const voor=id=>P(id).name.split(' ')[0];
+const P0=P;
+const res=(n,id)=>(D.results[n]||{})[id];
+const played=n=>Object.keys(D.results[n]||{}).length>0;
+const M=n=>D.matches.find(m=>m.n==n);
+const mo1=p=>Math.max(D.minMoy,p.moy1);
+const rond=x=>{const r=Math.round(x*100)/100,f=Math.floor(r);return r-f>0.5+1e-9?f+1:f};
+function part(p,a,b){let c=0,g=0,hs=0;for(const m of D.matches){if(m.n<a||m.n>b)continue;const r=res(m.n,p.id);if(r&&r[0]!=null){c++;g+=r[0];hs=Math.max(hs,r[1]||0)}}return{c,g,hs}}
+function moy2(p){if(p.moy2!=null)return Math.max(D.minMoy,+p.moy2);const a=part(p,1,D.split),st=mo1(p);let x=a.c?a.g/a.c:st;if(a.c&&x<st)x=st-(st-x)/2;return Math.max(D.minMoy,rond(x))}
+const moyFor=(p,n)=>n>D.split?moy2(p):mo1(p);
+function calc(p,upto){const a=part(p,1,Math.min(D.split,upto)),b=upto>D.split?part(p,D.split+1,upto):{c:0,g:0,hs:0};
+ const te=a.c*mo1(p)+b.c*moy2(p),c=a.c+b.c,g=a.g+b.g;return{p,c,g,hs:Math.max(a.hs,b.hs),gp:te?g/te*10:0,gm:c?g/c:0}}
+function table(upto){const R=D.players.map(p=>calc(p,upto)),G=R.filter(r=>r.c);R.forEach(r=>r.rk=r.c?1+G.filter(o=>o.gp>r.gp+1e-9).length:null);
+ return R.sort((a,b)=>(a.rk??99)-(b.rk??99)||a.p.name.localeCompare(b.p.name,'nl'))}
+const last=()=>D.matches.reduce((m,x)=>played(x.n)?Math.max(m,x.n):m,0);
+const komend=()=>D.matches.filter(m=>m.d>=TODAY);
+const isL=()=>D.leiders.includes(S.me);
+const afwBij=(id,n)=>S.afw.some(a=>a.id==id&&a.n.includes(n));
+const afwDag=n=>[...new Set([...S.afw.filter(a=>a.n.includes(n)).map(a=>a.id),...((D.dafw||{})[n]||[]),...((D.dvast||{})[n]||[])])].map(id=>P(id)).filter(Boolean).map(p=>p.name).sort((a,b)=>a.localeCompare(b,'nl'));
+const afwOok=(id,n)=>afwBij(id,n)||((D.dafw||{})[n]||[]).includes(id);
+// speelt die dag niet door zijn vaste speeldag ("Speelt op" in het scorebord)
+const vastNiet=(id,n)=>((D.dvast||{})[n]||[]).includes(id);
+function eff(n){const B=D.indeling[n];if(!B)return null;
+ // laat de indeling zien zoals die is opgeslagen; wie afwezig is valt weg, zijn tegenstander wacht op een nieuwe
+ const ab=id=>afwOok(id,n),paren=[],volgt=B.volgt.filter(id=>!ab(id));
+ B.paren.forEach(([a,b])=>{if(ab(a)&&ab(b))return;if(ab(a))volgt.push(b);else if(ab(b))volgt.push(a);else paren.push([a,b])});
+ return{paren,volgt:[...new Set(volgt)]}}
+const tegen=(id,n)=>{const I=eff(n);if(!I)return null;for(const [a,b] of I.paren){if(a==id)return b;if(b==id)return a}return I.volgt.includes(id)?0:null};
+// nieuws: wat dit toestel al gelezen heeft
+let GEL=[];try{GEL=JSON.parse(localStorage.getItem('mz-gelezen'))||[]}catch(e){}
+const gelezen=id=>GEL.includes(id);
+const leesMarkeer=id=>{if(!gelezen(id)){GEL.push(id);try{localStorage.setItem('mz-gelezen',JSON.stringify(GEL))}catch(e){}}};
+const ongelezen=()=>(D.nieuws||[]).filter(x=>!gelezen(x.id));
+const datJ=t=>{const x=new Date(t);return `${x.getDate()} ${MN[x.getMonth()]} ${x.getFullYear()}`};
+const f2=x=>x.toFixed(2).replace('.',',');
+// speeltijden: minuten na middernacht (840 = 14:00)
+const hm=m=>pad(Math.floor(m/60))+':'+pad(m%60);
+const duurTxt=m=>{const u=Math.floor(m/60),r=m%60;return m<60?m+' minuten':r==30?(u+',5 uur'):r?`${u} uur en ${r} minuten`:u+' uur'};
+const eigenTijd=(id,n)=>(D.st||{})[id+'-'+n]||null;
+const venster=(id,n)=>{const T=D.tijd,x=eigenTijd(id,n);return x?[Math.max(T.aanvang,x[0]),Math.min(T.einde,x[1])]:[T.aanvang,T.einde]};
+const metTijden=(n,ids)=>!!D.tijd; // begintijden altijd tonen als de speelmiddag bekend is
+// ongeveer hoe laat begint elke partij? (partijen op volgorde, wie klaar is laat de volgende beginnen)
+function planning(n,paren){const T=D.tijd,tf=Array(Math.max(1,T.tafels||1)).fill(T.aanvang);
+ return paren.map(([a,b])=>{const wa=venster(a,n),wb=venster(b,n),i=tf.indexOf(Math.min(...tf)),s=Math.max(tf[i],wa[0],wb[0]);tf[i]=s+T.duur;return{s,past:s+T.duur<=Math.min(wa[1],wb[1])}})}
+const tijdIc='<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
+function tijdKnop(n,cls){if(!D.tijd)return'';const x=eigenTijd(S.me,n);
+ return `<button class="tijd ${x?'gk':''} ${cls||''}" data-tijd="${n}">${tijdIc}<em style="font-style:normal">${x?`Ik kan van <b>${hm(x[0])}</b> tot <b>${hm(x[1])}</b>`:'Ik kan de hele middag'}</em><span>${x?'wijzigen':'tijd kiezen'}</span></button>`}
+const app=document.getElementById('app'),nav=document.getElementById('nav');
+const toast=t=>{const e=document.getElementById('toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',3800)};
+const ic={home:'<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',stand:'<path d="M5 20V10M12 20V4M19 20v-7"/>',uitslagen:'<rect x="4" y="4" width="16" height="17" rx="2"/><path d="M8 2v4M16 2v4M4 10h16"/>',mijn:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/>',afmelden:'<circle cx="12" cy="12" r="9"/><path d="M8 8l8 8M16 8l-8 8"/>',wwt:'<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/>',leider:'<path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8M10 20a2 2 0 0 0 4 0"/>'};
+const TABS=[['home','Start'],['stand','Stand'],['uitslagen','Speeldag'],['mijn','Mijn'],['wwt','WWT'],['afmelden','Afmelden']];
+let uitSel=null,wwtSel=null;
+
+function rWho(){nav.innerHTML='';
+ app.innerHTML=`<h1>Welkom bij de Mazzeltje-app</h1><div class="card">Open de app via de <b>persoonlijke link</b> die je van de wedstrijdleider hebt gekregen. Dan zie je meteen je eigen wedstrijden.</div>`}
+function rFout(t){nav.innerHTML='';app.innerHTML=`<h1>Even geen verbinding</h1><div class="card">${esc(t)}</div><button class="btn n" data-herlaad="1">Opnieuw proberen</button>`}
+const fmtT=t=>{const x=new Date(t);return `${x.getDate()} ${MN[x.getMonth()].slice(0,3)} ${pad(x.getHours())}:${pad(x.getMinutes())}`};
+async function load(){
+ const R=await Promise.all([sb.from('seizoen').select('*').single(),sb.from('leden_pub').select('*'),sb.from('speeldagen').select('*').order('n'),sb.from('uitslagen').select('*'),sb.from('indeling').select('*'),sb.from('afwezig').select('*')]);
+ const IA=await sb.from('indeling_afwezig').select('*');D.dafw={};if(!IA.error)(IA.data||[]).forEach(x=>(D.dafw[x.n]=D.dafw[x.n]||[]).push(x.lid));
+ try{const IV=await sb.from('indeling_vast').select('*');D.dvast={};if(!IV.error)(IV.data||[]).forEach(x=>(D.dvast[x.n]=D.dvast[x.n]||[]).push(x.lid))}catch(e){D.dvast={}}
+ const err=R.find(x=>x.error);if(err)throw err.error;
+ const [z,l,sd,u,ind,a]=R.map(x=>x.data);
+ D.minMoy=z.min_moy;D.split=z.split;
+ D.tijd=z.aanvang!=null?{aanvang:z.aanvang,einde:z.einde,duur:z.duur,tafels:z.tafels}:null;D.st={};
+ if(D.tijd){const T=await sb.from('speeltijd').select('lid,n,van,tot');if(T.error)D.tijd=null;else T.data.forEach(x=>D.st[x.lid+'-'+x.n]=[x.van,x.tot])}
+ D.players=l.map(p=>({id:p.id,name:p.naam,moy1:+p.moy1,moy2:p.moy2,actief:p.actief}));D.leiders=l.filter(p=>p.leider).map(p=>p.id);
+ D.matches=sd.map(x=>({n:x.n,d:x.datum}));
+ D.results={};u.forEach(x=>{(D.results[x.n]=D.results[x.n]||{})[x.lid]=[x.gemaakt,x.serie]});
+ D.indeling={};ind.sort((x,y)=>(x.volg??1e9)-(y.volg??1e9));ind.forEach(x=>{const I=D.indeling[x.n]=D.indeling[x.n]||{paren:[],volgt:[]};if(x.b==null)I.volgt.push(x.a);else I.paren.push([x.a,x.b])});
+ S.afw=a.map(x=>({k:x.lid+'-'+x.n,id:x.lid,n:[x.n],reden:x.reden,door:x.door}));
+ L=last();PREV=D.matches.reduce((m,x)=>x.n<L&&played(x.n)?Math.max(m,x.n):m,0);
+ try{const w=await sb.from('wwt').select('*');D.wwt=w.error?[]:w.data}catch(e){D.wwt=[]}
+ try{const h=await sb.from('moy_hist').select('*');D.mh=h.error?[]:h.data}catch(e){D.mh=[]}
+ try{const n=await sb.from('nieuws').select('id,titel,tekst,bestandsnaam,grootte,geplaatst').order('geplaatst',{ascending:false});D.nieuws=n.error?[]:n.data}catch(e){D.nieuws=[]}
+ D.seizoen=z.naam||'';
+ if(TOK&&S.me==null){const r=await sb.rpc('ik',{t:TOK});if(r.error)throw r.error;S.me=r.data}
+ if(S.me&&isL()){const r=await sb.rpc('leider_meldingen',{t:TOK});if(!r.error)S.meld=r.data.reverse().map(m=>({mid:m.id,gelezen:!!m.gelezen,id:m.lid,n:m.dagen,reden:m.reden,soort:m.soort,tijd:fmtT(m.tijd),gezien:m.gezien}))}
+}
+async function rpc(f,args){const r=await sb.rpc(f,{t:TOK,...args});if(r.error){toast('Dat lukte niet: '+(r.error.message||'geen verbinding'));throw r.error}await load();return r.data}
+let deb=null;const opnieuw=()=>{clearTimeout(deb);deb=setTimeout(async()=>{try{await load();if(/^#nieuws\/\d/.test(location.hash)){route(1,1);return}const a=document.activeElement;if(a&&/INPUT|SELECT|TEXTAREA/.test(a.tagName))return;const y=scrollY;route(1);scrollTo(0,y)}catch(e){}},600)};
+
+let os=/iPhone|iPad|Macintosh/.test(navigator.userAgent)&&!/Android/.test(navigator.userAgent)?'ios':'and';
+/* ---------- pushmeldingen: seintje en stipje op het app-icoon (13-push.sql) ---------- */
+const VAPID='BMzNo9fTH5CwKLMwtVZYnyDcWVARQxWaP9iQxTcl0DwI3nYjkmVvGDdPfBoN-vzFaf4jvvAzjLODkPysN2BiAHY';
+let PUSH=null;   // null = weet nog niet, 'geen' = kan niet op dit toestel, 'ios' = eerst op beginscherm zetten, 'nee' = geweigerd, 'uit', 'aan'
+const b64u=s=>{const b=atob((s+'='.repeat((4-s.length%4)%4)).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(b,c=>c.charCodeAt(0))};
+async function pushReg(){return navigator.serviceWorker.getRegistration()}
+async function pushCheck(){const ios=/iphone|ipad|ipod/i.test(navigator.userAgent)||navigator.platform=='MacIntel'&&navigator.maxTouchPoints>1;
+ if(!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window)){PUSH=ios&&!standalone?'ios':'geen';return}
+ if(Notification.permission=='denied'){PUSH='nee';return}
+ try{const r=await pushReg(),sub=r&&await r.pushManager.getSubscription();PUSH=sub?'aan':'uit';
+  if(sub&&TOK)sb.rpc('push_aan',{t:TOK,abo:sub.toJSON()}).then(()=>{},()=>{})}catch(e){PUSH='geen'}}
+async function pushAan(){try{const p=await Notification.requestPermission();if(p!='granted'){PUSH=p=='denied'?'nee':'uit';toast('Meldingen zijn niet toegestaan.');return}
+  const r=await navigator.serviceWorker.ready,sub=await r.pushManager.getSubscription()||await r.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(VAPID)});
+  const x=await sb.rpc('push_aan',{t:TOK,abo:sub.toJSON()});if(x.error)throw x.error;PUSH='aan';toast('🔔 Meldingen staan aan.')}
+ catch(e){toast('Meldingen aanzetten lukte niet: '+(e.message||e))}}
+async function pushUit(){try{const r=await pushReg(),sub=r&&await r.pushManager.getSubscription();if(sub){await sb.rpc('push_uit',{t:TOK,endpoint:sub.endpoint});await sub.unsubscribe()}PUSH='uit';toast('Meldingen staan uit.')}
+ catch(e){toast('Uitzetten lukte niet.')}}
+// app open = alles gezien: stipje en meldingen weghalen
+function pushGezien(){if(document.visibilityState!='visible')return;try{navigator.clearAppBadge&&navigator.clearAppBadge().catch(()=>{})}catch(e){}
+ pushReg().then(r=>r&&r.getNotifications().then(ns=>ns.forEach(n=>n.close()))).catch(()=>{})}
+document.addEventListener('visibilitychange',pushGezien);
+function pushCard(){const L=isL(),wat=L?'als een lid zich afmeldt of een andere tijd kiest, en als er nieuws is':'als er een nieuw bericht is';
+ if(PUSH=='uit'&&!S.pushWeg)return`<div class="card"><b>🔔 Seintje op je telefoon?</b><p class="mu small" style="margin:6px 0 10px">Dan krijg je een melding ${wat}, en een stipje op het app-icoon.</p><button class="btn y" data-pushaan="1">Meldingen aanzetten</button><button class="btn o" data-pushweg="1">Nee, liever niet</button></div>`;
+ return''}
+function pushRegel(){if(PUSH=='aan')return`<p class="mu small" style="margin-top:14px">🔔 Meldingen staan aan op deze telefoon. <button class="mini" data-pushuit="1">Uitzetten</button></p>`;
+ if(PUSH=='uit'&&S.pushWeg)return`<p class="mu small" style="margin-top:14px">🔕 Meldingen staan uit. <button class="mini" data-pushaan="1">Aanzetten</button></p>`;
+ if(PUSH=='ios')return`<p class="mu small" style="margin-top:14px">🔔 Meldingen krijgen op een iPhone? Zet de app eerst op je beginscherm en open hem daar.</p>`;
+ if(PUSH=='nee')return`<p class="mu small" style="margin-top:14px">🔕 Meldingen zijn geblokkeerd voor deze app. Je kunt ze aanzetten in de instellingen van je telefoon.</p>`;return''}
+const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+function instCard(){if(S.inst||standalone)return'';
+ const st=os=='ios'?['Druk onderin op de knop <b>Delen</b> (vierkantje met pijl omhoog).','Scroll omlaag en kies <b>Zet op beginscherm</b>.','Druk rechtsboven op <b>Voeg toe</b>. Klaar!']:[bip?'Of druk in Chrome rechtsboven op de <b>drie puntjes</b> (⋮).':'Druk in Chrome rechtsboven op de <b>drie puntjes</b> (⋮).','Kies <b>App installeren</b> of <b>Toevoegen aan startscherm</b>.','Druk op <b>Installeren</b>. Klaar!'];
+ return `<div class="card inst"><button class="x" data-instx="1" aria-label="Sluiten">×</button><b>Zet de app op je beginscherm</b><p class="mu small" style="margin:4px 0">Weggeklikt? Onderaan deze pagina haal je deze uitleg terug. Op je beginscherm open je de app voortaan met één tik, net als WhatsApp.</p>
+ ${bip?'<button class="btn y" data-installeer="1" style="margin:8px 0">Installeren</button>':''}<div class="seg"><button class="${os=='ios'?'on':''}" data-os="ios">iPhone</button><button class="${os=='and'?'on':''}" data-os="and">Android</button></div><ol>${st.map(x=>`<li>${x}</li>`).join('')}</ol></div>`}
+function rHome(){const me=P(S.me),k=komend(),t=table(L),mine=t.find(r=>r.p.id==S.me);
+ const nx=k[0],on=ongelezen();let h=`<h1>Hallo ${esc(voor(S.me))}</h1>`+instCard()+pushCard();
+ if(on.length)h+=`<a class="card nwb" href="#nieuws/${on[0].id}"><span class="lb">● Nieuw bericht</span><b>${esc(on[0].titel)}</b><span class="mu small">${datJ(on[0].geplaatst)} · tik om te lezen ›</span></a>`+(on.length>1?`<a class="btn o" href="#nieuws" style="margin:-4px 0 12px">Nog ${on.length-1} nieuw${on.length>2?'e berichten':' bericht'}</a>`:'');
+ if(nx){const af=afwBij(S.me,nx.n),tg=tegen(S.me,nx.n);
+  h+=`<div class="card big"><div class="mu">Volgende speeldag · wedstrijd ${nx.n}</div><div style="font-size:22px;font-weight:800">${dLang(nx.d)}</div>`;
+  if(af)h+=`<p style="margin:12px 0"><span class="pill r">Je bent afgemeld</span></p><p class="mu" style="margin:0 0 12px">De wedstrijdleider weet ervan en deelt je niet in.</p><button class="btn o" style="color:#fff" data-intrek="${nx.n}">Toch spelen? Afmelding intrekken</button>`;
+  else{h+=tg?`<div class="vs"><div><b>${esc(voor(S.me))}</b><span class="mu">${moyFor(me,nx.n)} te maken</span></div><i>tegen</i><div><b>${esc(P(tg).name)}</b><span class="mu">${moyFor(P(tg),nx.n)} te maken</span></div></div>`:tg===0?`<p>Je bent ingedeeld, je <b>tegenstander volgt</b> nog.</p>`:`<p class="mu">De indeling is nog niet bekend.</p>`;
+   h+=`<button class="btn y" data-go="afmelden" data-pre="${nx.n}">Ik kan niet: afmelden</button>`}
+  if(!af)h+=tijdKnop(nx.n);
+  if(!af&&tg&&metTijden(nx.n,[S.me,tg])){const I=eff(nx.n),i=I.paren.findIndex(p=>p.includes(S.me));if(i>=0)h+=`<p style="margin:10px 0 0">Jullie beginnen rond <b>${hm(planning(nx.n,I.paren)[i].s)}</b>.</p>`}
+  h+=`<button class="btn o" style="color:#fff;margin-top:8px" data-go="uitslagen">Alle partijen van ${dKort(nx.d)} bekijken</button>`
+  h+='</div>'}
+ if(mine&&mine.c)h+=`<div class="stats"><div><b>${mine.rk}</b><span>positie</span></div><div><b>${f2(mine.gp)}</b><span>gem. punten</span></div><div><b>${mine.c}</b><span>gespeeld</span></div></div>`;
+ if((D.nieuws||[]).length)h+=`<h2>Laatste nieuws</h2><ul class="list">${D.nieuws.slice(0,3).map(nwLi).join('')}</ul>`+(D.nieuws.length>3?`<a class="btn o" href="#nieuws">Alle ${D.nieuws.length} berichten</a>`:'');
+ const r=res(L,S.me);
+ h+=`<h2>Laatste speeldag, ${dLang(M(L).d)}</h2><div class="card">`+(r?`Je maakte <b>${r[0]}</b> van de <b>${moyFor(me,L)}</b> caramboles: <b>${f2(r[0]/moyFor(me,L)*10)}</b> punten. Hoogste serie ${r[1]}.`:'Je speelde deze keer niet mee.')+`</div>`;
+ const top=t.filter(x=>x.c).slice(0,3);
+ h+=`<h2>Bovenaan de stand</h2><ul class="list">${top.map(x=>`<li><b>${x.rk}.</b> ${esc(x.p.name)}<span class="r"><b>${f2(x.gp)}</b> <span class="mu small">pnt</span></span></li>`).join('')}</ul><button class="btn o" data-go="stand">Hele stand bekijken</button>`+(S.inst&&!standalone?`<button class="btn o" data-instin="1">App op je beginscherm zetten? Zo doe je dat</button>`:'')+pushRegel();
+ app.innerHTML=h}
+
+function rStand(){const t=table(L),pv={};if(PREV)table(PREV).forEach(r=>pv[r.p.id]=r.rk);
+ app.innerHTML=`<h1>Stand</h1><p class="mu">Na wedstrijd ${L} (${dLang(M(L).d)}). Punten = gemaakt ÷ te maken × 10.</p>
+ <table><thead><tr><th>#</th><th>Naam</th><th>Gesp.</th><th>Punten</th><th>Moy.</th></tr></thead><tbody>${t.map(r=>{const o=pv[r.p.id],d=o&&r.rk?o-r.rk:0;
+ return `<tr class="${r.p.id==S.me?'me':''}"><td class="rk">${r.rk??'–'}</td><td>${esc(r.p.name)} ${d>0?`<span class="up">▲${d}</span>`:d<0?`<span class="dn">▼${-d}</span>`:''}</td><td>${r.c}</td><td><b>${f2(r.gp)}</b></td><td>${r.c?f2(r.gm):'–'}</td></tr>`}).join('')}</tbody></table>`}
+
+function rWtw(n){const I=eff(n),af=afwDag(n);
+ if(!I)return `<p class="mu">Wedstrijd ${n}, ${dLang(M(n).d)}</p><div class="card mu">De indeling voor deze speeldag is nog niet gemaakt.</div>`;
+ const kant=(id,ri)=>{const p=P(id),te=moyFor(p,n),x=res(n,id);return `<div style="text-align:${ri?'right':'left'}"><b>${esc(p.name)}</b><div class="mu small">${x?`<b style="color:var(--ink);font-size:16px">${x[0]}</b>/${te} · ${f2(x[0]/te*10)} pnt`:te+' te maken'}</div></div>`};
+ const klaar=I.paren.filter(([a,b])=>res(n,a)&&res(n,b)).length,lv=M(n).d==TODAY,pl=metTijden(n,I.paren.flat())?planning(n,I.paren):null;
+ return `<p class="mu">Wedstrijd ${n}, ${dLang(M(n).d)} · ${I.paren.length} partijen ${lv?`<span class="pill r">● live ${klaar}/${I.paren.length}</span>`:''}</p>
+ <ul class="list">${I.paren.map(([a,b],i)=>`<li style="display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;${a==S.me||b==S.me?'border:2px solid #ffe600':''}">${kant(a,0)}<span class="mu small" style="text-align:center">${pl?`<span class="uur">${hm(pl[i].s)}</span><br>`:''}tegen</span>${kant(b,1)}</li>`).join('')}</ul>${pl?'<p class="mu small">De tijden zijn ongeveer: wie klaar is, laat de volgende partij beginnen.</p>':''}
+ ${I.volgt.length?`<p class="small">Tegenstander volgt: <b>${I.volgt.map(id=>esc(P(id).name)).join(', ')}</b></p>`:''}${af.length?`<p class="small" style="color:var(--rd)">Afwezig: ${af.map(esc).join(', ')}</p>`:''}
+ ${lv?'<p class="mu small">De uitslagen verschijnen hier vanzelf zodra ze in het scorebord worden ingevuld.</p>':''}`}
+function rUitslagen(){const nx=komend()[0];if(uitSel==null)uitSel=nx?nx.n:L;
+ // op datumvolgorde: links de gespeelde dagen, dan de eerstvolgende, rechts de dagen die al zijn ingedeeld
+ const dagen=D.matches.filter(m=>(played(m.n)&&(!nx||m.n!=nx.n))||(nx&&m.n==nx.n)||(nx&&m.n>nx.n&&D.indeling[m.n]));
+ const knop=m=>`<button class="${m.n==uitSel?'on':''}${nx&&m.n==nx.n?' nx':''}" data-uit="${m.n}">${dKort(m.d)}${nx&&m.n==nx.n?` · ${nx.d==TODAY?'vandaag':'volgende'}`:''}</button>`;
+ const balk=`<h1>Speeldag</h1><div class="sel" id="dagbalk">${dagen.map(knop).join('')}</div>`;
+ const midden=()=>{const b=document.querySelector('#dagbalk button.on'),r=document.getElementById('dagbalk');if(b&&r)r.scrollLeft=b.offsetLeft-r.offsetLeft-(r.clientWidth-b.offsetWidth)/2};
+ if(nx&&uitSel>=nx.n){app.innerHTML=balk+rWtw(uitSel);midden();return}
+ const rows=D.players.map(p=>({p,r:res(uitSel,p.id)})).filter(x=>x.r).map(x=>({...x,te:moyFor(x.p,uitSel)})).map(x=>({...x,pt:x.r[0]/x.te*10})).sort((a,b)=>b.pt-a.pt);
+ app.innerHTML=balk+`
+ <p class="mu">Wedstrijd ${uitSel}, ${dLang(M(uitSel).d)} · ${rows.length} spelers</p>
+ <table><thead><tr><th>#</th><th>Naam</th><th>Gemaakt</th><th>Punten</th><th>Serie</th></tr></thead><tbody>${rows.map((x,i)=>`<tr class="${x.p.id==S.me?'me':''}"><td class="rk">${i+1}</td><td>${esc(x.p.name)}</td><td>${x.r[0]}/${x.te}</td><td><b>${f2(x.pt)}</b></td><td>${x.r[1]}</td></tr>`).join('')}</tbody></table>`;midden()}
+
+
+// moyennes per seizoen (eerdere seizoenen uit het scorebord + het huidige seizoen)
+const fmM=x=>x==null?'–':String(Math.round(+x*100)/100).replace('.',',');
+function moyHist(me){const R=(D.mh||[]).filter(x=>x.lid==me.id&&x.seizoen!=D.seizoen).map(x=>({s:x.seizoen,a:x.deel1,b:x.deel2})).sort((x,y)=>x.s.localeCompare(y.s));
+ if(!R.length)return'';R.push({s:D.seizoen,a:mo1(me),b:moy2(me),nu:1});
+ const pts=[];R.forEach((r,i)=>{if(r.a!=null)pts.push({x:i*2,y:+r.a});if(r.b!=null)pts.push({x:i*2+1,y:+r.b})});
+ let svg='';if(pts.length>1){const W=600,H=220,pl=40,pr=18,pt=34,pb=28,ys=pts.map(p=>p.y),lo=Math.floor(Math.min(...ys)/5)*5,hi=Math.ceil(Math.max(...ys)/5)*5||lo+5,n=R.length*2-1,X=x=>pl+(W-pl-pr)*(n?x/n:.5),Y=y=>pt+(H-pt-pb)*(1-(y-lo)/((hi-lo)||1));
+  const gl=[lo,(lo+hi)/2,hi].map(v=>`<line x1="${pl}" x2="${W-pr}" y1="${Y(v)}" y2="${Y(v)}" stroke="currentColor" stroke-opacity=".12"/><text x="${pl-6}" y="${Y(v)+4}" text-anchor="end" font-size="16" fill="currentColor" fill-opacity=".6">${fmM(v)}</text>`).join('');
+  const lab=R.map((r,i)=>`<text x="${X(i*2+.5)}" y="${H-6}" text-anchor="middle" font-size="16" fill="currentColor" fill-opacity=".6">${esc(r.s.replace(/^20(\d\d)-20(\d\d)$/,'’$1-’$2'))}</text>`).join('');
+  svg=`<div class="card" style="padding:10px 8px 4px"><svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Verloop van je moyenne">${gl}${lab}<polyline fill="none" stroke="#2a4fa3" stroke-width="3" stroke-linejoin="round" points="${pts.map(p=>X(p.x)+','+Y(p.y)).join(' ')}"/>${pts.map(p=>`<circle cx="${X(p.x)}" cy="${Y(p.y)}" r="5" fill="#ffe600" stroke="#0b1f6b" stroke-width="2"/><text x="${X(p.x)}" y="${Y(p.y)-12}" text-anchor="middle" font-size="19" font-weight="800" fill="currentColor" stroke="var(--card)" stroke-width="5" paint-order="stroke">${fmM(p.y)}</text>`).join('')}</svg></div>`}
+ return`<h2>Mijn moyennes per seizoen</h2>${svg}<table class="mh"><thead><tr><th style="text-align:left">Seizoen</th><th>Deel 1</th><th>Deel 2</th></tr></thead><tbody>${R.slice().reverse().map(r=>`<tr class="${r.nu?'me':''}"><td style="text-align:left">${esc(r.s)}${r.nu?' <span class="mu small">(nu)</span>':''}</td><td>${fmM(r.a)}</td><td>${fmM(r.b)}</td></tr>`).join('')}</tbody></table>`}
+function rMijn(){const me=P(S.me),c=calc(me,L),ms=D.matches.filter(m=>res(m.n,S.me)).reverse(),alleK=komend(),k=mijnAlle?alleK:alleK.slice(0,6);
+ const rij=D.matches.filter(m=>m.d<=TODAY||res(m.n,S.me)).slice().reverse();
+ const maxG=Math.max(0,...ms.map(m=>res(m.n,S.me)[0])),maxS=Math.max(0,...ms.map(m=>res(m.n,S.me)[1]||0));
+ const bg=ms.filter(m=>res(m.n,S.me)[0]==maxG),bs=ms.filter(m=>(res(m.n,S.me)[1]||0)==maxS);
+ const wn=L=>L.length?dLang(L[0].d)+(L.length>1?` <span class="mu">(${L.length} keer)</span>`:''):'';
+ app.innerHTML=`<h1>Mijn wedstrijden</h1>
+ ${ms.length?`<div class="tops"><div><span>Beste partij</span><b>${maxG}</b><em>caramboles</em><small>${wn(bg)}</small></div><div><span>Hoogste serie</span><b>${maxS}</b><em>caramboles achter elkaar</em><small>${wn(bs)}</small></div></div>`:''}
+ <div class="stats two"><div><b>${mo1(me)}</b><span>moyenne deel 1</span></div><div><b>${moy2(me)}</b><span>moyenne deel 2</span></div></div>
+ <h2>Komende speeldagen</h2><ul class="list">${k.map(m=>{const af=afwBij(S.me,m.n),tg=tegen(S.me,m.n);return `<li><div><b>${dLang(m.d)}</b><div class="mu small">${af?esc((S.afw.find(x=>x.id==S.me&&x.n.includes(m.n))||{}).reden||''):tg?'tegen '+esc(P(tg).name):tg===0?'tegenstander volgt':'indeling volgt'}</div>${!af&&D.tijd?(x=>`<button class="tlink" data-tijd="${m.n}">🕑 ${x?`<b>${hm(x[0])}–${hm(x[1])}</b>`:'hele middag'} <u>wijzig</u></button>`)(eigenTijd(S.me,m.n)):''}</div><span class="r">${af?'<span class="pill r">afgemeld</span><button class="mini" data-intrek="'+m.n+'">Toch spelen</button>':'<span class="pill g">ik speel</span><button class="mini k" data-go="afmelden" data-pre="'+m.n+'">Kan niet</button>'}</span></li>`}).join('')}</ul>${alleK.length>6?`<button class="btn o" data-alle="1">${mijnAlle?'Minder tonen':`Alle ${alleK.length} komende speeldagen tonen`}</button>`:''}
+ ${moyHist(me)}
+ <h2>Alle speeldagen tot nu toe</h2><p class="mu small">${ms.length} keer gespeeld van ${rij.filter(m=>m.d<=TODAY).length} speeldagen. Je beste partij en hoogste serie zijn geel gemaakt.</p><table><thead><tr><th>Wedstr.</th><th>Datum</th><th>Gemaakt</th><th>Punten</th><th>Serie</th></tr></thead><tbody>${rij.map(m=>{const r=res(m.n,S.me),te=moyFor(me,m.n);
+ if(!r)return `<tr><td>${m.n}</td><td>${dKort(m.d)}</td><td colspan="3" class="mu" style="text-align:center">${played(m.n)?'niet gespeeld':'nog geen uitslagen'}</td></tr>`;
+ return `<tr><td>${m.n}</td><td>${dKort(m.d)}${m.d>TODAY?'<div class="small" style="color:var(--gr)">vooruit gespeeld</div>':''}</td><td>${r[0]==maxG?`<span class="hi">${r[0]}</span>`:r[0]}</td><td><b>${f2(r[0]/te*10)}</b></td><td>${r[1]==maxS?`<span class="hi">${r[1]}</span>`:r[1]}</td></tr>`}).join('')}</tbody></table>`}
+
+function nwLi(x){const n=!gelezen(x.id);return `<li class="${n?'nwn':''}"><a class="nwa" href="#nieuws/${x.id}"><span class="ik">${x.grootte!=null?'PDF':'ⓘ'}</span><div><b>${esc(x.titel)}</b><div class="mu small">${datJ(x.geplaatst)}${x.tekst?' · '+esc(x.tekst):''}</div></div><span class="r">${n?'<span class="pill r">nieuw</span>':'<span class="mu">›</span>'}</span></a></li>`}
+function rNieuws(){const N=D.nieuws||[];
+ app.innerHTML=`<h1>Laatste nieuws</h1>`+(N.length?`<ul class="list">${N.map(nwLi).join('')}</ul>`:'<div class="card mu">Er zijn nog geen berichten.</div>')}
+function rBericht(id){const x=(D.nieuws||[]).find(n=>n.id==id);
+ if(!x){app.innerHTML='<a class="terug" href="#nieuws">‹ Alle berichten</a><div class="card">Dit bericht is er niet meer.</div>';return}
+ if(app.dataset.nw==id&&document.getElementById('pdf'))return;
+ app.innerHTML=`<a class="terug" href="#nieuws">‹ Alle berichten</a><h1>${esc(x.titel)}</h1><p class="mu" style="margin-top:-6px">${datJ(x.geplaatst)}</p>${x.tekst?`<div class="card">${esc(x.tekst)}</div>`:''}
+ ${x.grootte!=null?`<button class="btn o" data-pdfdeel="${x.id}" style="margin-bottom:12px">PDF bewaren of doorsturen</button><div id="pdf"><p class="mu" style="text-align:center;margin:30px 0">Het document wordt geladen...</p></div><p class="mu small">Met twee vingers kun je inzoomen.</p>`:''}`;
+ app.dataset.nw=id;if(x.grootte!=null)toonPdf(x.id)}
+const PDFC={};let PDFJS=null;
+async function pdfData(id){if(PDFC[id])return PDFC[id];const r=await sb.from('nieuws_pdf').select('pdf').eq('id',id).single();if(r.error)throw r.error;
+ const b=atob(r.data.pdf),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return PDFC[id]=u}
+async function toonPdf(id){const el=document.getElementById('pdf');
+ try{const u=await pdfData(id);
+  if(!PDFJS){PDFJS=await import('../vendor/pdfjs/pdf.min.mjs');PDFJS.GlobalWorkerOptions.workerSrc=new URL('../vendor/pdfjs/pdf.worker.min.mjs',location.href).href}
+  const doc=await PDFJS.getDocument({data:u.slice(),standardFontDataUrl:new URL('../vendor/pdfjs/standard_fonts/',location.href).href}).promise;
+  if(!el.isConnected)return;el.innerHTML='';const w=el.clientWidth||600,dpr=Math.min(2,devicePixelRatio||1);
+  for(let i=1;i<=doc.numPages;i++){const pg=await doc.getPage(i),v=pg.getViewport({scale:w*dpr/pg.getViewport({scale:1}).width}),cv=document.createElement('canvas');
+   cv.className='pdfp';cv.width=Math.floor(v.width);cv.height=Math.floor(v.height);cv.setAttribute('aria-label','Pagina '+i);el.appendChild(cv);
+   await pg.render({canvasContext:cv.getContext('2d'),viewport:v}).promise;if(!el.isConnected)break}
+  doc.destroy()}
+ catch(e){console.error(e);if(el.isConnected)el.innerHTML='<div class="card">Het document kon niet worden geladen. Controleer je internet en probeer het opnieuw, of druk hierboven op <b>PDF bewaren of doorsturen</b>.</div>'}}
+async function pdfDeel(id){const x=(D.nieuws||[]).find(n=>n.id==id);let u;try{u=await pdfData(id)}catch(e){toast('Het document ophalen lukte niet.');return}
+ const f=new File([u],x.bestandsnaam||(x.titel+'.pdf'),{type:'application/pdf'});
+ if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:x.titel})}catch(e){}return}
+ const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click();toast('De PDF is opgeslagen bij je downloads.')}
+const b64=f=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]||'');r.onerror=no;r.readAsDataURL(f)});
+
+let pre=null,deel=null,mijnAlle=false;
+function rAfmelden(){const kk=komend();if(pre)deel=pre>D.split?2:1;if(!deel)deel=kk.length&&kk[0].n<=D.split?1:2;
+ const k=kk.filter(m=>deel==1?m.n<=D.split:m.n>D.split),mijn=[];
+ const rng=d=>{const L=D.matches.filter(m=>d==1?m.n<=D.split:m.n>D.split);return dKort(L[0].d)+' t/m '+dKort(L[L.length-1].d)};
+ S.afw.filter(a=>a.id==S.me).forEach(a=>a.n.forEach(n=>mijn.push({n,reden:a.reden})));mijn.sort((a,b)=>a.n-b.n);
+ app.innerHTML=`<h1>Afmelden</h1>
+ <h2 style="margin-top:0">Mijn afwezigheid</h2>
+ ${mijn.length?`<ul class="list">${mijn.map(x=>`<li><div><b>${dLang(M(x.n).d)}</b><div class="mu small">${esc(x.reden||'geen reden opgegeven')}</div></div><span class="r"><span class="pill r">afgemeld</span><button class="mini" data-intrek="${x.n}">Toch spelen</button></span></li>`).join('')}</ul><p class="mu small">Per ongeluk afgemeld? Druk op <b>Toch spelen</b>. De wedstrijdleider krijgt daar ook meteen een melding van.</p>`:'<div class="card mu">Je bent nergens afgemeld. Je speelt dus alle komende speeldagen mee.</div>'}
+ <h2>Nieuwe afmelding</h2><p class="mu">Kies eerst deel 1 of deel 2 van het seizoen. Vink daarna de speeldagen aan waarop je <b>niet</b> kunt.</p>
+ <div class="seg">${[1,2].map(d=>`<button class="${d==deel?'on':''}" data-deel="${d}" style="min-height:56px;line-height:1.2">Deel ${d}<br><span class="small" style="font-weight:400">${rng(d)}</span></button>`).join('')}</div>
+ <form id="af">${k.length?'':`<div class="card mu">Deel ${deel} is al voorbij. Kies deel 2.</div>`}${k.map(m=>{const al=afwBij(S.me,m.n),on=al||pre==m.n;return `<label class="dag ${on?'on':''}"><input type="checkbox" value="${m.n}" ${on?'checked':''} ${al?'disabled':''}><span><b>${dLang(m.d)}</b>${al?'<br><span class="small" style="color:var(--rd)">al afgemeld</span>':''}</span></label>`}).join('')}
+ <label class="mu" for="rd" style="display:block;margin:14px 0 6px">Reden (mag leeg blijven)</label><input type="text" id="rd" placeholder="Bijvoorbeeld: vakantie, ziek, verjaardag">
+ <button class="btn y" style="margin-top:14px" type="submit">Afmelding versturen</button></form>`;
+ if(pre)setTimeout(()=>document.querySelector('#af input:checked:not(:disabled)')?.scrollIntoView({block:'center'}),0);
+ pre=null}
+
+let wtw=null;
+function wtwTekst(n){const I=eff(n);return `’t Mazzeltje, wie tegen wie\n${dLang(M(n).d)} (wedstrijd ${n})\n\n`+(TP=>I.paren.map(([a,b],i)=>`${TP?'± '+hm(TP[i].s)+'  ':''}${P(a).name} (${moyFor(P(a),n)}) - ${P(b).name} (${moyFor(P(b),n)})`).join('\n'))(D.tijd&&I.paren.length?planning(n,I.paren):null)+(I.volgt.length?`\n\nTegenstander volgt: ${I.volgt.map(id=>P(id).name).join(', ')}`:'')+(afwDag(n).length?`\nAfwezig: ${afwDag(n).join(', ')}`:'')}
+let LINKS=null;
+const LOGO=new Image();LOGO.src='../logo.png';
+function rr(c,x,y,w,h,rad){c.beginPath();c.roundRect?c.roundRect(x,y,w,h,rad):c.rect(x,y,w,h)}
+function plaatje(n){const I=eff(n),af=afwDag(n),W=1080,rh=74,F='"Nunito Sans","Segoe UI",Arial,sans-serif';
+ const voet=I.volgt.length+(af.length?1:0),H=230+I.paren.length*(rh+10)+voet*52+110;
+ const cv=document.createElement('canvas');cv.width=W;cv.height=H;const c=cv.getContext('2d');
+ c.fillStyle='#eef3fb';c.fillRect(0,0,W,H);
+ c.fillStyle='#0b1f6b';c.fillRect(0,0,W,190);c.fillStyle='#ffe600';c.fillRect(0,190,W,10);
+ c.fillStyle='#fff';rr(c,30,25,300,140,18);c.fill();if(LOGO.complete&&LOGO.naturalWidth){const h=124,w=LOGO.naturalWidth*h/LOGO.naturalHeight;c.drawImage(LOGO,30+(300-w)/2,33,w,h)}
+ c.fillStyle='#ffe600';c.font=`800 52px ${F}`;c.fillText('Speelschema wedstrijd '+n,365,95);
+ c.fillStyle='#fff';c.font=`600 36px ${F}`;const d=dLang(M(n).d);c.fillText(d[0].toUpperCase()+d.slice(1),365,148);
+ const TP=D.tijd&&I.paren.length?planning(n,I.paren):null;let y=230;I.paren.forEach(([a,b],i)=>{c.fillStyle=i%2?'#fff':'#fff3c4';rr(c,30,y,W-60,rh,10);c.fill();
+  c.fillStyle='#0b1f6b';c.beginPath();c.arc(80,y+rh/2,22,0,7);c.fill();c.fillStyle='#fff';c.font=`800 26px ${F}`;c.textAlign='center';c.fillText(i+1,80,y+rh/2+9);
+  if(TP){c.textAlign='left';c.fillStyle='#5d6a92';c.font=`700 24px ${F}`;c.fillText(hm(TP[i].s),116,y+rh/2+8)}
+  c.fillStyle='#0b1f6b';c.font=`700 34px ${F}`;c.textAlign='right';c.fillText(P(a).name,W/2-50,y+rh/2+12,W/2-(TP?250:130));
+  c.textAlign='center';c.fillStyle='#5d6a92';c.font=`600 26px ${F}`;c.fillText('tegen',W/2,y+rh/2+9);
+  c.textAlign='left';c.fillStyle='#0b1f6b';c.font=`700 34px ${F}`;c.fillText(P(b).name,W/2+50,y+rh/2+12);y+=rh+10});
+ c.textAlign='left';c.fillStyle='#0b1f6b';c.font=`600 32px ${F}`;y+=40;
+ I.volgt.forEach(id=>{c.fillText(P(id).name+': tegenstander volgt',40,y);y+=52})
+ if(af.length){c.fillText('Afwezig: '+af.join(', '),40,y);y+=52}
+ c.font=`800 34px ${F}`;c.fillText('Veel plezier! \u{1F340}',40,y+20);
+ return cv}
+async function deelPlaatje(n){const cv=plaatje(n),blob=await new Promise(r=>cv.toBlob(r,'image/png')),f=new File([blob],`speelschema-wedstrijd-${n}.png`,{type:'image/png'});
+ if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f]})}catch(e){}return}
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=f.name;a.click();toast('Het plaatje is opgeslagen. Stuur het in WhatsApp als foto.')}
+// ---- gaten opvullen: alleen wie zonder tegenstander zit opnieuw koppelen, de rest blijft staan (zelfde idee als het scorebord) ----
+function losseSpelers(n){const I=eff(n);if(!I)return[];const in_=new Set([...I.paren.flat(),...I.volgt]);
+ return[...I.volgt,...D.players.filter(p=>p.actief&&!in_.has(p.id)&&!afwOok(p.id,n)&&!vastNiet(p.id,n)).map(p=>p.id)]}
+let gatenKlaar=null;
+// wie links staat, begint de partij. Afwisselen: tegen dezelfde tegenstander begint de ander;
+// eerste keer tegen elkaar: wie dit seizoen het minst vaak begonnen is
+function wieBegint(n,pr){const H={},T={};for(const k in D.indeling){if(+k>=n)continue;D.indeling[k].paren.forEach(([a,b])=>{H[a+'>'+b]=(H[a+'>'+b]||0)+1;T[a]=(T[a]||0)+1})}
+ return pr.map(([a,b])=>{const d=(H[a+'>'+b]||0)-(H[b+'>'+a]||0),e=(T[a]||0)-(T[b]||0);return d>0||(d==0&&e>0)?[b,a]:[a,b]})}
+function gatenOpvullen(n){const I=eff(n),los=losseSpelers(n);if(los.length<2)return null;
+ const C={};for(const k in D.indeling){if(+k==n||+k<=D.split)continue;D.indeling[k].paren.forEach(([a,b])=>{const x=a<b?a+'-'+b:b+'-'+a;C[x]=(C[x]||0)+1})}
+ const ov=(a,b)=>{if(!D.tijd)return 1e9;const x=venster(a,n),y=venster(b,n);return Math.min(x[1],y[1])-Math.max(x[0],y[0])};
+ const cost=(a,b)=>(C[a<b?a+'-'+b:b+'-'+a]||0)*10+(ov(a,b)<(D.tijd?D.tijd.duur:0)?1000:0);
+ let best=null,bc=1e9;for(let t=0;t<300;t++){const r=los.slice().sort(()=>Math.random()-.5);let vj=null;
+  // wie al "tegenstander volgt" had (de reserve) speelt liefst mee
+  if(r.length%2){vj=r.splice(Math.floor(Math.random()*r.length),1)[0]}
+  const pr=[];while(r.length){const a=r.shift();let bi=0,bv=1e9;r.forEach((b,i)=>{const c=cost(a,b)+Math.random()*.5;if(c<bv){bv=c;bi=i}});pr.push([a,r.splice(bi,1)[0]])}
+  const tc=pr.reduce((s,[a,b])=>s+cost(a,b),0)+(vj!=null&&I.volgt.includes(vj)?5:0);if(tc<bc){bc=tc;best={pr,vj}}if(bc==0)break}
+ const nw=wieBegint(n,best.pr);return{paren:[...I.paren,...nw],nieuw:nw,vrij:best.vj}}
+let mHist=false;
+const meldTxt=m=>m.soort=='af'?'meldt zich af':m.soort=='tijd'?(m.reden?'kan alleen '+esc(m.reden).replace('-',' tot '):'kan weer de hele middag'):'speelt toch mee';
+function rLeider(){const nw=S.meld.filter(m=>!m.gezien).length,k=komend().slice(0,4);if(!k.length){app.innerHTML='<h1>Wedstrijdleider</h1><div class="card">Geen komende speeldagen.</div>';return}if(!wtw||!k.some(m=>m.n==wtw))wtw=k[0].n;
+ const ag=[];S.afw.forEach(a=>a.n.forEach(n=>ag.push({id:a.id,n,reden:a.reden})));ag.sort((a,b)=>a.n-b.n||P(a.id).name.localeCompare(P(b.id).name,'nl'));
+ const I=eff(wtw),af=ag.filter(x=>x.n==wtw);
+ app.innerHTML=`<h1>Wedstrijdleider</h1>
+ <h2>Meldingen ${nw?`<span class="pill r">${nw} nieuw</span>`:''}</h2>
+ ${(()=>{const L=S.meld.slice().reverse(),act=L.filter(m=>!m.gelezen),his=L.filter(m=>m.gelezen);
+  const li=(m,k)=>`<li class="melding ${m.gezien||k?'':'nieuw'}"><div><b>${esc(P(m.id).name)}</b> ${meldTxt(m)}<div class="mu small">${m.n.map(n=>M(n)?dKort(M(n).d):'').filter(Boolean).join(', ')}${m.reden&&m.soort!='tijd'?' · '+esc(m.reden):''}</div><div class="mu small">${esc(m.tijd)}</div></div><span class="r" style="display:flex;flex-direction:column;align-items:stretch;gap:6px;flex-shrink:0;white-space:nowrap">${k?`<button class="mini" style="margin:0" data-mterug="${m.mid}">Terugzetten</button><button class="mini k" style="margin:0" data-mweg="${m.mid}">Verwijderen</button>`:`<button class="mini" style="margin:0" data-mgel="${m.mid}">✓ Gelezen</button>`}</span></li>`;
+  return (act.length?`<ul class="list">${act.map(m=>li(m,0)).join('')}</ul>${act.length>1?`<button class="btn o" data-mgel="alle">Alles gelezen</button>`:''}`:`<div class="card mu">${his.length?'Geen nieuwe meldingen. Alles is gelezen.':'Nog geen meldingen van leden.'}</div>`)
+  +(his.length?`<button class="btn o" data-mhist="1">${mHist?'Historie verbergen':`Historie bekijken (${his.length})`}</button>`:'')
+  +(mHist&&his.length?`<h2>Historie</h2><p class="mu small" style="margin-top:-6px">Gelezen meldingen. Na het seizoen worden ze vanzelf gewist.</p><ul class="list">${his.map(m=>li(m,1)).join('')}</ul>`:'')})()}
+ <h2>Wie tegen wie</h2><div class="sel">${k.map(m=>`<button class="${m.n==wtw?'on':''}" data-wtw="${m.n}">${dKort(m.d)}</button>`).join('')}</div>
+ <div class="card"><b>${dLang(M(wtw).d)}</b> <span class="mu small">· wedstrijd ${wtw}</span>
+ ${I?`<img id="schema" alt="Speelschema wedstrijd ${wtw}" style="display:block;width:100%;border-radius:12px;margin:10px 0;border:1px solid var(--ln)">
+ <button class="btn" style="background:#25d366;color:#fff" data-deelpl="1">Delen via WhatsApp</button>
+ <p class="mu small">Kies daarna <b>WhatsApp</b> en de groep van de club, en druk op verzenden.</p>
+ <a class="btn o" href="https://wa.me/?text=${encodeURIComponent(wtwTekst(wtw))}" target="_blank" rel="noopener">Alleen tekst versturen</a>
+ <button class="btn o" data-kopie="1">Tekst kopiëren</button>${losseSpelers(wtw).length<2&&!(gatenKlaar&&gatenKlaar.n==wtw)?`<button class="btn o" data-gnieuws="1">Nieuwsbericht in de app: “Let op, schema aangepast”</button>`:''}`:'<p class="mu">Nog geen indeling voor deze dag.</p>'}${I&&losseSpelers(wtw).length>=2?`<div class="note" style="margin-top:12px"><b>${losseSpelers(wtw).map(id=>esc(P(id).name)).join(' en ')}</b> ${losseSpelers(wtw).length>2?'hebben':'hebben allebei'} nog geen tegenstander (door een afmelding). Met de knop hieronder koppel je alleen hen; de andere partijen blijven staan.</div><button class="btn y" data-gaten="1">Alleen gaten opvullen</button>`:''}
+ ${gatenKlaar&&gatenKlaar.n==wtw?`<div class="card" style="border:2px solid var(--gr);margin-top:12px"><b>✅ Schema aangepast</b><ul style="margin:6px 0 10px;padding-left:20px">${gatenKlaar.txt.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>
+  <button class="btn" style="background:#25d366;color:#fff" data-deelpl="1">Nieuw schema delen via WhatsApp</button>
+  <button class="btn o" data-gnieuws="1">Nieuwsbericht in de app: “Let op, schema aangepast”</button><button class="btn o" data-gok="1">Klaar</button></div>`:''}
+ <button class="${I?'btn o':'btn y'}" data-schud="1" style="margin-top:8px">${I?'Alles opnieuw indelen (loting)':'Indeling maken'}</button></div>
+ <h2>Iemand afmelden</h2><div class="card"><p class="mu small" style="margin-top:0">Hoorde je het mondeling of via WhatsApp? Meld het lid hier af.</p>
+ <label class="mu small" for="lid">Lid</label><select id="lid" style="width:100%;min-height:48px;border:1px solid var(--ln);border-radius:12px;padding:10px;background:var(--card);font-size:16px;margin:4px 0 10px">${D.players.slice().sort((a,b)=>a.name.localeCompare(b.name,'nl')).map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('')}</select>
+ <label class="mu small" for="ldag">Speeldag</label><select id="ldag" style="width:100%;min-height:48px;border:1px solid var(--ln);border-radius:12px;padding:10px;background:var(--card);font-size:16px;margin:4px 0 10px">${komend().map(m=>`<option value="${m.n}" ${m.n==wtw?'selected':''}>${dLang(m.d)}</option>`).join('')}</select>
+ <input type="text" id="lrd" placeholder="Reden (mag leeg blijven)"><button class="btn n" style="margin-top:10px" data-lafm="1">Afmelden</button></div>
+ <h2>Agenda afwezig / vakantie</h2>
+ ${ag.length?`<ul class="list">${ag.map(x=>`<li><div><b>${esc(P(x.id).name)}</b><div class="mu small">${dLang(M(x.n).d)}${x.reden?' · '+esc(x.reden):''}</div></div><span class="r"><button class="mini" data-lin="${x.id}" data-n="${x.n}">Weer aanmelden</button></span></li>`).join('')}</ul>`:'<div class="card mu">Niemand afgemeld.</div>'}
+ <h2>Nieuws plaatsen</h2><div class="card"><p class="mu small" style="margin-top:0">Bijvoorbeeld het jaarverslag of de notulen. Leden zien het bericht op hun startpagina onder <b>Laatste nieuws</b>, met een rode balk zolang ze het nog niet gelezen hebben.</p>
+ <label class="mu small" for="npdf">PDF-bestand</label><input type="file" id="npdf" accept="application/pdf,.pdf" style="margin:4px 0 10px">
+ <label class="mu small" for="ntit">Titel</label><input type="text" id="ntit" placeholder="Bijvoorbeeld: Notulen bestuursvergadering" style="margin:4px 0 10px">
+ <label class="mu small" for="ntek">Korte tekst (mag leeg blijven)</label><input type="text" id="ntek" placeholder="Bijvoorbeeld: Lees vóór de ledenvergadering" style="margin:4px 0 10px">
+ <button class="btn y" data-nplaats="1">Bericht plaatsen</button></div>
+ ${(D.nieuws||[]).length?`<ul class="list">${D.nieuws.map(x=>`<li><div><b>${esc(x.titel)}</b><div class="mu small">${datJ(x.geplaatst)}${x.grootte!=null?' · PDF':''}</div></div><span class="r" style="display:flex;gap:6px"><a class="mini" style="margin:0;text-decoration:none;color:inherit" href="#nieuws/${x.id}">Bekijk</a><button class="mini k" style="margin:0" data-nweg="${x.id}">Weghalen</button></span></li>`).join('')}</ul>`:''}
+ <h2>Persoonlijke links</h2><div class="card"><p class="mu small" style="margin-top:0">Stuur ieder lid zijn eigen link. Daarmee opent de app meteen met zijn naam. Deel een link alleen met dat lid zelf.</p>
+ ${LINKS?`<ul class="list">${LINKS.map(x=>{const u=appUrl(x.token),t=`Hoi ${x.naam.split(' ')[0]}! Dit is jouw persoonlijke link voor de app van ’t Mazzeltje. Tik erop en zet de app op je beginscherm:\n${u}`;return `<li><div><b>${esc(x.naam)}</b></div><span class="r" style="display:flex;gap:6px"><a class="mini k" style="text-decoration:none;margin:0" href="https://wa.me/?text=${encodeURIComponent(t)}" target="_blank" rel="noopener">WhatsApp</a> <button class="mini" style="margin:0" data-kopl="${esc(u)}">Kopieer</button></span></li>`}).join('')}</ul>`:'<button class="btn o" data-links="1">Links tonen</button>'}</div>
+ <button class="btn n" data-go="home">Terug naar mijn app</button>`;
+ {const im=document.getElementById('schema');if(im){const set=()=>{im.src=plaatje(wtw).toDataURL('image/png')};if(LOGO.complete)set();else LOGO.onload=set}}
+ if(nw){sb.rpc('leider_gezien',{t:TOK}).then(()=>S.meld.forEach(m=>m.gezien=true))}}
+const appUrl=t=>location.origin+location.pathname+'?id='+t;
+
+
+// WWT-competitie (alleen kijken; het scorebord vult dit)
+const isMz=c=>/mazzel/i.test(c||'');
+const fp=x=>Number(x).toLocaleString('nl-NL',{minimumFractionDigits:2,maximumFractionDigits:2});
+function rWwt(){const L=(D.wwt||[]).slice().sort((a,b)=>b.seizoen.localeCompare(a.seizoen));
+ if(!L.length){app.innerHTML='<h1>WWT-competitie</h1><div class="card">De stand en het programma van de WWT-competitie staan nog niet in de app. Kijk later nog eens.</div>';return}
+ const W=L.find(x=>x.seizoen==wwtSel)||L.find(x=>x.actueel)||L[0];
+ const st=(W.stand||[]).slice().sort((a,b)=>b.punten-a.punten),wd=(W.wedstrijden||[]).slice().sort((a,b)=>a.datum.localeCompare(b.datum)),nx=wd.find(w=>w.datum>=TODAY);
+ const rk=r=>1+st.filter(o=>o.punten>r.punten+1e-9).length;
+ app.innerHTML=`<h1>WWT-competitie</h1><p class="mu small" style="margin-top:-6px">Westland Waterweg Trofee ${esc(W.seizoen)}</p>
+ ${L.length>1?`<div class="sel">${L.map(x=>`<button class="${x===W?'on':''}" data-wwt="${esc(x.seizoen)}">${esc(x.seizoen)}</button>`).join('')}</div>`:''}
+ ${nx?`<div class="card big"><span class="mu">${nx.datum==TODAY?'Vandaag':'Volgende wedstrijd'}</span><div style="font-size:22px;font-weight:800;margin:4px 0">${(x=>x[0].toUpperCase()+x.slice(1))(dLang(nx.datum))}${nx.tijd?', '+esc(nx.tijd):''}</div><span class="mu">${nx.thuis?'Thuiswedstrijd':'Uitwedstrijd'}</span>
+  <div class="vs"><div><b>${nx.thuis?'’t Mazzeltje':esc(nx.tegen)}</b></div><i>tegen</i><div><b>${nx.thuis?esc(nx.tegen):'’t Mazzeltje'}</b></div></div>${nx.opm?`<span class="mu small">${esc(nx.opm)}</span>`:''}</div>`:''}
+ <h2>${W.stand_na?esc(W.stand_na):'Stand'}</h2>
+ ${st.length?`<table><thead><tr><th>#</th><th>Club</th><th>Punten</th></tr></thead><tbody>${st.map(r=>`<tr class="${isMz(r.club)?'me':''}"><td class="rk">${rk(r)}</td><td>${esc(r.club)}</td><td><b>${fp(r.punten)}</b></td></tr>`).join('')}</tbody></table>`:'<div class="card mu">Nog geen stand.</div>'}
+ <h2>Wedstrijden van ’t Mazzeltje</h2>
+ ${wd.length?`<table><thead><tr><th style="text-align:left">Datum</th><th>Tegenstander</th><th>Waar</th></tr></thead><tbody>${wd.map(w=>`<tr style="${w.datum<TODAY?'opacity:.5':''}" class="${nx&&w===nx?'me':''}"><td style="text-align:left;white-space:nowrap">${dKort(w.datum)}${w.tijd?`<div class="small mu">${esc(w.tijd)}</div>`:''}</td><td>${esc(w.tegen)}${w.opm?`<div class="small mu">${esc(w.opm)}</div>`:''}</td><td>${w.thuis?'<span class="pill g">Thuis</span>':'<span class="pill">Uit</span>'}</td></tr>`).join('')}</tbody></table>
+ <p class="mu small">Grijs = al gespeeld. Datums kunnen nog veranderen; de wedstrijdleider houdt dit bij.</p>`:'<div class="card mu">Nog geen wedstrijden ingevuld.</div>'}`}
+function nu(){const x=new Date();return `${x.getDate()} ${MN[x.getMonth()].slice(0,3)} ${pad(x.getHours())}:${pad(x.getMinutes())}`}
+function route(keep,stil){let r=location.hash.slice(1);const nm=r.match(/^nieuws(?:\/(\d+))?$/);if(nm&&nm[1])leesMarkeer(+nm[1]);
+ if(r=='leider'&&S.me&&isL()){document.getElementById('sub').textContent='Wedstrijdleider';nav.innerHTML='';rLeider();if(!keep)scrollTo(0,0);return}
+ if(!S.me||!P(S.me)){rWho();return}
+ if(!nm&&!TABS.some(t=>t[0]==r))r='home';
+ document.getElementById('sub').textContent=P(S.me).name;
+ const nw=S.meld.filter(m=>!m.gezien).length;
+ nav.innerHTML=TABS.map(([k,t])=>`<a href="#${k}" class="${k==r?'on':''} ${k=='afmelden'&&k!=r?'af':''}"><svg viewBox="0 0 24 24">${ic[k]}</svg>${t}${k=='home'&&ongelezen().length?'<span class="dot" aria-label="nieuw bericht"></span>':''}</a>`).join('')+(isL()?`<a href="#leider"><svg viewBox="0 0 24 24">${ic.leider}</svg>Leider${nw?' ('+nw+')':''}</a>`:'');
+ if(nm){if(nm[1])rBericht(+nm[1]);else if(!stil)rNieuws();if(!keep)scrollTo(0,0);return}
+ app.dataset.nw='';({home:rHome,stand:rStand,uitslagen:rUitslagen,mijn:rMijn,wwt:rWwt,afmelden:rAfmelden})[r]();if(!keep)scrollTo(0,0)}
+const go=h=>{if(location.hash=='#'+h)route();else location.hash=h};
+
+let bip=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();bip=e;if(!location.hash||location.hash=='#home')route(1)});
+document.addEventListener('click',async e=>{const tw=e.target.closest('[data-twk]');if(tw){document.querySelectorAll('[data-twk]').forEach(x=>x.classList.toggle('on',x===tw));return}if(e.target.closest('[data-tijd],[data-tdicht],[data-topsl],[data-theel]')||e.target.id=='sheet'){tijdKlik(e);return}const b=e.target.closest('[data-installeer],[data-herlaad],[data-links],[data-kopl],[data-deel],[data-wtw],[data-kopie],[data-deelpl],[data-schud],[data-lafm],[data-lin],[data-instin],[data-os],[data-instx],[data-go],[data-uit],[data-intrek],[data-wwt],[data-alle],[data-nplaats],[data-nweg],[data-pdfdeel],[data-gaten],[data-gnieuws],[data-pushaan],[data-pushuit],[data-pushweg],[data-gok],[data-mgel],[data-mterug],[data-mweg],[data-mhist]');if(!b)return;
+ if(b.dataset.pdfdeel){pdfDeel(+b.dataset.pdfdeel);return}
+ if(b.dataset.pushaan){b.disabled=true;S.pushWeg=0;save();await pushAan();route(1);return}
+ if(b.dataset.pushuit){b.disabled=true;await pushUit();S.pushWeg=1;save();route(1);return}
+ if(b.dataset.pushweg){S.pushWeg=1;save();route(1);return}
+ if(b.dataset.mhist){mHist=!mHist;route(1);return}
+ if(b.dataset.mgel){const a=b.dataset.mgel=='alle';b.disabled=true;try{await rpc('leider_melding_gelezen',{mid:a?null:+b.dataset.mgel,ja:true})}catch(x){b.disabled=false;return}route(1);toast(a?'Alle meldingen staan nu in de historie.':'Gelezen. De melding staat nu in de historie.');return}
+ if(b.dataset.mterug){await rpc('leider_melding_gelezen',{mid:+b.dataset.mterug,ja:false});route(1);toast('De melding staat weer bovenaan.');return}
+ if(b.dataset.mweg&&!b.dataset.zeker){b.dataset.zeker=1;b.textContent='Zeker? Tik nog eens';return}
+ if(b.dataset.mweg){await rpc('leider_melding_weg',{mid:+b.dataset.mweg});route(1);toast('De melding is verwijderd.');return}
+ if(b.dataset.gnieuws&&!b.dataset.zeker){b.dataset.zeker=1;b.textContent='Bericht plaatsen? Tik nog eens';return}
+ if(b.dataset.nweg&&!b.dataset.zeker){b.dataset.zeker=1;b.textContent='Zeker? Tik nog eens';return}
+ if(b.dataset.alle){mijnAlle=!mijnAlle;const y=scrollY;rMijn();if(!mijnAlle)b.scrollIntoView&&document.querySelector('[data-alle]')?.scrollIntoView({block:'center'});else scrollTo(0,y);return}
+ if(b.dataset.wwt){wwtSel=b.dataset.wwt;rWwt();return}
+ if(b.dataset.installeer&&bip){bip.prompt();const c=await bip.userChoice;bip=null;if(c.outcome=='accepted'){S.inst=1;save()}route(1);return}
+ if(b.dataset.herlaad){start();return}
+ if(b.dataset.os){os=b.dataset.os;route(1);return}
+ if(b.dataset.deel){deel=+b.dataset.deel;rAfmelden();return}
+ if(b.dataset.wtw){wtw=+b.dataset.wtw;route(1);return}
+ if(b.dataset.deelpl){deelPlaatje(wtw);return}
+ if(b.dataset.gok){gatenKlaar=null;route(1);return}
+ if(b.dataset.kopie){navigator.clipboard.writeText(wtwTekst(wtw)).then(()=>toast('Gekopieerd. Plak het in de groepsapp.'),()=>toast('Kopiëren lukte niet op dit toestel.'));return}
+ if(b.dataset.kopl){navigator.clipboard.writeText(b.dataset.kopl).then(()=>toast('Link gekopieerd.'),()=>toast('Kopiëren lukte niet op dit toestel.'));return}
+ if(b.dataset.links){const r=await sb.rpc('leider_links',{t:TOK});if(r.error){toast('Links ophalen lukte niet.');return}LINKS=r.data;route(1);return}
+ b.disabled=true;
+ try{
+ if(b.dataset.gaten){const g=gatenOpvullen(wtw);if(!g){toast('Er valt niets op te vullen.');return}
+  const paren=g.paren.map(p=>p.slice());if(g.vrij!=null)paren.push([g.vrij,null]);await rpc('leider_indeling',{dag:wtw,paren});
+  gatenKlaar={n:wtw,txt:[...g.nieuw.map(([a,c])=>`${P(a).name} speelt nu tegen ${P(c).name}`),...(g.vrij!=null?[`${P(g.vrij).name}: tegenstander volgt`]:[])]};route(1);toast('Schema aangepast. De leden zien het meteen in de app.');return}
+ if(b.dataset.gnieuws){const m=M(wtw),d=dLang(m.d);await rpc('leider_nieuws',{titel:'Let op: speelschema '+d+' aangepast',tekst:gatenKlaar?gatenKlaar.txt.join('. ')+'. Kijk bij Speeldag voor het nieuwe schema.':'Kijk bij Speeldag voor het nieuwe schema.',pdf:null,naam:null});toast('Het nieuwsbericht staat in de app.');return}
+ if(b.dataset.schud){const ids0=D.players.filter(p=>p.actief).map(p=>p.id).filter(id=>!afwOok(id,wtw)&&!vastNiet(id,wtw));let best=null,bc=1e9;
+  // met speeltijden: vaak schudden en de indeling houden waarin de meeste partijen in ieders tijd passen
+  for(let t=0;t<(D.tijd?400:1);t++){const ids=ids0.slice();for(let i=ids.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[ids[i],ids[j]]=[ids[j],ids[i]]}
+   const vrij=ids.length%2?ids.pop():null;let pr=[...Array(ids.length/2)].map((_,i)=>[ids[2*i],ids[2*i+1]]),c=0;
+   if(D.tijd){const ov=([a,b])=>{const x=venster(a,wtw),y=venster(b,wtw);return Math.min(x[1],y[1])-Math.max(x[0],y[0])};c=pr.filter(p=>ov(p)<D.tijd.duur).length*10;
+    pr.sort((p,q)=>Math.max(venster(p[0],wtw)[0],venster(p[1],wtw)[0])-Math.max(venster(q[0],wtw)[0],venster(q[1],wtw)[0])||Math.min(venster(p[0],wtw)[1],venster(p[1],wtw)[1])-Math.min(venster(q[0],wtw)[1],venster(q[1],wtw)[1]));
+    c+=planning(wtw,pr).filter(x=>!x.past).length}
+   if(c<bc){bc=c;best={pr,vrij}}if(!c)break}
+  const vrij=best.vrij,paren=wieBegint(wtw,best.pr);if(vrij)paren.push([vrij,null]);if(bc)setTimeout(()=>toast('Let op: niet elke partij past in de tijden die de leden hebben gekozen.'),3900);
+  await rpc('leider_indeling',{dag:wtw,paren});route(1);toast('Nieuwe indeling opgeslagen.');return}
+ if(b.dataset.lafm){const id=+document.getElementById('lid').value,n=+document.getElementById('ldag').value;if(afwBij(id,n)){toast(P(id).name+' is die dag al afgemeld.');return}
+  await rpc('leider_afwezig',{lid_id:id,dag:n,af:true,reden:document.getElementById('lrd').value.trim()});route(1);toast(P(id).name+' is afgemeld.');return}
+ if(b.dataset.lin){const id=+b.dataset.lin,n=+b.dataset.n;await rpc('leider_afwezig',{lid_id:id,dag:n,af:false,reden:''});route(1);toast(P(id).name+' speelt weer mee.');return}
+ if(b.dataset.nweg){await rpc('leider_nieuws_weg',{nid:+b.dataset.nweg});route(1);toast('Het bericht is weggehaald.');return}
+ if(b.dataset.nplaats){const tit=document.getElementById('ntit').value.trim(),tek=document.getElementById('ntek').value.trim(),f=document.getElementById('npdf').files[0];
+  if(!f&&!tek){toast('Kies eerst een PDF-bestand.');return}
+  if(!tit){toast('Geef het bericht eerst een titel.');return}
+  if(f&&f.size>10e6){toast('Deze PDF is te groot (meer dan 10 MB).');return}
+  const d=f?await b64(f):null;if(f&&!atob(d.slice(0,8)).startsWith('%PDF')){toast('Dit is geen PDF-bestand.');return}
+  b.textContent='Bezig met plaatsen...';await rpc('leider_nieuws',{titel:tit,tekst:tek,pdf:d,naam:f?f.name:null});route(1);toast('Het bericht staat in de app.');return}
+ if(b.dataset.intrek){await rpc('terugmelden',{dag:+b.dataset.intrek});route(1);toast('Je speelt weer mee! De wedstrijdleider is ingelicht.');return}
+ }catch(x){return}finally{b.disabled=false}
+ if(b.dataset.instin){S.inst=0;save();route();return}
+ if(b.dataset.instx){S.inst=1;save();route();return}
+ if(b.dataset.go){if(b.dataset.pre)pre=+b.dataset.pre;go(b.dataset.go);return}
+ if(b.dataset.uit){uitSel=+b.dataset.uit;rUitslagen();return}
+});
+document.addEventListener('change',e=>{const c=e.target;if(c.id=='npdf'){const t=document.getElementById('ntit');if(c.files[0]&&!t.value.trim())t.value=c.files[0].name.replace(/\.pdf$/i,'').replace(/[_]+/g,' ');return}if(c.type=='checkbox')c.closest('label').classList.toggle('on',c.checked)});
+document.addEventListener('submit',async e=>{e.preventDefault();const n=[...document.querySelectorAll('#af input:checked:not(:disabled)')].map(c=>+c.value);
+ if(!n.length){toast('Vink eerst minstens één speeldag aan.');return}
+ const bt=e.target.querySelector('button[type=submit]');bt.disabled=true;bt.textContent='Bezig met versturen...';
+ try{await rpc('afmelden',{dagen:n,reden:document.getElementById('rd').value.trim()})}catch(x){bt.disabled=false;bt.textContent='Afmelding versturen';return}
+ go('home');toast(`Verstuurd! Je bent afgemeld voor ${n.length} speeldag${n.length>1?'en':''}.`)});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState=='visible'&&S.me)opnieuw()});
+// ---- speeltijd kiezen: een venster met twee scrollwieltjes (per half uur) ----
+let TS=null;const RH=44;
+function tijdOpen(n){const T=D.tijd,x=eigenTijd(S.me,n),stap=30,vans=[],tots=[];
+ for(let m=T.aanvang;m<T.einde;m+=stap)vans.push(m);for(let m=T.aanvang+stap;m<=T.einde;m+=stap)tots.push(m);
+ TS={n,vans,tots};const wd=dt(M(n).d).getDay(),zelfde=komend().filter(m=>m.n>n&&dt(m.d).getDay()==wd);
+ const wiel=(id,L)=>`<div class="wielwrap"><div class="wiel" id="${id}" tabindex="0"><div class="leeg"></div><div class="leeg"></div>${L.map(m=>`<div>${hm(m)}</div>`).join('')}<div class="leeg"></div><div class="leeg"></div></div></div>`;
+ document.body.insertAdjacentHTML('beforeend',`<div class="sheetbg" id="sheet"><div class="sheet" role="dialog" aria-label="Speeltijd kiezen">
+ <button class="x" data-tdicht="1" aria-label="Sluiten">×</button><h3>Wanneer kun je spelen?</h3><p class="mu" style="margin:2px 0 0">${(d=>d[0].toUpperCase()+d.slice(1))(dLang(M(n).d))}</p>
+ <div class="wielen"><div><label>Van</label>${wiel('wv',vans)}</div><i>tot</i><div><label>Tot</label>${wiel('wt',tots)}</div></div>
+ <div class="tmsg" id="tmsg"></div>
+ ${komend().some(m=>m.n>n)?`<p class="mu small" style="margin:10px 0 4px">Voor welke speeldagen?</p><div class="seg" id="twelk"><button class="on" data-twk="1">Alleen deze dag</button>${zelfde.length?`<button data-twk="2">Elke ${DG[wd]}</button>`:''}<button data-twk="3">Hele seizoen</button></div>`:''}
+ <button class="btn y" data-topsl="1">Opslaan</button><button class="btn o" data-theel="1">Ik kan de hele middag</button></div></div>`);
+ document.body.style.overflow='hidden';
+ const zet=(id,L,v)=>{const w=document.getElementById(id);w.scrollTop=Math.max(0,L.indexOf(v))*RH;w.addEventListener('scroll',()=>{clearTimeout(w.t);w.t=setTimeout(tijdCheck,60)})};
+ zet('wv',vans,x?x[0]:T.aanvang);zet('wt',tots,x?x[1]:T.einde);tijdCheck()}
+const wielW=(id,L)=>L[Math.max(0,Math.min(L.length-1,Math.round(document.getElementById(id).scrollTop/RH)))];
+function tijdCheck(){if(!TS)return;const v=wielW('wv',TS.vans),t=wielW('wt',TS.tots),d=D.tijd.duur,e=document.getElementById('tmsg');
+ [['wv',TS.vans,v],['wt',TS.tots,t]].forEach(([id,L,w])=>[...document.getElementById(id).children].filter(c=>!c.classList.contains('leeg')).forEach((c,i)=>c.classList.toggle('on',L[i]==w)));
+ TS.ok=t-v>=d;e.className='tmsg '+(TS.ok?'ok':'fout');
+ e.innerHTML=t<=v?'De eindtijd moet na de begintijd liggen.':TS.ok?`Je kunt <b>${duurTxt(t-v)}</b>. Je wordt ingedeeld tegen iemand die in deze tijd ook kan.`:`Dat is te kort: een partij duurt ongeveer <b>${duurTxt(d)}</b>. Kies een later eindtijd of een eerdere begintijd.`}
+function tijdDicht(){document.getElementById('sheet')?.remove();document.body.style.overflow='';TS=null}
+async function tijdKlik(e){const b=e.target.closest('[data-tijd],[data-tdicht],[data-topsl],[data-theel]');
+ if(!b){if(e.target.id=='sheet')tijdDicht();return}
+ if(b.dataset.tijd){tijdOpen(+b.dataset.tijd);return}
+ if(b.dataset.tdicht){tijdDicht();return}
+ const n=TS.n,wd=dt(M(n).d).getDay(),wk=+(document.querySelector('[data-twk].on')?.dataset.twk||1),dagen=[n,...komend().filter(m=>m.n>n&&(wk==3||wk==2&&dt(m.d).getDay()==wd)).map(m=>m.n)];
+ let v=null,t=null;if(b.dataset.topsl){v=wielW('wv',TS.vans);t=wielW('wt',TS.tots);if(!TS.ok){toast(t<=v?'De eindtijd moet na de begintijd liggen.':'Te kort: een partij duurt ongeveer '+duurTxt(D.tijd.duur)+'.');return}
+  if(v==D.tijd.aanvang&&t==D.tijd.einde){v=null;t=null}}
+ b.disabled=true;try{await rpc('speeltijd_kiezen',{dagen,van_min:v,tot_min:t})}catch(x){b.disabled=false;return}
+ tijdDicht();route(1);toast((v==null?'Opgeslagen: je kunt de hele middag':`Opgeslagen: ${hm(v)} tot ${hm(t)}`)+(dagen.length>1?` (${dagen.length} speeldagen)`:'')+'. De wedstrijdleider ziet het meteen.')}
+async function start(){app.innerHTML='<p class="mu" style="text-align:center;margin-top:40px">Even laden...</p>';
+ try{await load()}catch(e){rFout('De gegevens konden niet worden opgehaald. Controleer je internet en probeer het opnieuw.');return}
+ if(TOK&&!S.me){try{localStorage.removeItem('mz-tok')}catch(e){}app.innerHTML='<h1>Deze link werkt niet</h1><div class="card">Vraag de wedstrijdleider om je persoonlijke link opnieuw te sturen.</div>';return}
+ route();
+ sb.channel('mz').on('postgres_changes',{event:'*',schema:'public',table:'uitslagen'},opnieuw).on('postgres_changes',{event:'*',schema:'public',table:'indeling_afwezig'},opnieuw).on('postgres_changes',{event:'*',schema:'public',table:'indeling_vast'},opnieuw).on('postgres_changes',{event:'*',schema:'public',table:'afwezig'},opnieuw).on('postgres_changes',{event:'*',schema:'public',table:'indeling'},opnieuw).on('postgres_changes',{event:'*',schema:'public',table:'nieuws'},opnieuw).on('postgres_changes',{event:'*',schema:'public',table:'speeltijd'},opnieuw).subscribe();
+}
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{}).finally(()=>pushCheck().then(()=>{if(!location.hash||/^#(home)?$/.test(location.hash))route(1)}));
+pushGezien();
+addEventListener('hashchange',()=>route());
+start();
+}
+</script>
+</body>
+</html>
