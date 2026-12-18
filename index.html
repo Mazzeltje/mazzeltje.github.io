@@ -259,7 +259,7 @@ async function pushAan(){PUSHFOUT='';let stap='app klaarzetten';
   if(!sub){try{sub=await binnen(r.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(VAPID)}),20000,'wacht')}
    catch(e1){if(Notification.permission=='denied'||e1&&e1.name=='NotAllowedError'&&Notification.permission!='default')throw e1;
     // lukte niet zonder vraag: dan toch los om toestemming vragen
-    stap='toestemming vragen';const p=await binnen(Notification.requestPermission(),15000,'je telefoon liet de vraag niet zien');
+    stap='toestemming vragen';const p=await binnen(Notification.requestPermission(),15000,'je telefoon liet de vraag niet zien. Open je link in de browser '+(/SamsungBrowser/.test(navigator.userAgent)?'Samsung Internet (paarse planeet)':'Chrome')+', dus niet via de app, en tik daar op Meldingen aanzetten. Daarna werkt het ook in de app');
     if(p!='granted'){PUSH=p=='denied'?'nee':'uit';throw new Error(p=='denied'?'meldingen zijn geblokkeerd':'geen toestemming gegeven')}
     stap='aanmelden';sub=await binnen(r.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(VAPID)}),30000,'geen antwoord van de meldingendienst')}}
   stap='opslaan';const x=await binnen(sb.rpc('push_aan',{t:TOK,abo:sub.toJSON()}),15000,'geen verbinding');if(x.error)throw x.error;PUSH='aan';toast('🔔 Meldingen staan aan.')}
