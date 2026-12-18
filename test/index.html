@@ -252,7 +252,7 @@ let PUSHFOUT='';
 async function swKlaar(){let r=await navigator.serviceWorker.getRegistration();if(!r)r=await navigator.serviceWorker.register('sw.js');
  if(r.active)return r;const w=r.installing||r.waiting;if(w)await new Promise(ok=>{w.addEventListener('statechange',()=>{if(w.state=='activated')ok()});if(w.state=='activated')ok()});return r}
 async function pushAan(){PUSHFOUT='';let stap='toestemming vragen';
- try{if(Notification.permission!='granted'){const p=await binnen(Notification.requestPermission(),30000,'de telefoon vroeg geen toestemming');
+ try{if(Notification.permission!='granted'){const p=await binnen(Notification.requestPermission(),15000,'je telefoon liet de vraag niet zien. Open je link in Chrome (typ hem in de adresbalk, niet via de app) en tik daar op Meldingen aanzetten. Daarna werkt het ook in de app');
    if(p!='granted'){PUSH=p=='denied'?'nee':'uit';PUSHFOUT=p=='denied'?'Meldingen zijn geblokkeerd. Zet ze aan bij Instellingen › Apps › Mazzeltje › Meldingen.':'Je hebt geen toestemming gegeven.';toast(PUSHFOUT);return}}
   stap='app klaarzetten';const r=await binnen(swKlaar(),15000,'de app werd niet klaargezet');
   stap='aanmelden bij Google';const sub=await binnen(r.pushManager.getSubscription(),10000,'geen antwoord')||await binnen(r.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(VAPID)}),30000,'geen antwoord van de meldingendienst');
