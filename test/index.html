@@ -246,10 +246,18 @@ async function pushCheck(){const ios=/iphone|ipad|ipod/i.test(navigator.userAgen
  if(Notification.permission=='denied'){PUSH='nee';return}
  try{const r=await pushReg(),sub=r&&await r.pushManager.getSubscription();PUSH=sub?'aan':'uit';
   if(sub&&TOK)sb.rpc('push_aan',{t:TOK,abo:sub.toJSON()}).then(()=>{},()=>{})}catch(e){PUSH='geen'}}
-async function pushAan(){try{const p=await Notification.requestPermission();if(p!='granted'){PUSH=p=='denied'?'nee':'uit';toast('Meldingen zijn niet toegestaan.');return}
-  const r=await navigator.serviceWorker.ready,sub=await r.pushManager.getSubscription()||await r.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(VAPID)});
-  const x=await sb.rpc('push_aan',{t:TOK,abo:sub.toJSON()});if(x.error)throw x.error;PUSH='aan';toast('🔔 Meldingen staan aan.')}
- catch(e){toast('Meldingen aanzetten lukte niet: '+(e.message||e))}}
+// met tijdslimiet, zodat de knop nooit stil blijft hangen; bij een fout blijft de reden in beeld staan
+const binnen=(pr,ms,wat)=>Promise.race([pr,new Promise((_,f)=>setTimeout(()=>f(new Error(wat)),ms))]);
+let PUSHFOUT='';
+async function swKlaar(){let r=await navigator.serviceWorker.getRegistration();if(!r)r=await navigator.serviceWorker.register('sw.js');
+ if(r.active)return r;const w=r.installing||r.waiting;if(w)await new Promise(ok=>{w.addEventListener('statechange',()=>{if(w.state=='activated')ok()});if(w.state=='activated')ok()});return r}
+async function pushAan(){PUSHFOUT='';let stap='toestemming vragen';
+ try{if(Notification.permission!='granted'){const p=await binnen(Notification.requestPermission(),30000,'de telefoon vroeg geen toestemming');
+   if(p!='granted'){PUSH=p=='denied'?'nee':'uit';PUSHFOUT=p=='denied'?'Meldingen zijn geblokkeerd. Zet ze aan bij Instellingen › Apps › Mazzeltje › Meldingen.':'Je hebt geen toestemming gegeven.';toast(PUSHFOUT);return}}
+  stap='app klaarzetten';const r=await binnen(swKlaar(),15000,'de app werd niet klaargezet');
+  stap='aanmelden bij Google';const sub=await binnen(r.pushManager.getSubscription(),10000,'geen antwoord')||await binnen(r.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(VAPID)}),30000,'geen antwoord van de meldingendienst');
+  stap='opslaan';const x=await binnen(sb.rpc('push_aan',{t:TOK,abo:sub.toJSON()}),15000,'geen verbinding');if(x.error)throw x.error;PUSH='aan';toast('🔔 Meldingen staan aan.')}
+ catch(e){PUSHFOUT='Lukte niet bij "'+stap+'": '+(e&&e.message||e);toast(PUSHFOUT)}}
 async function pushUit(){try{const r=await pushReg(),sub=r&&await r.pushManager.getSubscription();if(sub){await sb.rpc('push_uit',{t:TOK,endpoint:sub.endpoint});await sub.unsubscribe()}PUSH='uit';toast('Meldingen staan uit.')}
  catch(e){toast('Uitzetten lukte niet.')}}
 // app open = alles gezien: stipje en meldingen weghalen
@@ -257,10 +265,10 @@ function pushGezien(){if(document.visibilityState!='visible')return;try{navigato
  pushReg().then(r=>r&&r.getNotifications().then(ns=>ns.forEach(n=>n.close()))).catch(()=>{})}
 document.addEventListener('visibilitychange',pushGezien);
 function pushCard(){const L=isL(),wat=L?'als een lid zich afmeldt of een andere tijd kiest, en als er nieuws is':'als er een nieuw bericht is';
- if(PUSH=='uit'&&!S.pushWeg)return`<div class="card"><b>🔔 Seintje op je telefoon?</b><p class="mu small" style="margin:6px 0 10px">Dan krijg je een melding ${wat}, en een stipje op het app-icoon.</p><button class="btn y" data-pushaan="1">Meldingen aanzetten</button><button class="btn o" data-pushweg="1">Nee, liever niet</button></div>`;
+ if(PUSH=='uit'&&!S.pushWeg)return`<div class="card"><b>🔔 Seintje op je telefoon?</b><p class="mu small" style="margin:6px 0 10px">Dan krijg je een melding ${wat}, en een stipje op het app-icoon.</p>${PUSHFOUT?`<p class="small" style="color:#b3261e;margin:0 0 10px">⚠️ ${esc(PUSHFOUT)}</p>`:''}<button class="btn y" data-pushaan="1">${PUSHFOUT?'Opnieuw proberen':'Meldingen aanzetten'}</button><button class="btn o" data-pushweg="1">Nee, liever niet</button></div>`;
  return''}
 function pushRegel(){if(PUSH=='aan')return`<p class="mu small" style="margin-top:14px">🔔 Meldingen staan aan op deze telefoon. <button class="mini" data-pushuit="1">Uitzetten</button></p>`;
- if(PUSH=='uit'&&S.pushWeg)return`<p class="mu small" style="margin-top:14px">🔕 Meldingen staan uit. <button class="mini" data-pushaan="1">Aanzetten</button></p>`;
+ if(PUSH=='uit'&&S.pushWeg)return`<p class="mu small" style="margin-top:14px">🔕 Meldingen staan uit. <button class="mini" data-pushaan="1">Aanzetten</button>${PUSHFOUT?`<br><span style="color:#b3261e">⚠️ ${esc(PUSHFOUT)}</span>`:''}</p>`;
  if(PUSH=='ios')return`<p class="mu small" style="margin-top:14px">🔔 Meldingen krijgen op een iPhone? Zet de app eerst op je beginscherm en open hem daar.</p>`;
  if(PUSH=='nee')return`<p class="mu small" style="margin-top:14px">🔕 Meldingen zijn geblokkeerd voor deze app. Je kunt ze aanzetten in de instellingen van je telefoon.</p>`;return''}
 const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
@@ -502,7 +510,7 @@ const go=h=>{if(location.hash=='#'+h)route();else location.hash=h};
 let bip=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();bip=e;if(!location.hash||location.hash=='#home')route(1)});
 document.addEventListener('click',async e=>{const tw=e.target.closest('[data-twk]');if(tw){document.querySelectorAll('[data-twk]').forEach(x=>x.classList.toggle('on',x===tw));return}if(e.target.closest('[data-tijd],[data-tdicht],[data-topsl],[data-theel]')||e.target.id=='sheet'){tijdKlik(e);return}const b=e.target.closest('[data-installeer],[data-herlaad],[data-links],[data-kopl],[data-deel],[data-wtw],[data-kopie],[data-deelpl],[data-schud],[data-lafm],[data-lin],[data-instin],[data-os],[data-instx],[data-go],[data-uit],[data-intrek],[data-wwt],[data-alle],[data-nplaats],[data-nweg],[data-pdfdeel],[data-gaten],[data-gnieuws],[data-pushaan],[data-pushuit],[data-pushweg],[data-gok],[data-mgel],[data-mterug],[data-mweg],[data-mhist]');if(!b)return;
  if(b.dataset.pdfdeel){pdfDeel(+b.dataset.pdfdeel);return}
- if(b.dataset.pushaan){b.disabled=true;S.pushWeg=0;save();await pushAan();route(1);return}
+ if(b.dataset.pushaan){b.disabled=true;b.textContent='Even geduld…';S.pushWeg=0;save();await pushAan();route(1);return}
  if(b.dataset.pushuit){b.disabled=true;await pushUit();S.pushWeg=1;save();route(1);return}
  if(b.dataset.pushweg){S.pushWeg=1;save();route(1);return}
  if(b.dataset.mhist){mHist=!mHist;route(1);return}
