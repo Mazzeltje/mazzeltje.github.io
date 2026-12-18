@@ -185,7 +185,11 @@ const tegen=(id,n)=>{const I=eff(n);if(!I)return null;for(const [a,b] of I.paren
 let GEL=[];try{GEL=JSON.parse(localStorage.getItem('mz-gelezen'))||[]}catch(e){}
 const gelezen=id=>GEL.includes(id);
 const leesMarkeer=id=>{if(!gelezen(id)){GEL.push(id);try{localStorage.setItem('mz-gelezen',JSON.stringify(GEL))}catch(e){}}};
-const ongelezen=()=>(D.nieuws||[]).filter(x=>!gelezen(x.id));
+let VERB=[];try{VERB=JSON.parse(localStorage.getItem('mz-verborgen'))||[]}catch(e){}
+const verborgen=id=>VERB.includes(id),zichtbaar=()=>(D.nieuws||[]).filter(x=>!verborgen(x.id)),vorige=()=>(D.nieuws||[]).filter(x=>verborgen(x.id));
+const verbergZet=(id,ja)=>{VERB=VERB.filter(x=>x!=id);if(ja)VERB.push(id);try{localStorage.setItem('mz-verborgen',JSON.stringify(VERB))}catch(e){}};
+let vorigeOpen=false;
+const ongelezen=()=>zichtbaar().filter(x=>!gelezen(x.id));
 const datJ=t=>{const x=new Date(t);return `${x.getDate()} ${MN[x.getMonth()]} ${x.getFullYear()}`};
 const f2=x=>x.toFixed(2).replace('.',',');
 // speeltijden: minuten na middernacht (840 = 14:00)
@@ -295,7 +299,7 @@ function rHome(){const me=P(S.me),k=komend(),t=table(L),mine=t.find(r=>r.p.id==S
   h+=`<button class="btn o" style="color:#fff;margin-top:8px" data-go="uitslagen">Alle partijen van ${dKort(nx.d)} bekijken</button>`
   h+='</div>'}
  if(mine&&mine.c)h+=`<div class="stats"><div><b>${mine.rk}</b><span>positie</span></div><div><b>${f2(mine.gp)}</b><span>gem. punten</span></div><div><b>${mine.c}</b><span>gespeeld</span></div></div>`;
- if((D.nieuws||[]).length)h+=`<h2>Laatste nieuws</h2><ul class="list">${D.nieuws.slice(0,3).map(nwLi).join('')}</ul>`+(D.nieuws.length>3?`<a class="btn o" href="#nieuws">Alle ${D.nieuws.length} berichten</a>`:'');
+ {const Z=zichtbaar(),V=vorige().length;if(Z.length)h+=`<h2>Laatste nieuws</h2><ul class="list">${Z.slice(0,3).map(nwLi).join('')}</ul>`+(Z.length>3?`<a class="btn o" href="#nieuws">Alle ${Z.length} berichten</a>`:V?`<a class="btn o" href="#nieuws">Vorige berichten (${V})</a>`:'');else if(V)h+=`<h2>Laatste nieuws</h2><a class="btn o" href="#nieuws">Vorige berichten (${V})</a>`}
  const r=res(L,S.me);
  h+=`<h2>Laatste speeldag, ${dLang(M(L).d)}</h2><div class="card">`+(r?`Je maakte <b>${r[0]}</b> van de <b>${moyFor(me,L)}</b> caramboles: <b>${f2(r[0]/moyFor(me,L)*10)}</b> punten. Hoogste serie ${r[1]}.`:'Je speelde deze keer niet mee.')+`</div>`;
  const top=t.filter(x=>x.c).slice(0,3);
@@ -353,13 +357,15 @@ function rMijn(){const me=P(S.me),c=calc(me,L),ms=D.matches.filter(m=>res(m.n,S.
  return `<tr><td>${m.n}</td><td>${dKort(m.d)}${m.d>TODAY?'<div class="small" style="color:var(--gr)">vooruit gespeeld</div>':''}</td><td>${r[0]==maxG?`<span class="hi">${r[0]}</span>`:r[0]}</td><td><b>${f2(r[0]/te*10)}</b></td><td>${r[1]==maxS?`<span class="hi">${r[1]}</span>`:r[1]}</td></tr>`}).join('')}</tbody></table>`}
 
 function nwLi(x){const n=!gelezen(x.id);return `<li class="${n?'nwn':''}"><a class="nwa" href="#nieuws/${x.id}"><span class="ik">${x.grootte!=null?'PDF':'ⓘ'}</span><div><b>${esc(x.titel)}</b><div class="mu small">${datJ(x.geplaatst)}${x.tekst?' · '+esc(x.tekst):''}</div></div><span class="r">${n?'<span class="pill r">nieuw</span>':'<span class="mu">›</span>'}</span></a></li>`}
-function rNieuws(){const N=D.nieuws||[];
- app.innerHTML=`<h1>Laatste nieuws</h1>`+(N.length?`<ul class="list">${N.map(nwLi).join('')}</ul>`:'<div class="card mu">Er zijn nog geen berichten.</div>')}
+function rNieuws(){const N=zichtbaar(),V=vorige();
+ app.innerHTML=`<h1>Laatste nieuws</h1>`+(N.length?`<ul class="list">${N.map(nwLi).join('')}</ul>`:`<div class="card mu">${V.length?'Geen nieuwe berichten.':'Er zijn nog geen berichten.'}</div>`)
+  +(V.length?`<button class="btn o" data-vorige="1">${vorigeOpen?'Vorige berichten verbergen':`Vorige berichten (${V.length})`}</button>`+(vorigeOpen?`<p class="mu small">Berichten die je zelf hebt weggezet. Open een bericht om het terug te zetten.</p><ul class="list">${V.map(nwLi).join('')}</ul>`:''):'')}
 function rBericht(id){const x=(D.nieuws||[]).find(n=>n.id==id);
  if(!x){app.innerHTML='<a class="terug" href="#nieuws">‹ Alle berichten</a><div class="card">Dit bericht is er niet meer.</div>';return}
  if(app.dataset.nw==id&&document.getElementById('pdf'))return;
  app.innerHTML=`<a class="terug" href="#nieuws">‹ Alle berichten</a><h1>${esc(x.titel)}</h1><p class="mu" style="margin-top:-6px">${datJ(x.geplaatst)}</p>${x.tekst?`<div class="card" style="white-space:pre-wrap">${esc(x.tekst)}</div>`:''}
- ${x.grootte!=null?`<button class="btn o" data-pdfdeel="${x.id}" style="margin-bottom:12px">PDF bewaren of doorsturen</button><div id="pdf"><p class="mu" style="text-align:center;margin:30px 0">Het document wordt geladen...</p></div><p class="mu small">Met twee vingers kun je inzoomen.</p>`:''}`;
+ ${x.grootte!=null?`<button class="btn o" data-pdfdeel="${x.id}" style="margin-bottom:12px">PDF bewaren of doorsturen</button><div id="pdf"><p class="mu" style="text-align:center;margin:30px 0">Het document wordt geladen...</p></div><p class="mu small">Met twee vingers kun je inzoomen.</p>`:''}
+ ${verborgen(x.id)?`<button class="btn o" data-terugzet="${x.id}" style="margin-top:12px">Terugzetten bij Laatste nieuws</button>`:`<button class="btn o" data-verberg="${x.id}" style="margin-top:12px">Gelezen, wegzetten bij vorige berichten</button><p class="mu small">Dit haalt het bericht alleen bij jou weg. Je vindt het terug onder Vorige berichten.</p>`}`;
  app.dataset.nw=id;if(x.grootte!=null)toonPdf(x.id)}
 const PDFC={};let PDFJS=null;
 async function pdfData(id){if(PDFC[id])return PDFC[id];const r=await sb.from('nieuws_pdf').select('pdf').eq('id',id).single();if(r.error)throw r.error;
@@ -514,11 +520,14 @@ function route(keep,stil){let r=location.hash.slice(1);const nm=r.match(/^nieuws
 const go=h=>{if(location.hash=='#'+h)route();else location.hash=h};
 
 let bip=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();bip=e;if(!location.hash||location.hash=='#home')route(1)});
-document.addEventListener('click',async e=>{const tw=e.target.closest('[data-twk]');if(tw){document.querySelectorAll('[data-twk]').forEach(x=>x.classList.toggle('on',x===tw));return}if(e.target.closest('[data-tijd],[data-tdicht],[data-topsl],[data-theel]')||e.target.id=='sheet'){tijdKlik(e);return}const b=e.target.closest('[data-installeer],[data-herlaad],[data-links],[data-kopl],[data-deel],[data-wtw],[data-kopie],[data-deelpl],[data-schud],[data-lafm],[data-lin],[data-instin],[data-os],[data-instx],[data-go],[data-uit],[data-intrek],[data-wwt],[data-alle],[data-nplaats],[data-nweg],[data-pdfdeel],[data-gaten],[data-gnieuws],[data-pushaan],[data-pushuit],[data-pushweg],[data-gok],[data-mgel],[data-mterug],[data-mweg],[data-mhist]');if(!b)return;
+document.addEventListener('click',async e=>{const tw=e.target.closest('[data-twk]');if(tw){document.querySelectorAll('[data-twk]').forEach(x=>x.classList.toggle('on',x===tw));return}if(e.target.closest('[data-tijd],[data-tdicht],[data-topsl],[data-theel]')||e.target.id=='sheet'){tijdKlik(e);return}const b=e.target.closest('[data-installeer],[data-herlaad],[data-links],[data-kopl],[data-deel],[data-wtw],[data-kopie],[data-deelpl],[data-schud],[data-lafm],[data-lin],[data-instin],[data-os],[data-instx],[data-go],[data-uit],[data-intrek],[data-wwt],[data-alle],[data-nplaats],[data-nweg],[data-pdfdeel],[data-gaten],[data-gnieuws],[data-verberg],[data-terugzet],[data-vorige],[data-pushaan],[data-pushuit],[data-pushweg],[data-gok],[data-mgel],[data-mterug],[data-mweg],[data-mhist]');if(!b)return;
  if(b.dataset.pdfdeel){pdfDeel(+b.dataset.pdfdeel);return}
  if(b.dataset.pushaan){b.disabled=true;b.textContent='Even geduld…';S.pushWeg=0;save();await pushAan();route(1);return}
  if(b.dataset.pushuit){b.disabled=true;await pushUit();S.pushWeg=1;save();route(1);return}
  if(b.dataset.pushweg){S.pushWeg=1;save();route(1);return}
+ if(b.dataset.verberg){verbergZet(+b.dataset.verberg,true);vorigeOpen=false;go('nieuws');toast('Het bericht staat nu bij Vorige berichten.');return}
+ if(b.dataset.terugzet){verbergZet(+b.dataset.terugzet,false);go('nieuws');toast('Het bericht staat weer bij Laatste nieuws.');return}
+ if(b.dataset.vorige){vorigeOpen=!vorigeOpen;rNieuws();return}
  if(b.dataset.mhist){mHist=!mHist;route(1);return}
  if(b.dataset.mgel){const a=b.dataset.mgel=='alle';b.disabled=true;try{await rpc('leider_melding_gelezen',{mid:a?null:+b.dataset.mgel,ja:true})}catch(x){b.disabled=false;return}route(1);toast(a?'Alle meldingen staan nu in de historie.':'Gelezen. De melding staat nu in de historie.');return}
  if(b.dataset.mterug){await rpc('leider_melding_gelezen',{mid:+b.dataset.mterug,ja:false});route(1);toast('De melding staat weer bovenaan.');return}
