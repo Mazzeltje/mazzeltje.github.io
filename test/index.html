@@ -251,13 +251,19 @@ const binnen=(pr,ms,wat)=>Promise.race([pr,new Promise((_,f)=>setTimeout(()=>f(n
 let PUSHFOUT='';
 async function swKlaar(){let r=await navigator.serviceWorker.getRegistration();if(!r)r=await navigator.serviceWorker.register('sw.js');
  if(r.active)return r;const w=r.installing||r.waiting;if(w)await new Promise(ok=>{w.addEventListener('statechange',()=>{if(w.state=='activated')ok()});if(w.state=='activated')ok()});return r}
-async function pushAan(){PUSHFOUT='';let stap='toestemming vragen';
- try{if(Notification.permission!='granted'){const p=await binnen(Notification.requestPermission(),15000,'je telefoon liet de vraag niet zien. Open je link in Chrome (typ hem in de adresbalk, niet via de app) en tik daar op Meldingen aanzetten. Daarna werkt het ook in de app');
-   if(p!='granted'){PUSH=p=='denied'?'nee':'uit';PUSHFOUT=p=='denied'?'Meldingen zijn geblokkeerd. Zet ze aan bij Instellingen › Apps › Mazzeltje › Meldingen.':'Je hebt geen toestemming gegeven.';toast(PUSHFOUT);return}}
-  stap='app klaarzetten';const r=await binnen(swKlaar(),15000,'de app werd niet klaargezet');
-  stap='aanmelden bij Google';const sub=await binnen(r.pushManager.getSubscription(),10000,'geen antwoord')||await binnen(r.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(VAPID)}),30000,'geen antwoord van de meldingendienst');
+const browserNaam=()=>{const u=navigator.userAgent,m=u.match(/SamsungBrowser\/(\d+)/)||u.match(/(?:Chrome|CriOS)\/(\d+)/)||u.match(/Firefox\/(\d+)/);return(/SamsungBrowser/.test(u)?'Samsung Internet ':/Firefox/.test(u)?'Firefox ':/Chrome|CriOS/.test(u)?'Chrome ':'')+(m?m[1]:'')};
+async function pushAan(){PUSHFOUT='';let stap='app klaarzetten';
+ try{const r=await binnen(swKlaar(),15000,'de app werd niet klaargezet');
+  // meteen aanmelden: dat vraagt zelf om toestemming. In een geïnstalleerde app is die toestemming er vaak al (via de instellingen van de telefoon).
+  stap='toestemming en aanmelden';let sub=await binnen(r.pushManager.getSubscription(),10000,'geen antwoord');
+  if(!sub){try{sub=await binnen(r.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(VAPID)}),20000,'wacht')}
+   catch(e1){if(Notification.permission=='denied'||e1&&e1.name=='NotAllowedError'&&Notification.permission!='default')throw e1;
+    // lukte niet zonder vraag: dan toch los om toestemming vragen
+    stap='toestemming vragen';const p=await binnen(Notification.requestPermission(),15000,'je telefoon liet de vraag niet zien');
+    if(p!='granted'){PUSH=p=='denied'?'nee':'uit';throw new Error(p=='denied'?'meldingen zijn geblokkeerd':'geen toestemming gegeven')}
+    stap='aanmelden';sub=await binnen(r.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(VAPID)}),30000,'geen antwoord van de meldingendienst')}}
   stap='opslaan';const x=await binnen(sb.rpc('push_aan',{t:TOK,abo:sub.toJSON()}),15000,'geen verbinding');if(x.error)throw x.error;PUSH='aan';toast('🔔 Meldingen staan aan.')}
- catch(e){PUSHFOUT='Lukte niet bij "'+stap+'": '+(e&&e.message||e);toast(PUSHFOUT)}}
+ catch(e){PUSHFOUT='Lukte niet bij "'+stap+'": '+(e&&e.message||e)+'. (toestemming: '+(window.Notification?Notification.permission:'?')+', '+(standalone?'app':'browser')+', '+browserNaam()+')';toast('Meldingen aanzetten lukte niet.')}}
 async function pushUit(){try{const r=await pushReg(),sub=r&&await r.pushManager.getSubscription();if(sub){await sb.rpc('push_uit',{t:TOK,endpoint:sub.endpoint});await sub.unsubscribe()}PUSH='uit';toast('Meldingen staan uit.')}
  catch(e){toast('Uitzetten lukte niet.')}}
 // app open = alles gezien: stipje en meldingen weghalen
