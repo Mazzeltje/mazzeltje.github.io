@@ -358,7 +358,7 @@ function rNieuws(){const N=D.nieuws||[];
 function rBericht(id){const x=(D.nieuws||[]).find(n=>n.id==id);
  if(!x){app.innerHTML='<a class="terug" href="#nieuws">‹ Alle berichten</a><div class="card">Dit bericht is er niet meer.</div>';return}
  if(app.dataset.nw==id&&document.getElementById('pdf'))return;
- app.innerHTML=`<a class="terug" href="#nieuws">‹ Alle berichten</a><h1>${esc(x.titel)}</h1><p class="mu" style="margin-top:-6px">${datJ(x.geplaatst)}</p>${x.tekst?`<div class="card">${esc(x.tekst)}</div>`:''}
+ app.innerHTML=`<a class="terug" href="#nieuws">‹ Alle berichten</a><h1>${esc(x.titel)}</h1><p class="mu" style="margin-top:-6px">${datJ(x.geplaatst)}</p>${x.tekst?`<div class="card" style="white-space:pre-wrap">${esc(x.tekst)}</div>`:''}
  ${x.grootte!=null?`<button class="btn o" data-pdfdeel="${x.id}" style="margin-bottom:12px">PDF bewaren of doorsturen</button><div id="pdf"><p class="mu" style="text-align:center;margin:30px 0">Het document wordt geladen...</p></div><p class="mu small">Met twee vingers kun je inzoomen.</p>`:''}`;
  app.dataset.nw=id;if(x.grootte!=null)toonPdf(x.id)}
 const PDFC={};let PDFJS=null;
@@ -471,9 +471,9 @@ function rLeider(){const nw=S.meld.filter(m=>!m.gezien).length,k=komend().slice(
  <h2>Agenda afwezig / vakantie</h2>
  ${ag.length?`<ul class="list">${ag.map(x=>`<li><div><b>${esc(P(x.id).name)}</b><div class="mu small">${dLang(M(x.n).d)}${x.reden?' · '+esc(x.reden):''}</div></div><span class="r"><button class="mini" data-lin="${x.id}" data-n="${x.n}">Weer aanmelden</button></span></li>`).join('')}</ul>`:'<div class="card mu">Niemand afgemeld.</div>'}
  <h2>Nieuws plaatsen</h2><div class="card"><p class="mu small" style="margin-top:0">Bijvoorbeeld het jaarverslag of de notulen. Leden zien het bericht op hun startpagina onder <b>Laatste nieuws</b>, met een rode balk zolang ze het nog niet gelezen hebben.</p>
- <label class="mu small" for="npdf">PDF-bestand</label><input type="file" id="npdf" accept="application/pdf,.pdf" style="margin:4px 0 10px">
+ <label class="mu small" for="npdf">PDF-bestand (mag leeg blijven bij een gewoon bericht)</label><input type="file" id="npdf" accept="application/pdf,.pdf" style="margin:4px 0 10px">
  <label class="mu small" for="ntit">Titel</label><input type="text" id="ntit" placeholder="Bijvoorbeeld: Notulen bestuursvergadering" style="margin:4px 0 10px">
- <label class="mu small" for="ntek">Korte tekst (mag leeg blijven)</label><input type="text" id="ntek" placeholder="Bijvoorbeeld: Lees vóór de ledenvergadering" style="margin:4px 0 10px">
+ <label class="mu small" for="ntek">Tekst (mag leeg blijven als je een PDF kiest)</label><textarea id="ntek" rows="5" placeholder="Bijvoorbeeld: Beste Mazzelaars, ..." style="display:block;width:100%;box-sizing:border-box;margin:4px 0 10px;border:1px solid var(--ln);border-radius:12px;padding:10px;font:inherit;font-size:16px;background:var(--card);color:inherit;resize:vertical"></textarea>
  <button class="btn y" data-nplaats="1">Bericht plaatsen</button></div>
  ${(D.nieuws||[]).length?`<ul class="list">${D.nieuws.map(x=>`<li><div><b>${esc(x.titel)}</b><div class="mu small">${datJ(x.geplaatst)}${x.grootte!=null?' · PDF':''}</div></div><span class="r" style="display:flex;gap:6px"><a class="mini" style="margin:0;text-decoration:none;color:inherit" href="#nieuws/${x.id}">Bekijk</a><button class="mini k" style="margin:0" data-nweg="${x.id}">Weghalen</button></span></li>`).join('')}</ul>`:''}
  <h2>Persoonlijke links</h2><div class="card"><p class="mu small" style="margin-top:0">Stuur ieder lid zijn eigen link. Daarmee opent de app meteen met zijn naam. Deel een link alleen met dat lid zelf.</p>
@@ -559,7 +559,7 @@ document.addEventListener('click',async e=>{const tw=e.target.closest('[data-twk
  if(b.dataset.lin){const id=+b.dataset.lin,n=+b.dataset.n;await rpc('leider_afwezig',{lid_id:id,dag:n,af:false,reden:''});route(1);toast(P(id).name+' speelt weer mee.');return}
  if(b.dataset.nweg){await rpc('leider_nieuws_weg',{nid:+b.dataset.nweg});route(1);toast('Het bericht is weggehaald.');return}
  if(b.dataset.nplaats){const tit=document.getElementById('ntit').value.trim(),tek=document.getElementById('ntek').value.trim(),f=document.getElementById('npdf').files[0];
-  if(!f&&!tek){toast('Kies eerst een PDF-bestand.');return}
+  if(!f&&!tek){toast('Schrijf een tekst of kies een PDF-bestand.');return}
   if(!tit){toast('Geef het bericht eerst een titel.');return}
   if(f&&f.size>10e6){toast('Deze PDF is te groot (meer dan 10 MB).');return}
   const d=f?await b64(f):null;if(f&&!atob(d.slice(0,8)).startsWith('%PDF')){toast('Dit is geen PDF-bestand.');return}
