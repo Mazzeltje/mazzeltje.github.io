@@ -234,7 +234,8 @@ async function load(){
  try{const n=await sb.from('nieuws').select('id,titel,tekst,bestandsnaam,grootte,geplaatst').order('geplaatst',{ascending:false});D.nieuws=n.error?[]:n.data}catch(e){D.nieuws=[]}
  D.seizoen=z.naam||'';
  if(TOK&&S.me==null){const r=await sb.rpc('ik',{t:TOK});if(r.error)throw r.error;S.me=r.data}
- if(S.me&&isL()){const r=await sb.rpc('leider_meldingen',{t:TOK});if(!r.error)S.meld=r.data.reverse().map(m=>({mid:m.id,gelezen:!!m.gelezen,id:m.lid,n:m.dagen,reden:m.reden,soort:m.soort,tijd:fmtT(m.tijd),gezien:m.gezien}))}
+ if(S.me&&isL()){const r=await sb.rpc('leider_meldingen',{t:TOK});if(!r.error)S.meld=r.data.reverse().map(m=>({mid:m.id,gelezen:!!m.gelezen,id:m.lid,n:m.dagen,reden:m.reden,soort:m.soort,tijd:fmtT(m.tijd),gezien:m.gezien,antwoord:m.antwoord||''}))}
+ if(TOK&&S.me){try{const r=await sb.rpc('mijn_antwoorden',{t:TOK});D.ant=r.error?[]:r.data||[]}catch(e){D.ant=[]}}
 }
 async function rpc(f,args){const r=await sb.rpc(f,{t:TOK,...args});if(r.error){toast('Dat lukte niet: '+(r.error.message||'geen verbinding'));throw r.error}await load();return r.data}
 let deb=null;const opnieuw=()=>{clearTimeout(deb);deb=setTimeout(async()=>{try{await load();if(/^#nieuws\/\d/.test(location.hash)){route(1,1);return}const a=document.activeElement;if(a&&/INPUT|SELECT|TEXTAREA/.test(a.tagName))return;const y=scrollY;route(1);scrollTo(0,y)}catch(e){}},600)};
@@ -274,6 +275,8 @@ async function pushUit(){try{const r=await pushReg(),sub=r&&await r.pushManager.
 function pushGezien(){if(document.visibilityState!='visible')return;try{navigator.clearAppBadge&&navigator.clearAppBadge().catch(()=>{})}catch(e){}
  pushReg().then(r=>r&&r.getNotifications().then(ns=>ns.forEach(n=>n.close()))).catch(()=>{})}
 document.addEventListener('visibilitychange',pushGezien);
+const antNieuw=()=>(D.ant||[]).filter(a=>!a.gelezen);
+function antKaarten(){return antNieuw().map(a=>`<div class="card" style="border:2px solid var(--gr,#1b7f3b)"><b>✉️ Bericht van ${esc(a.door?String(a.door).split(' ')[0]:'de wedstrijdleider')} (wedstrijdleider)</b><div style="white-space:pre-wrap;margin:8px 0">${esc(a.tekst)}</div><div class="mu small" style="margin-bottom:8px">${datJ(a.tijd)}</div><button class="btn o" data-antgel="${a.id}">Gelezen</button></div>`).join('')}
 function pushCard(){const L=isL(),wat=L?'als een lid zich afmeldt of een andere tijd kiest, en als er nieuws is':'als er een nieuw bericht is';
  if(PUSH=='uit'&&!S.pushWeg)return`<div class="card"><b>🔔 Seintje op je telefoon?</b><p class="mu small" style="margin:6px 0 10px">Dan krijg je een melding ${wat}, en een stipje op het app-icoon.</p>${PUSHFOUT?`<p class="small" style="color:#b3261e;margin:0 0 10px">⚠️ ${esc(PUSHFOUT)}</p>`:''}<button class="btn y" data-pushaan="1">${PUSHFOUT?'Opnieuw proberen':'Meldingen aanzetten'}</button><button class="btn o" data-pushweg="1">Nee, liever niet</button></div>`;
  return''}
@@ -287,7 +290,7 @@ function instCard(){if(S.inst||standalone)return'';
  return `<div class="card inst"><button class="x" data-instx="1" aria-label="Sluiten">×</button><b>Zet de app op je beginscherm</b><p class="mu small" style="margin:4px 0">Weggeklikt? Onderaan deze pagina haal je deze uitleg terug. Op je beginscherm open je de app voortaan met één tik, net als WhatsApp.</p>
  ${bip?'<button class="btn y" data-installeer="1" style="margin:8px 0">Installeren</button>':''}<div class="seg"><button class="${os=='ios'?'on':''}" data-os="ios">iPhone</button><button class="${os=='and'?'on':''}" data-os="and">Android</button></div><ol>${st.map(x=>`<li>${x}</li>`).join('')}</ol></div>`}
 function rHome(){const me=P(S.me),k=komend(),t=table(L),mine=t.find(r=>r.p.id==S.me);
- const nx=k[0],on=ongelezen();let h=`<h1>Hallo ${esc(voor(S.me))}</h1>`+instCard()+pushCard();
+ const nx=k[0],on=ongelezen();let h=`<h1>Hallo ${esc(voor(S.me))}</h1>`+instCard()+pushCard()+antKaarten();
  if(on.length)h+=`<a class="card nwb" href="#nieuws/${on[0].id}"><span class="lb">● Nieuw bericht</span><b>${esc(on[0].titel)}</b><span class="mu small">${datJ(on[0].geplaatst)} · tik om te lezen ›</span></a>`+(on.length>1?`<a class="btn o" href="#nieuws" style="margin:-4px 0 12px">Nog ${on.length-1} nieuw${on.length>2?'e berichten':' bericht'}</a>`:'');
  if(nx){const af=afwBij(S.me,nx.n),tg=tegen(S.me,nx.n);
   h+=`<div class="card big"><div class="mu">Volgende speeldag · wedstrijd ${nx.n}</div><div style="font-size:22px;font-weight:800">${dLang(nx.d)}</div>`;
@@ -449,13 +452,39 @@ function gatenOpvullen(n){const I=eff(n),los=losseSpelers(n);if(los.length<2)ret
  const nw=wieBegint(n,best.pr);return{paren:[...I.paren,...nw],nieuw:nw,vrij:best.vj}}
 let mHist=false;
 const meldTxt=m=>m.soort=='af'?'meldt zich af':m.soort=='tijd'?(m.reden?'kan alleen '+esc(m.reden).replace('-',' tot '):'kan weer de hele middag'):'speelt toch mee';
+// terugberichten: standaardzin per soort melding, daarna zelf aan te passen
+let antOpen=null,antDraft=null;
+function antStd(m){const v=P(m.id).name.split(' ')[0],d=m.n.map(n=>M(n)?dKort(M(n).d):'').filter(Boolean).join(', '),ik=P(S.me)?P(S.me).name.split(' ')[0]:'';
+ const z=m.soort=='af'?`je afmelding voor ${d} is verwerkt. Bedankt voor het doorgeven.`:m.soort=='tijd'?(m.reden?`je verzoek om op ${d} van ${m.reden.replace('-',' tot ')} te spelen is verwerkt.`:`verwerkt: je kunt op ${d} weer de hele middag.`):`fijn dat je op ${d} toch meespeelt. Het is verwerkt.`;
+ return `Hoi ${v}, ${z}`+(ik?`\nGroet, ${ik}`:'')}
+function antForm(m){const v=P(m.id).name.split(' ')[0];return`<div style="flex-basis:100%;margin-top:10px"><label class="mu small" for="anttxt">Bericht aan ${esc(v)} (pas gerust aan)</label><textarea id="anttxt" rows="4" style="display:block;width:100%;box-sizing:border-box;margin:4px 0 8px;border:1px solid var(--ln);border-radius:12px;padding:10px;font:inherit;font-size:16px;background:var(--card);color:inherit;resize:vertical">${esc(antDraft??antStd(m))}</textarea>
+ <button class="btn y" data-antstuur="${m.mid}">Versturen naar ${esc(v)}</button><button class="btn o" data-antweg="1">Annuleren</button><p class="mu small" style="margin:6px 0 0">${esc(v)} ziet dit op zijn startpagina en krijgt een seintje als hij meldingen aan heeft.</p></div>`}
+document.addEventListener('input',e=>{if(e.target&&e.target.id=='anttxt')antDraft=e.target.value});
+// welke partijen passen niet in de gekozen speeltijden?
+function pastNiet(n){const I=eff(n);if(!D.tijd||!I||!I.paren.length)return[];const pl=planning(n,I.paren),T=D.tijd;
+ return I.paren.map(([a,b],i)=>{const wa=venster(a,n),wb=venster(b,n),eind=Math.min(wa[1],wb[1]);return{a,b,i,s:pl[i].s,eind,samen:eind-Math.max(wa[0],wb[0])>=T.duur,past:pl[i].past}}).filter(x=>!x.past)}
+// zelfde partijen, andere volgorde: zo min mogelijk partijen buiten de tijd, en zo weinig mogelijk geschoven
+function tijdVolgorde(n){const I=eff(n),P0=I.paren,mis=pr=>planning(n,pr).filter(x=>!x.past).length,verschil=pr=>pr.filter((p,i)=>p!==P0[i]).length;
+ const sleutel=p=>[Math.max(venster(p[0],n)[0],venster(p[1],n)[0]),Math.min(venster(p[0],n)[1],venster(p[1],n)[1])];
+ const s0={};planning(n,P0).forEach((x,i)=>s0[P0[i].join('-')]=x.s);const schuif=pr=>planning(n,pr).reduce((t,x,i)=>t+Math.abs(x.s-s0[pr[i].join('-')]),0);
+ let best=P0,bm=mis(P0),bv=0,bs=0;const probeer=pr=>{const m=mis(pr),v=verschil(pr);if(m>bm||m==bm&&v>bv)return;const sc=schuif(pr);if(m<bm||v<bv||sc<bs){best=pr;bm=m;bv=v;bs=sc}};
+ probeer(P0.slice().sort((p,q)=>sleutel(p)[1]-sleutel(q)[1]||sleutel(p)[0]-sleutel(q)[0]));
+ probeer(P0.slice().sort((p,q)=>sleutel(p)[0]-sleutel(q)[0]||sleutel(p)[1]-sleutel(q)[1]));
+ // eerst kleine stapjes: twee partijen ruilen, of één partij naar een andere plek
+ for(let i=0;i<P0.length;i++)for(let j=0;j<P0.length;j++){if(i==j)continue;const w=P0.slice();[w[i],w[j]]=[w[j],w[i]];probeer(w);const v=P0.slice(),x=v.splice(i,1)[0];v.splice(j,0,x);probeer(v)}
+ for(let t=0;t<600&&bm;t++){const pr=best.slice(),i=Math.floor(Math.random()*pr.length),j=Math.floor(Math.random()*pr.length);[pr[i],pr[j]]=[pr[j],pr[i]];probeer(pr)}
+ for(let t=0;t<300&&bm;t++){const pr=P0.slice().sort(()=>Math.random()-.5);probeer(pr)}
+ return{paren:best,mis:bm}}
+function pastNietBlok(n){const X=pastNiet(n);if(!X.length)return'';const nm=id=>esc(P(id).name);
+ const r=X.map(x=>`<li>${nm(x.a)} – ${nm(x.b)} begint rond <b>${hm(x.s)}</b>, maar ${x.samen?`moet om <b>${hm(x.eind)}</b> klaar zijn`:'ze hebben samen te weinig tijd'}</li>`).join(''),kan=X.some(x=>x.samen);
+ return `<div class="note" style="margin-top:12px;border-left:5px solid #e8890c;background:#fff4e5"><b>⚠️ Past niet in de speeltijden</b><ul style="margin:6px 0 6px;padding-left:20px">${r}</ul>${kan?'Met de knop hieronder schuift de app alleen de volgorde, zodat iedereen in zijn tijd speelt. De tegenstanders blijven hetzelfde.':''}${X.some(x=>!x.samen)?' Hebben twee spelers samen te weinig tijd, dan helpt alleen <b>Alles opnieuw indelen</b>.':''}</div>${kan?`<button class="btn y" data-tpas="1">Volgorde aanpassen aan de tijden</button>`:''}`}
 function rLeider(){const nw=S.meld.filter(m=>!m.gezien).length,k=komend().slice(0,4);if(!k.length){app.innerHTML='<h1>Wedstrijdleider</h1><div class="card">Geen komende speeldagen.</div>';return}if(!wtw||!k.some(m=>m.n==wtw))wtw=k[0].n;
  const ag=[];S.afw.forEach(a=>a.n.forEach(n=>ag.push({id:a.id,n,reden:a.reden})));ag.sort((a,b)=>a.n-b.n||P(a.id).name.localeCompare(P(b.id).name,'nl'));
  const I=eff(wtw),af=ag.filter(x=>x.n==wtw);
  app.innerHTML=`<h1>Wedstrijdleider</h1>
  <h2>Meldingen ${nw?`<span class="pill r">${nw} nieuw</span>`:''}</h2>
  ${(()=>{const L=S.meld.slice().reverse(),act=L.filter(m=>!m.gelezen),his=L.filter(m=>m.gelezen);
-  const li=(m,k)=>`<li class="melding ${m.gezien||k?'':'nieuw'}"><div><b>${esc(P(m.id).name)}</b> ${meldTxt(m)}<div class="mu small">${m.n.map(n=>M(n)?dKort(M(n).d):'').filter(Boolean).join(', ')}${m.reden&&m.soort!='tijd'?' · '+esc(m.reden):''}</div><div class="mu small">${esc(m.tijd)}</div></div><span class="r" style="display:flex;flex-direction:column;align-items:stretch;gap:6px;flex-shrink:0;white-space:nowrap">${k?`<button class="mini" style="margin:0" data-mterug="${m.mid}">Terugzetten</button><button class="mini k" style="margin:0" data-mweg="${m.mid}">Verwijderen</button>`:`<button class="mini" style="margin:0" data-mgel="${m.mid}">✓ Gelezen</button>`}</span></li>`;
+  const li=(m,k)=>`<li class="melding ${m.gezien||k?'':'nieuw'}" style="${antOpen==m.mid&&!k?'flex-wrap:wrap':''}"><div><b>${esc(P(m.id).name)}</b> ${meldTxt(m)}<div class="mu small">${m.n.map(n=>M(n)?dKort(M(n).d):'').filter(Boolean).join(', ')}${m.reden&&m.soort!='tijd'?' · '+esc(m.reden):''}</div><div class="mu small">${esc(m.tijd)}</div>${!k&&m.soort=='tijd'?m.n.filter(n=>M(n)&&pastNiet(n).some(x=>x.a==m.id||x.b==m.id)).map(n=>`<div class="small" style="color:#b35c00;margin-top:4px">⚠️ Past niet in het schema van ${dKort(M(n).d)} <button class="mini" style="margin:2px 0 0" data-wtw="${n}" data-naar="1">Bekijk</button></div>`).join(''):''}${m.antwoord?`<div class="small" style="color:#1b7f3b;margin-top:4px">↩ Beantwoord: “${esc(m.antwoord)}”</div>`:''}</div><span class="r" style="display:flex;flex-direction:column;align-items:stretch;gap:6px;flex-shrink:0;white-space:nowrap">${k?`<button class="mini" style="margin:0" data-mterug="${m.mid}">Terugzetten</button><button class="mini k" style="margin:0" data-mweg="${m.mid}">Verwijderen</button>`:`<button class="mini" style="margin:0" data-mant="${m.mid}">${m.antwoord?'Nog een bericht':'Beantwoorden'}</button><button class="mini" style="margin:0" data-mgel="${m.mid}">✓ Gelezen</button>`}</span>${antOpen==m.mid&&!k?antForm(m):''}</li>`;
   return (act.length?`<ul class="list">${act.map(m=>li(m,0)).join('')}</ul>${act.length>1?`<button class="btn o" data-mgel="alle">Alles gelezen</button>`:''}`:`<div class="card mu">${his.length?'Geen nieuwe meldingen. Alles is gelezen.':'Nog geen meldingen van leden.'}</div>`)
   +(his.length?`<button class="btn o" data-mhist="1">${mHist?'Historie verbergen':`Historie bekijken (${his.length})`}</button>`:'')
   +(mHist&&his.length?`<h2>Historie</h2><p class="mu small" style="margin-top:-6px">Gelezen meldingen. Na het seizoen worden ze vanzelf gewist.</p><ul class="list">${his.map(m=>li(m,1)).join('')}</ul>`:'')})()}
@@ -469,7 +498,7 @@ function rLeider(){const nw=S.meld.filter(m=>!m.gezien).length,k=komend().slice(
  ${gatenKlaar&&gatenKlaar.n==wtw?`<div class="card" style="border:2px solid var(--gr);margin-top:12px"><b>✅ Schema aangepast</b><ul style="margin:6px 0 10px;padding-left:20px">${gatenKlaar.txt.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>
   <button class="btn" style="background:#25d366;color:#fff" data-deelpl="1">Nieuw schema delen via WhatsApp</button>
   <button class="btn o" data-gnieuws="1">Nieuwsbericht in de app: “Let op, schema aangepast”</button><button class="btn o" data-gok="1">Klaar</button></div>`:''}
- <button class="${I?'btn o':'btn y'}" data-schud="1" style="margin-top:8px">${I?'Alles opnieuw indelen (loting)':'Indeling maken'}</button></div>
+ ${I?pastNietBlok(wtw):''}<button class="${I?'btn o':'btn y'}" data-schud="1" style="margin-top:8px">${I?'Alles opnieuw indelen (loting)':'Indeling maken'}</button></div>
  <h2>Iemand afmelden</h2><div class="card"><p class="mu small" style="margin-top:0">Hoorde je het mondeling of via WhatsApp? Meld het lid hier af.</p>
  <label class="mu small" for="lid">Lid</label><select id="lid" style="width:100%;min-height:48px;border:1px solid var(--ln);border-radius:12px;padding:10px;background:var(--card);font-size:16px;margin:4px 0 10px">${D.players.slice().sort((a,b)=>a.name.localeCompare(b.name,'nl')).map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('')}</select>
  <label class="mu small" for="ldag">Speeldag</label><select id="ldag" style="width:100%;min-height:48px;border:1px solid var(--ln);border-radius:12px;padding:10px;background:var(--card);font-size:16px;margin:4px 0 10px">${komend().map(m=>`<option value="${m.n}" ${m.n==wtw?'selected':''}>${dLang(m.d)}</option>`).join('')}</select>
@@ -514,13 +543,13 @@ function route(keep,stil){let r=location.hash.slice(1);const nm=r.match(/^nieuws
  if(!nm&&!TABS.some(t=>t[0]==r))r='home';
  document.getElementById('sub').textContent=P(S.me).name;
  const nw=S.meld.filter(m=>!m.gezien).length;
- nav.innerHTML=TABS.map(([k,t])=>`<a href="#${k}" class="${k==r?'on':''} ${k=='afmelden'&&k!=r?'af':''}"><svg viewBox="0 0 24 24">${ic[k]}</svg>${t}${k=='home'&&ongelezen().length?'<span class="dot" aria-label="nieuw bericht"></span>':''}</a>`).join('')+(isL()?`<a href="#leider"><svg viewBox="0 0 24 24">${ic.leider}</svg>Leider${nw?' ('+nw+')':''}</a>`:'');
+ nav.innerHTML=TABS.map(([k,t])=>`<a href="#${k}" class="${k==r?'on':''} ${k=='afmelden'&&k!=r?'af':''}"><svg viewBox="0 0 24 24">${ic[k]}</svg>${t}${k=='home'&&(ongelezen().length||antNieuw().length)?'<span class="dot" aria-label="nieuw bericht"></span>':''}</a>`).join('')+(isL()?`<a href="#leider"><svg viewBox="0 0 24 24">${ic.leider}</svg>Leider${nw?' ('+nw+')':''}</a>`:'');
  if(nm){if(nm[1])rBericht(+nm[1]);else if(!stil)rNieuws();if(!keep)scrollTo(0,0);return}
  app.dataset.nw='';({home:rHome,stand:rStand,uitslagen:rUitslagen,mijn:rMijn,wwt:rWwt,afmelden:rAfmelden})[r]();if(!keep)scrollTo(0,0)}
 const go=h=>{if(location.hash=='#'+h)route();else location.hash=h};
 
 let bip=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();bip=e;if(!location.hash||location.hash=='#home')route(1)});
-document.addEventListener('click',async e=>{const tw=e.target.closest('[data-twk]');if(tw){document.querySelectorAll('[data-twk]').forEach(x=>x.classList.toggle('on',x===tw));return}if(e.target.closest('[data-tijd],[data-tdicht],[data-topsl],[data-theel]')||e.target.id=='sheet'){tijdKlik(e);return}const b=e.target.closest('[data-installeer],[data-herlaad],[data-links],[data-kopl],[data-deel],[data-wtw],[data-kopie],[data-deelpl],[data-schud],[data-lafm],[data-lin],[data-instin],[data-os],[data-instx],[data-go],[data-uit],[data-intrek],[data-wwt],[data-alle],[data-nplaats],[data-nweg],[data-pdfdeel],[data-gaten],[data-gnieuws],[data-verberg],[data-terugzet],[data-vorige],[data-pushaan],[data-pushuit],[data-pushweg],[data-gok],[data-mgel],[data-mterug],[data-mweg],[data-mhist]');if(!b)return;
+document.addEventListener('click',async e=>{const tw=e.target.closest('[data-twk]');if(tw){document.querySelectorAll('[data-twk]').forEach(x=>x.classList.toggle('on',x===tw));return}if(e.target.closest('[data-tijd],[data-tdicht],[data-topsl],[data-theel]')||e.target.id=='sheet'){tijdKlik(e);return}const b=e.target.closest('[data-installeer],[data-herlaad],[data-links],[data-kopl],[data-deel],[data-wtw],[data-kopie],[data-deelpl],[data-schud],[data-lafm],[data-lin],[data-instin],[data-os],[data-instx],[data-go],[data-uit],[data-intrek],[data-wwt],[data-alle],[data-nplaats],[data-nweg],[data-pdfdeel],[data-gaten],[data-gnieuws],[data-tpas],[data-mant],[data-antweg],[data-antstuur],[data-antgel],[data-verberg],[data-terugzet],[data-vorige],[data-pushaan],[data-pushuit],[data-pushweg],[data-gok],[data-mgel],[data-mterug],[data-mweg],[data-mhist]');if(!b)return;
  if(b.dataset.pdfdeel){pdfDeel(+b.dataset.pdfdeel);return}
  if(b.dataset.pushaan){b.disabled=true;b.textContent='Even geduld…';S.pushWeg=0;save();await pushAan();route(1);return}
  if(b.dataset.pushuit){b.disabled=true;await pushUit();S.pushWeg=1;save();route(1);return}
@@ -528,6 +557,12 @@ document.addEventListener('click',async e=>{const tw=e.target.closest('[data-twk
  if(b.dataset.verberg){verbergZet(+b.dataset.verberg,true);vorigeOpen=false;go('nieuws');toast('Het bericht staat nu bij Vorige berichten.');return}
  if(b.dataset.terugzet){verbergZet(+b.dataset.terugzet,false);go('nieuws');toast('Het bericht staat weer bij Laatste nieuws.');return}
  if(b.dataset.vorige){vorigeOpen=!vorigeOpen;rNieuws();return}
+ if(b.dataset.mant){antOpen=+b.dataset.mant;antDraft=null;route(1);setTimeout(()=>{const t=document.getElementById('anttxt');if(t){t.scrollIntoView({block:'center'});t.focus()}},50);return}
+ if(b.dataset.antweg){antOpen=null;antDraft=null;route(1);return}
+ if(b.dataset.antstuur){const mid=+b.dataset.antstuur,m=S.meld.find(x=>x.mid==mid),t=(document.getElementById('anttxt')||{}).value||'';if(!m)return;if(!t.trim()){toast('Schrijf eerst een bericht.');return}
+  b.disabled=true;b.textContent='Bezig met versturen...';try{await rpc('leider_antwoord',{lid_id:m.id,tekst:t.trim(),mid})}catch(x){b.disabled=false;b.textContent='Opnieuw proberen';return}
+  antOpen=null;antDraft=null;route(1);toast('Verstuurd. '+P(m.id).name.split(' ')[0]+' ziet het in de app.');return}
+ if(b.dataset.antgel){b.disabled=true;try{await sb.rpc('antwoord_gelezen',{t:TOK,aid:+b.dataset.antgel});await load()}catch(x){}route(1);return}
  if(b.dataset.mhist){mHist=!mHist;route(1);return}
  if(b.dataset.mgel){const a=b.dataset.mgel=='alle';b.disabled=true;try{await rpc('leider_melding_gelezen',{mid:a?null:+b.dataset.mgel,ja:true})}catch(x){b.disabled=false;return}route(1);toast(a?'Alle meldingen staan nu in de historie.':'Gelezen. De melding staat nu in de historie.');return}
  if(b.dataset.mterug){await rpc('leider_melding_gelezen',{mid:+b.dataset.mterug,ja:false});route(1);toast('De melding staat weer bovenaan.');return}
@@ -541,7 +576,7 @@ document.addEventListener('click',async e=>{const tw=e.target.closest('[data-twk
  if(b.dataset.herlaad){start();return}
  if(b.dataset.os){os=b.dataset.os;route(1);return}
  if(b.dataset.deel){deel=+b.dataset.deel;rAfmelden();return}
- if(b.dataset.wtw){wtw=+b.dataset.wtw;route(1);return}
+ if(b.dataset.wtw){wtw=+b.dataset.wtw;route(1);if(b.dataset.naar)setTimeout(()=>{const x=document.querySelector('[data-tpas]')||document.getElementById('schema');x&&x.scrollIntoView({block:'center'})},60);return}
  if(b.dataset.deelpl){deelPlaatje(wtw);return}
  if(b.dataset.gok){gatenKlaar=null;route(1);return}
  if(b.dataset.kopie){navigator.clipboard.writeText(wtwTekst(wtw)).then(()=>toast('Gekopieerd. Plak het in de groepsapp.'),()=>toast('Kopiëren lukte niet op dit toestel.'));return}
@@ -549,6 +584,11 @@ document.addEventListener('click',async e=>{const tw=e.target.closest('[data-twk
  if(b.dataset.links){const r=await sb.rpc('leider_links',{t:TOK});if(r.error){toast('Links ophalen lukte niet.');return}LINKS=r.data;route(1);return}
  b.disabled=true;
  try{
+ if(b.dataset.tpas){const I=eff(wtw),voor=pastNiet(wtw).length,r=tijdVolgorde(wtw);
+  if(r.mis>=voor){toast('Met alleen de volgorde lukt het niet. Kies Alles opnieuw indelen.');return}
+  const paren=r.paren.map(p=>p.slice());I.volgt.forEach(v=>paren.push([v,null]));await rpc('leider_indeling',{dag:wtw,paren});
+  const pl=planning(wtw,r.paren);gatenKlaar={n:wtw,txt:r.paren.map((p,i)=>I.paren.map(q=>q.join('-')).indexOf(p.join('-'))!=i?`${P(p[0]).name} – ${P(p[1]).name} speelt nu om ± ${hm(pl[i].s)}`:'').filter(Boolean)};
+  route(1);toast(r.mis?'Volgorde aangepast. Er past nog '+r.mis+' partij niet.':'Volgorde aangepast. Iedereen speelt nu in zijn tijd.');return}
  if(b.dataset.gaten){const g=gatenOpvullen(wtw);if(!g){toast('Er valt niets op te vullen.');return}
   const paren=g.paren.map(p=>p.slice());if(g.vrij!=null)paren.push([g.vrij,null]);await rpc('leider_indeling',{dag:wtw,paren});
   gatenKlaar={n:wtw,txt:[...g.nieuw.map(([a,c])=>`${P(a).name} speelt nu tegen ${P(c).name}`),...(g.vrij!=null?[`${P(g.vrij).name}: tegenstander volgt`]:[])]};route(1);toast('Schema aangepast. De leden zien het meteen in de app.');return}
