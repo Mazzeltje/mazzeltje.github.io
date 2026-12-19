@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#0b1f6b">
 <style>
-:root{color-scheme:light dark;--navy:#0b1f6b;--yel:#ffe600;--bg:light-dark(#eef3fb,#0a1330);--card:light-dark(#fff,#13204a);--ink:light-dark(#0b1f6b,#eef2ff);--mu:light-dark(#5d6a92,#a9b4d8);--ln:light-dark(#d6deef,#26346a);--tint:light-dark(#e6edf9,#1a2a5c);--gr:light-dark(#1a8a35,#5fd27d);--rd:light-dark(#c63d0a,#ff8a5c)}
+:root{color-scheme:light dark;--navy:#0b1f6b;--yel:#ffe600;--bg:light-dark(#eef3fb,#0a1330);--card:light-dark(#fff,#13204a);--ink:light-dark(#0b1f6b,#eef2ff);--mu:light-dark(#5d6a92,#a9b4d8);--ln:light-dark(#d6deef,#26346a);--tint:light-dark(#e6edf9,#1a2a5c);--gr:light-dark(#1a8a35,#5fd27d);--rd:light-dark(#c63d0a,#ff8a5c);--lijn:light-dark(#2a4fa3,#8fa8ff)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
@@ -80,6 +80,8 @@ nav a.af{color:var(--rd)}
 .melding{border-left:5px solid var(--rd)}
 .melding.nieuw{box-shadow:0 0 0 2px var(--rd)}
 .small{font-size:13px}
+.lg{display:flex;flex-wrap:wrap;gap:4px 14px;padding:4px 8px 2px}.lg span{display:inline-flex;align-items:center;gap:6px}.lg i{display:inline-block;width:18px}
+.stinfo{padding:4px 8px 6px;min-height:2.6em}
 .tops{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:8px}
 .tops div{background:var(--navy);color:#fff;border-radius:16px;padding:14px}
 .tops span{display:block;font-size:14px;color:#c9d3f5}.tops b{display:block;font-size:40px;line-height:1.05;color:var(--yel)}
@@ -134,6 +136,7 @@ input[type=file]{width:100%;padding:12px;border:2px dashed var(--ln);border-radi
 <nav id="nav"></nav>
 <div class="toast" id="toast"></div>
 <script src="vendor/supabase.js"></script>
+<script src="feest.js"></script>
 <script>
 {
 const SB_URL='https://breujpesrlwhzkfmpeym.supabase.co',SB_KEY='sb_publishable_-Sxmwrp5BKOIzwbZytki1Q_Uh0KVUwD';
@@ -275,6 +278,8 @@ async function pushUit(){try{const r=await pushReg(),sub=r&&await r.pushManager.
 function pushGezien(){if(document.visibilityState!='visible')return;try{navigator.clearAppBadge&&navigator.clearAppBadge().catch(()=>{})}catch(e){}
  pushReg().then(r=>r&&r.getNotifications().then(ns=>ns.forEach(n=>n.close()))).catch(()=>{})}
 document.addEventListener('visibilitychange',pushGezien);
+// app-gebruik tellen (de database telt binnen een half uur maar één keer; werkt pas als 16-app-gebruik.sql in Supabase staat)
+const telBezoek=()=>{if(TOK&&document.visibilityState=='visible')try{sb.rpc('bezoek',{t:TOK}).then(()=>{},()=>{})}catch(e){}};telBezoek();document.addEventListener('visibilitychange',telBezoek);
 const antNieuw=()=>(D.ant||[]).filter(a=>!a.gelezen);
 function antKaarten(){return antNieuw().map(a=>`<div class="card" style="border:2px solid var(--gr,#1b7f3b)"><b>✉️ Bericht van ${esc(a.door?String(a.door).split(' ')[0]:'de wedstrijdleider')} (wedstrijdleider)</b><div style="white-space:pre-wrap;margin:8px 0">${esc(a.tekst)}</div><div class="mu small" style="margin-bottom:8px">${datJ(a.tijd)}</div><button class="btn o" data-antgel="${a.id}">Gelezen</button></div>`).join('')}
 function pushCard(){const L=isL(),wat=L?'als een lid zich afmeldt of een andere tijd kiest, en als er nieuws is':'als er een nieuw bericht is';
@@ -345,7 +350,49 @@ function moyHist(me){const R=(D.mh||[]).filter(x=>x.lid==me.id&&x.seizoen!=D.sei
   const lab=R.map((r,i)=>`<text x="${X(i*2+.5)}" y="${H-6}" text-anchor="middle" font-size="16" fill="currentColor" fill-opacity=".6">${esc(r.s.replace(/^20(\d\d)-20(\d\d)$/,'’$1-’$2'))}</text>`).join('');
   svg=`<div class="card" style="padding:10px 8px 4px"><svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Verloop van je moyenne">${gl}${lab}<polyline fill="none" stroke="#2a4fa3" stroke-width="3" stroke-linejoin="round" points="${pts.map(p=>X(p.x)+','+Y(p.y)).join(' ')}"/>${pts.map(p=>`<circle cx="${X(p.x)}" cy="${Y(p.y)}" r="5" fill="#ffe600" stroke="#0b1f6b" stroke-width="2"/><text x="${X(p.x)}" y="${Y(p.y)-12}" text-anchor="middle" font-size="19" font-weight="800" fill="currentColor" stroke="var(--card)" stroke-width="5" paint-order="stroke">${fmM(p.y)}</text>`).join('')}</svg></div>`}
  return`<h2>Mijn moyennes per seizoen</h2>${svg}<table class="mh"><thead><tr><th style="text-align:left">Seizoen</th><th>Deel 1</th><th>Deel 2</th></tr></thead><tbody>${R.slice().reverse().map(r=>`<tr class="${r.nu?'me':''}"><td style="text-align:left">${esc(r.s)}${r.nu?' <span class="mu small">(nu)</span>':''}</td><td>${fmM(r.a)}</td><td>${fmM(r.b)}</td></tr>`).join('')}</tbody></table>`}
-function rMijn(){const me=P(S.me),c=calc(me,L),ms=D.matches.filter(m=>res(m.n,S.me)).reverse(),alleK=komend(),k=mijnAlle?alleK:alleK.slice(0,6);
+// mijn statistieken: verloop van het gemiddelde door het seizoen en de serie per speeldag
+let STATSEL=null;
+function mijnStat(me){const ms=D.matches.filter(m=>{const r=res(m.n,me.id);return r&&r[0]!=null});if(ms.length<2)return'';
+ let g=0;const R=ms.map((m,i)=>{const r=res(m.n,me.id);g+=r[0];return{n:m.n,d:m.d,gm:r[0],s:r[1]||0,lp:g/(i+1),te:moyFor(me,m.n)}});
+ const W=600,pl=44,pr=16,n=R.length,ins=Math.min(22,(W-pl-pr)/n/2),X=i=>pl+ins+(W-pl-pr-2*ins)*(n>1?i/(n-1):.5),T='fill="currentColor" fill-opacity=".6" font-size="15"';
+ // grafiek 1: gemaakt per partij (stippen), lopend gemiddelde (lijn), te maken (stippellijn)
+ const H=250,pt=22,pb=30,ys=R.flatMap(r=>[r.gm,r.lp,r.te]),lo=Math.max(0,Math.floor(Math.min(...ys)/5)*5),hi=Math.ceil(Math.max(...ys)/5)*5||lo+5,Y=y=>pt+(H-pt-pb)*(1-(y-lo)/((hi-lo)||1));
+ const gl=[lo,(lo+hi)/2,hi].map(v=>`<line x1="${pl}" x2="${W-pr}" y1="${Y(v)}" y2="${Y(v)}" stroke="currentColor" stroke-opacity=".12"/><text x="${pl-6}" y="${Y(v)+5}" text-anchor="end" ${T}>${fmM(v)}</text>`).join('');
+ const sp=R.findIndex(r=>r.n>D.split),deel=sp>0?`<line x1="${(X(sp-1)+X(sp))/2}" x2="${(X(sp-1)+X(sp))/2}" y1="${pt-8}" y2="${H-pb}" stroke="currentColor" stroke-opacity=".3" stroke-dasharray="3 4"/><text x="${(X(sp-1)+X(sp))/2+6}" y="${pt}" ${T}>deel 2</text>`:'';
+ let te='';R.forEach((r,i)=>{const a=i?(X(i-1)+X(i))/2:X(0),b=i<n-1?(X(i)+X(i+1))/2:X(i);te+=`${i?'L':'M'}${a},${Y(r.te)}L${b},${Y(r.te)}`});
+ const xl=[0,...(sp>0?[sp]:[]),n-1].filter((v,i,A)=>A.indexOf(v)==i).map(i=>`<text x="${X(i)}" y="${H-8}" text-anchor="${i==0?'start':i==n-1?'end':'middle'}" ${T}>${dKort(R[i].d)}</text>`).join('');
+ const zl=R[n-1],hit=(h)=>R.map((r,i)=>`<rect data-stat="${i}" x="${i?(X(i-1)+X(i))/2:pl}" y="0" width="${(i<n-1?(X(i)+X(i+1))/2:W-pr)-(i?(X(i-1)+X(i))/2:pl)}" height="${h}" fill="transparent"/>`).join('');
+ const g1=`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Verloop van je gemiddelde dit seizoen" style="display:block;touch-action:manipulation">${gl}${deel}${xl}
+  <path d="${te}" fill="none" stroke="var(--gr)" stroke-width="2" stroke-dasharray="7 5"/>
+  ${R.map((r,i)=>`<circle cx="${X(i)}" cy="${Y(r.gm)}" r="4.5" fill="currentColor" fill-opacity=".28"/>`).join('')}
+  <polyline fill="none" stroke="var(--lijn)" stroke-width="3" stroke-linejoin="round" points="${R.map((r,i)=>X(i)+','+Y(r.lp)).join(' ')}"/>
+  <circle cx="${X(n-1)}" cy="${Y(zl.lp)}" r="6" fill="#ffe600" stroke="#0b1f6b" stroke-width="2"/>
+  <text x="${X(n-1)-10}" y="${Y(zl.lp)-12}" text-anchor="end" font-size="19" font-weight="800" fill="currentColor" stroke="var(--card)" stroke-width="5" paint-order="stroke">${f2(zl.lp)}</text>
+  <g class="stsel"></g>${hit(H)}</svg>`;
+ // grafiek 2: serie per speeldag (staafjes), hoogste geel
+ const H2=170,pb2=26,pt2=24,mx=Math.max(1,...R.map(r=>r.s)),bw=Math.min(26,(W-pl-pr)/n*.62),Y2=y=>pt2+(H2-pt2-pb2)*(1-y/mx);
+ const g2=`<svg viewBox="0 0 ${W} ${H2}" width="100%" role="img" aria-label="Je serie per speeldag" style="display:block;touch-action:manipulation">
+  <line x1="${pl}" x2="${W-pr}" y1="${H2-pb2}" y2="${H2-pb2}" stroke="currentColor" stroke-opacity=".25"/>
+  ${[0,mx].map(v=>`<text x="${pl-6}" y="${Y2(v)+5}" text-anchor="end" ${T}>${v}</text>`).join('')}
+  ${R.map((r,i)=>{const top=r.s==mx,h=Math.max(2,H2-pb2-Y2(r.s));return`<path d="M${X(i)-bw/2},${H2-pb2}V${H2-pb2-h+4}q0,-4 4,-4h${bw-8}q4,0 4,4V${H2-pb2}z" fill="${top?'#ffe600':'var(--lijn)'}" ${top?'stroke="#0b1f6b" stroke-width="1.5"':'fill-opacity=".55"'}/>${top?`<text x="${X(i)}" y="${H2-pb2-h-7}" text-anchor="middle" font-size="18" font-weight="800" fill="currentColor">${r.s}</text>`:''}`}).join('')}
+  ${xl.replace(/y="\d+"/g,`y="${H2-6}"`)}${hit(H2)}</svg>`;
+ const boven=R.filter(r=>r.gm>=r.te).length,bs=Math.max(...R.map(r=>r.gm)),gs=R.reduce((a,r)=>a+r.s,0)/n;
+ const vorm=n>=6?(R.slice(-3).reduce((a,r)=>a+r.gm,0)/3)-(R.slice(0,-3).reduce((a,r)=>a+r.gm,0)/(n-3)):null;
+ return`<h2 id="statistieken">📈 Mijn statistieken</h2>
+ <div class="stats"><div><b>${f2(zl.lp)}</b><span>gemiddeld per partij</span></div><div><b>${boven}<small style="font-size:15px"> / ${n}</small></b><span>keer moyenne gehaald</span></div><div><b>${f2(gs)}</b><span>gemiddelde serie</span></div></div>
+ <div class="card stat" style="padding:12px 8px 6px;margin-top:8px"><b style="display:block;padding:0 8px">Je gemiddelde door het seizoen</b>
+ <div class="lg mu small"><span><i style="background:var(--lijn);height:3px"></i>gemiddelde tot dan</span><span><i style="background:currentColor;opacity:.35;width:9px;height:9px;border-radius:50%"></i>gemaakt die dag</span><span><i style="border-top:2px dashed var(--gr);height:0"></i>je moyenne (te maken)</span></div>
+ ${g1}<div class="stinfo mu small" data-g="1">Tik op een speeldag voor de cijfers.</div></div>
+ <div class="card stat" style="padding:12px 8px 6px"><b style="display:block;padding:0 8px">Je serie per speeldag</b><div class="mu small" style="padding:2px 8px 4px">Hoogste serie <b style="color:var(--ink)">${mx}</b>, geel gemaakt.</div>
+ ${g2}<div class="stinfo mu small" data-g="2">Tik op een staafje voor de cijfers.</div></div>
+ ${vorm!=null?`<p class="mu small" style="margin:-4px 2px 0">${Math.abs(vorm)<0.5?'Je laatste 3 partijen zitten precies op je gemiddelde.':vorm>0?`💪 In je laatste 3 partijen maakte je gemiddeld <b>${f2(Math.abs(vorm))}</b> caramboles meer dan daarvoor.`:`Je laatste 3 partijen gingen gemiddeld <b>${f2(Math.abs(vorm))}</b> caramboles minder dan daarvoor.`}</p>`:''}`}
+function statTik(e){const h=e.target.closest('[data-stat]');if(!h)return;const card=h.closest('.stat'),i=+h.dataset.stat,me=P(S.me);
+ const ms=D.matches.filter(m=>{const r=res(m.n,me.id);return r&&r[0]!=null});let g=0;ms.slice(0,i+1).forEach(m=>g+=res(m.n,me.id)[0]);
+ const m=ms[i],r=res(m.n,me.id),te=moyFor(me,m.n),inf=card.querySelector('.stinfo');
+ inf.innerHTML=inf.dataset.g=='1'?`<b style="color:var(--ink)">${dLang(m.d)}</b> (wedstrijd ${m.n}): ${r[0]} gemaakt, te maken ${te}${r[0]>=te?' ✓':''}. Gemiddelde tot dan <b style="color:var(--ink)">${f2(g/(i+1))}</b>.`:`<b style="color:var(--ink)">${dLang(m.d)}</b> (wedstrijd ${m.n}): hoogste serie <b style="color:var(--ink)">${r[1]||0}</b>, ${r[0]} caramboles gemaakt.`;
+ card.querySelectorAll('[data-stat]').forEach(x=>x.setAttribute('fill',x===h?'currentColor':'transparent'));card.querySelectorAll('[data-stat]').forEach(x=>x.setAttribute('fill-opacity',x===h?'.07':'1'))}
+document.addEventListener('click',statTik);
+function rMijn(){const me=P(S.me),c=calc(me,L),ms=D.matches.filter(m=>res(m.n,S.me)).reverse(),alleK=komend(),k=mijnAlle?alleK:alleK.slice(0,3);
  const rij=D.matches.filter(m=>m.d<=TODAY||res(m.n,S.me)).slice().reverse();
  const maxG=Math.max(0,...ms.map(m=>res(m.n,S.me)[0])),maxS=Math.max(0,...ms.map(m=>res(m.n,S.me)[1]||0));
  const bg=ms.filter(m=>res(m.n,S.me)[0]==maxG),bs=ms.filter(m=>(res(m.n,S.me)[1]||0)==maxS);
@@ -353,7 +400,8 @@ function rMijn(){const me=P(S.me),c=calc(me,L),ms=D.matches.filter(m=>res(m.n,S.
  app.innerHTML=`<h1>Mijn wedstrijden</h1>
  ${ms.length?`<div class="tops"><div><span>Beste partij</span><b>${maxG}</b><em>caramboles</em><small>${wn(bg)}</small></div><div><span>Hoogste serie</span><b>${maxS}</b><em>caramboles achter elkaar</em><small>${wn(bs)}</small></div></div>`:''}
  <div class="stats two"><div><b>${mo1(me)}</b><span>moyenne deel 1</span></div><div><b>${moy2(me)}</b><span>moyenne deel 2</span></div></div>
- <h2>Komende speeldagen</h2><ul class="list">${k.map(m=>{const af=afwBij(S.me,m.n),tg=tegen(S.me,m.n);return `<li><div><b>${dLang(m.d)}</b><div class="mu small">${af?esc((S.afw.find(x=>x.id==S.me&&x.n.includes(m.n))||{}).reden||''):tg?'tegen '+esc(P(tg).name):tg===0?'tegenstander volgt':'indeling volgt'}</div>${!af&&D.tijd?(x=>`<button class="tlink" data-tijd="${m.n}">🕑 ${x?`<b>${hm(x[0])}–${hm(x[1])}</b>`:'hele middag'} <u>wijzig</u></button>`)(eigenTijd(S.me,m.n)):''}</div><span class="r">${af?'<span class="pill r">afgemeld</span><button class="mini" data-intrek="'+m.n+'">Toch spelen</button>':'<span class="pill g">ik speel</span><button class="mini k" data-go="afmelden" data-pre="'+m.n+'">Kan niet</button>'}</span></li>`}).join('')}</ul>${alleK.length>6?`<button class="btn o" data-alle="1">${mijnAlle?'Minder tonen':`Alle ${alleK.length} komende speeldagen tonen`}</button>`:''}
+ <h2>Komende speeldagen</h2><ul class="list">${k.map(m=>{const af=afwBij(S.me,m.n),tg=tegen(S.me,m.n);return `<li><div><b>${dLang(m.d)}</b><div class="mu small">${af?esc((S.afw.find(x=>x.id==S.me&&x.n.includes(m.n))||{}).reden||''):tg?'tegen '+esc(P(tg).name):tg===0?'tegenstander volgt':'indeling volgt'}</div>${!af&&D.tijd?(x=>`<button class="tlink" data-tijd="${m.n}">🕑 ${x?`<b>${hm(x[0])}–${hm(x[1])}</b>`:'hele middag'} <u>wijzig</u></button>`)(eigenTijd(S.me,m.n)):''}</div><span class="r">${af?'<span class="pill r">afgemeld</span><button class="mini" data-intrek="'+m.n+'">Toch spelen</button>':'<span class="pill g">ik speel</span><button class="mini k" data-go="afmelden" data-pre="'+m.n+'">Kan niet</button>'}</span></li>`}).join('')}</ul>${alleK.length>3?`<button class="btn o" data-alle="1">${mijnAlle?'Minder tonen':`Alle ${alleK.length} komende speeldagen tonen`}</button>`:''}
+ ${mijnStat(me)}
  ${moyHist(me)}
  <h2>Alle speeldagen tot nu toe</h2><p class="mu small">${ms.length} keer gespeeld van ${rij.filter(m=>m.d<=TODAY).length} speeldagen. Je beste partij en hoogste serie zijn geel gemaakt.</p><table><thead><tr><th>Wedstr.</th><th>Datum</th><th>Gemaakt</th><th>Punten</th><th>Serie</th></tr></thead><tbody>${rij.map(m=>{const r=res(m.n,S.me),te=moyFor(me,m.n);
  if(!r)return `<tr><td>${m.n}</td><td>${dKort(m.d)}</td><td colspan="3" class="mu" style="text-align:center">${played(m.n)?'niet gespeeld':'nog geen uitslagen'}</td></tr>`;
@@ -407,7 +455,16 @@ function rAfmelden(){const kk=komend();if(pre)deel=pre>D.split?2:1;if(!deel)deel
 
 let wtw=null;
 function wtwTekst(n){const I=eff(n);return `’t Mazzeltje, wie tegen wie\n${dLang(M(n).d)} (wedstrijd ${n})\n\n`+(TP=>I.paren.map(([a,b],i)=>`${TP?'± '+hm(TP[i].s)+'  ':''}${P(a).name} (${moyFor(P(a),n)}) - ${P(b).name} (${moyFor(P(b),n)})`).join('\n'))(D.tijd&&I.paren.length?planning(n,I.paren):null)+(I.volgt.length?`\n\nTegenstander volgt: ${I.volgt.map(id=>P(id).name).join(', ')}`:'')+(afwDag(n).length?`\nAfwezig: ${afwDag(n).join(', ')}`:'')}
-let LINKS=null;
+let LINKS=null,GEBR=null;
+function gebrLaatst(t){if(!t)return'nog niet geopend';const x=new Date(t),v=new Date(),d0=new Date(v.getFullYear(),v.getMonth(),v.getDate()),d=Math.round((d0-new Date(x.getFullYear(),x.getMonth(),x.getDate()))/864e5),u=`${pad(x.getHours())}:${pad(x.getMinutes())}`;
+ return 'laatst '+(d<=0?'vandaag '+u:d==1?'gisteren '+u:d<7?d+' dagen geleden':datJ(t))}
+function gebrBlok(){if(!GEBR)return'<button class="btn o" data-gebruik="1">Statistieken tonen</button>';
+ const G=GEBR,n=G.length,wk=G.filter(x=>x.week>0).length,mnd=G.filter(x=>x.maand>0).length,sinds=G.find(x=>x.sinds)?.sinds;
+ if(!sinds)return'<p class="mu" style="margin:0">Nog niets geteld. Zodra leden de app openen, komen ze hier te staan.</p><button class="btn o" data-gebruik="1">Vernieuwen</button>';
+ return `<p style="margin:0 0 4px"><b>${wk} van de ${n}</b> leden hebben de app de afgelopen 7 dagen geopend, <b>${mnd}</b> de afgelopen 30 dagen.</p>
+ <p class="mu small" style="margin:0 0 8px">Geteld sinds ${datJ(sinds)}. Binnen een half uur opnieuw openen telt als één keer.</p>
+ <ul class="list">${G.map(x=>`<li><div><b>${esc(x.naam)}</b><div class="mu small">${gebrLaatst(x.laatst)}</div></div><span class="r" style="text-align:right;white-space:nowrap">${x.laatst?`<b>${x.week}×</b> <span class="mu small">7 dagen</span><div class="mu small">${x.maand}× in 30 dagen (${x.dagen} ${x.dagen==1?'dag':'dagen'})</div>`:'<span class="pill r">0×</span>'}</span></li>`).join('')}</ul>
+ <button class="btn o" data-gebruik="1">Vernieuwen</button>`}
 const LOGO=new Image();LOGO.src='logo.png';
 function rr(c,x,y,w,h,rad){c.beginPath();c.roundRect?c.roundRect(x,y,w,h,rad):c.rect(x,y,w,h)}
 function plaatje(n){const I=eff(n),af=afwDag(n),W=1080,rh=74,F='"Nunito Sans","Segoe UI",Arial,sans-serif';
@@ -511,6 +568,7 @@ function rLeider(){const nw=S.meld.filter(m=>!m.gezien).length,k=komend().slice(
  <label class="mu small" for="ntek">Tekst (mag leeg blijven als je een PDF kiest)</label><textarea id="ntek" rows="5" placeholder="Bijvoorbeeld: Beste Mazzelaars, ..." style="display:block;width:100%;box-sizing:border-box;margin:4px 0 10px;border:1px solid var(--ln);border-radius:12px;padding:10px;font:inherit;font-size:16px;background:var(--card);color:inherit;resize:vertical"></textarea>
  <button class="btn y" data-nplaats="1">Bericht plaatsen</button></div>
  ${(D.nieuws||[]).length?`<ul class="list">${D.nieuws.map(x=>`<li><div><b>${esc(x.titel)}</b><div class="mu small">${datJ(x.geplaatst)}${x.grootte!=null?' · PDF':''}</div></div><span class="r" style="display:flex;gap:6px"><a class="mini" style="margin:0;text-decoration:none;color:inherit" href="#nieuws/${x.id}">Bekijk</a><button class="mini k" style="margin:0" data-nweg="${x.id}">Weghalen</button></span></li>`).join('')}</ul>`:''}
+ <h2>App-gebruik</h2><div class="card"><p class="mu small" style="margin-top:0">Hoe vaak ieder lid de app opent. Alleen wedstrijdleiders zien dit.</p>${gebrBlok()}</div>
  <h2>Persoonlijke links</h2><div class="card"><p class="mu small" style="margin-top:0">Stuur ieder lid zijn eigen link. Daarmee opent de app meteen met zijn naam. Deel een link alleen met dat lid zelf.</p>
  ${LINKS?`<ul class="list">${LINKS.map(x=>{const u=appUrl(x.token),t=`Hoi ${x.naam.split(' ')[0]}! Dit is jouw persoonlijke link voor de app van ’t Mazzeltje. Tik erop en zet de app op je beginscherm:\n${u}`;return `<li><div><b>${esc(x.naam)}</b></div><span class="r" style="display:flex;gap:6px"><a class="mini k" style="text-decoration:none;margin:0" href="https://wa.me/?text=${encodeURIComponent(t)}" target="_blank" rel="noopener">WhatsApp</a> <button class="mini" style="margin:0" data-kopl="${esc(u)}">Kopieer</button></span></li>`}).join('')}</ul>`:'<button class="btn o" data-links="1">Links tonen</button>'}</div>
  <button class="btn n" data-go="home">Terug naar mijn app</button>`;
@@ -549,7 +607,7 @@ function route(keep,stil){let r=location.hash.slice(1);const nm=r.match(/^nieuws
 const go=h=>{if(location.hash=='#'+h)route();else location.hash=h};
 
 let bip=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();bip=e;if(!location.hash||location.hash=='#home')route(1)});
-document.addEventListener('click',async e=>{const tw=e.target.closest('[data-twk]');if(tw){document.querySelectorAll('[data-twk]').forEach(x=>x.classList.toggle('on',x===tw));return}if(e.target.closest('[data-tijd],[data-tdicht],[data-topsl],[data-theel]')||e.target.id=='sheet'){tijdKlik(e);return}const b=e.target.closest('[data-installeer],[data-herlaad],[data-links],[data-kopl],[data-deel],[data-wtw],[data-kopie],[data-deelpl],[data-schud],[data-lafm],[data-lin],[data-instin],[data-os],[data-instx],[data-go],[data-uit],[data-intrek],[data-wwt],[data-alle],[data-nplaats],[data-nweg],[data-pdfdeel],[data-gaten],[data-gnieuws],[data-tpas],[data-mant],[data-mverw],[data-antweg],[data-antstuur],[data-antgel],[data-verberg],[data-terugzet],[data-vorige],[data-pushaan],[data-pushuit],[data-pushweg],[data-gok],[data-mgel],[data-mterug],[data-mweg],[data-mhist]');if(!b)return;
+document.addEventListener('click',async e=>{const tw=e.target.closest('[data-twk]');if(tw){document.querySelectorAll('[data-twk]').forEach(x=>x.classList.toggle('on',x===tw));return}if(e.target.closest('[data-tijd],[data-tdicht],[data-topsl],[data-theel]')||e.target.id=='sheet'){tijdKlik(e);return}const b=e.target.closest('[data-installeer],[data-herlaad],[data-links],[data-gebruik],[data-kopl],[data-deel],[data-wtw],[data-kopie],[data-deelpl],[data-schud],[data-lafm],[data-lin],[data-instin],[data-os],[data-instx],[data-go],[data-uit],[data-intrek],[data-wwt],[data-alle],[data-nplaats],[data-nweg],[data-pdfdeel],[data-gaten],[data-gnieuws],[data-tpas],[data-mant],[data-mverw],[data-antweg],[data-antstuur],[data-antgel],[data-verberg],[data-terugzet],[data-vorige],[data-pushaan],[data-pushuit],[data-pushweg],[data-gok],[data-mgel],[data-mterug],[data-mweg],[data-mhist]');if(!b)return;
  if(b.dataset.pdfdeel){pdfDeel(+b.dataset.pdfdeel);return}
  if(b.dataset.pushaan){b.disabled=true;b.textContent='Even geduld…';S.pushWeg=0;save();await pushAan();route(1);return}
  if(b.dataset.pushuit){b.disabled=true;await pushUit();S.pushWeg=1;save();route(1);return}
@@ -585,6 +643,7 @@ document.addEventListener('click',async e=>{const tw=e.target.closest('[data-twk
  if(b.dataset.gok){gatenKlaar=null;route(1);return}
  if(b.dataset.kopie){navigator.clipboard.writeText(wtwTekst(wtw)).then(()=>toast('Gekopieerd. Plak het in de groepsapp.'),()=>toast('Kopiëren lukte niet op dit toestel.'));return}
  if(b.dataset.kopl){navigator.clipboard.writeText(b.dataset.kopl).then(()=>toast('Link gekopieerd.'),()=>toast('Kopiëren lukte niet op dit toestel.'));return}
+ if(b.dataset.gebruik){b.disabled=true;const r=await sb.rpc('leider_gebruik',{t:TOK});if(r.error){b.disabled=false;toast(/leider_gebruik|function/i.test(r.error.message||'')?'Dit werkt pas als 16-app-gebruik.sql in Supabase staat.':'Statistieken ophalen lukte niet.');return}GEBR=r.data||[];route(1);return}
  if(b.dataset.links){const r=await sb.rpc('leider_links',{t:TOK});if(r.error){toast('Links ophalen lukte niet.');return}LINKS=r.data;route(1);return}
  b.disabled=true;
  try{
@@ -662,9 +721,12 @@ async function tijdKlik(e){const b=e.target.closest('[data-tijd],[data-tdicht],[
  b.disabled=true;try{await rpc('speeltijd_kiezen',{dagen,van_min:v,tot_min:t})}catch(x){b.disabled=false;return}
  tijdDicht();route(1);toast((v==null?'Opgeslagen: je kunt de hele middag':`Opgeslagen: ${hm(v)} tot ${hm(t)}`)+(dagen.length>1?` (${dagen.length} speeldagen)`:'')+'. De wedstrijdleider ziet het meteen.')}
 async function start(){app.innerHTML='<p class="mu" style="text-align:center;margin-top:40px">Even laden...</p>';
+ // verjaardag alvast opvragen: 0 = vandaag jarig, 1 of 2 = dagen geleden (werkt pas als 15-verjaardag.sql in Supabase staat)
+ const JR=TOK?Promise.race([sb.rpc('jarig_dagen',{t:TOK}).then(r=>!r.error&&typeof r.data=='number'?r.data:null,()=>null),new Promise(z=>setTimeout(()=>z(null),4000))]):Promise.resolve(null);
  try{await load()}catch(e){rFout('De gegevens konden niet worden opgehaald. Controleer je internet en probeer het opnieuw.');return}
  if(TOK&&!S.me){try{localStorage.removeItem('mz-tok')}catch(e){}app.innerHTML='<h1>Deze link werkt niet</h1><div class="card">Vraag de wedstrijdleider om je persoonlijke link opnieuw te sturen.</div>';return}
  route();
+ if(window.mzFeest)JR.then(j=>{try{mzFeest({jarigDagen:j,naam:S.me?String((P(S.me)||{}).name||'').split(' ')[0]:''})}catch(e){}});
  sb.channel('mz').on('postgres_changes',{event:'*',schema:'public',table:'uitslagen'},opnieuw).on('postgres_changes',{event:'*',schema:'public',table:'indeling_afwezig'},opnieuw).on('postgres_changes',{event:'*',schema:'public',table:'indeling_vast'},opnieuw).on('postgres_changes',{event:'*',schema:'public',table:'afwezig'},opnieuw).on('postgres_changes',{event:'*',schema:'public',table:'indeling'},opnieuw).on('postgres_changes',{event:'*',schema:'public',table:'nieuws'},opnieuw).on('postgres_changes',{event:'*',schema:'public',table:'speeltijd'},opnieuw).subscribe();
 }
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{}).finally(()=>pushCheck().then(()=>{if(!location.hash||/^#(home)?$/.test(location.hash))route(1)}));
