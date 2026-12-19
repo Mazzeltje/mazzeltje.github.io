@@ -275,6 +275,8 @@ async function pushUit(){try{const r=await pushReg(),sub=r&&await r.pushManager.
 function pushGezien(){if(document.visibilityState!='visible')return;try{navigator.clearAppBadge&&navigator.clearAppBadge().catch(()=>{})}catch(e){}
  pushReg().then(r=>r&&r.getNotifications().then(ns=>ns.forEach(n=>n.close()))).catch(()=>{})}
 document.addEventListener('visibilitychange',pushGezien);
+// app-gebruik tellen (de database telt binnen een half uur maar één keer; werkt pas als 16-app-gebruik.sql in Supabase staat)
+const telBezoek=()=>{if(TOK&&document.visibilityState=='visible')try{sb.rpc('bezoek',{t:TOK}).then(()=>{},()=>{})}catch(e){}};telBezoek();document.addEventListener('visibilitychange',telBezoek);
 const antNieuw=()=>(D.ant||[]).filter(a=>!a.gelezen);
 function antKaarten(){return antNieuw().map(a=>`<div class="card" style="border:2px solid var(--gr,#1b7f3b)"><b>✉️ Bericht van ${esc(a.door?String(a.door).split(' ')[0]:'de wedstrijdleider')} (wedstrijdleider)</b><div style="white-space:pre-wrap;margin:8px 0">${esc(a.tekst)}</div><div class="mu small" style="margin-bottom:8px">${datJ(a.tijd)}</div><button class="btn o" data-antgel="${a.id}">Gelezen</button></div>`).join('')}
 function pushCard(){const L=isL(),wat=L?'als een lid zich afmeldt of een andere tijd kiest, en als er nieuws is':'als er een nieuw bericht is';
@@ -407,7 +409,16 @@ function rAfmelden(){const kk=komend();if(pre)deel=pre>D.split?2:1;if(!deel)deel
 
 let wtw=null;
 function wtwTekst(n){const I=eff(n);return `’t Mazzeltje, wie tegen wie\n${dLang(M(n).d)} (wedstrijd ${n})\n\n`+(TP=>I.paren.map(([a,b],i)=>`${TP?'± '+hm(TP[i].s)+'  ':''}${P(a).name} (${moyFor(P(a),n)}) - ${P(b).name} (${moyFor(P(b),n)})`).join('\n'))(D.tijd&&I.paren.length?planning(n,I.paren):null)+(I.volgt.length?`\n\nTegenstander volgt: ${I.volgt.map(id=>P(id).name).join(', ')}`:'')+(afwDag(n).length?`\nAfwezig: ${afwDag(n).join(', ')}`:'')}
-let LINKS=null;
+let LINKS=null,GEBR=null;
+function gebrLaatst(t){if(!t)return'nog niet geopend';const x=new Date(t),v=new Date(),d0=new Date(v.getFullYear(),v.getMonth(),v.getDate()),d=Math.round((d0-new Date(x.getFullYear(),x.getMonth(),x.getDate()))/864e5),u=`${pad(x.getHours())}:${pad(x.getMinutes())}`;
+ return 'laatst '+(d<=0?'vandaag '+u:d==1?'gisteren '+u:d<7?d+' dagen geleden':datJ(t))}
+function gebrBlok(){if(!GEBR)return'<button class="btn o" data-gebruik="1">Statistieken tonen</button>';
+ const G=GEBR,n=G.length,wk=G.filter(x=>x.week>0).length,mnd=G.filter(x=>x.maand>0).length,sinds=G.find(x=>x.sinds)?.sinds;
+ if(!sinds)return'<p class="mu" style="margin:0">Nog niets geteld. Zodra leden de app openen, komen ze hier te staan.</p><button class="btn o" data-gebruik="1">Vernieuwen</button>';
+ return `<p style="margin:0 0 4px"><b>${wk} van de ${n}</b> leden hebben de app de afgelopen 7 dagen geopend, <b>${mnd}</b> de afgelopen 30 dagen.</p>
+ <p class="mu small" style="margin:0 0 8px">Geteld sinds ${datJ(sinds)}. Binnen een half uur opnieuw openen telt als één keer.</p>
+ <ul class="list">${G.map(x=>`<li><div><b>${esc(x.naam)}</b><div class="mu small">${gebrLaatst(x.laatst)}</div></div><span class="r" style="text-align:right;white-space:nowrap">${x.laatst?`<b>${x.week}×</b> <span class="mu small">7 dagen</span><div class="mu small">${x.maand}× in 30 dagen (${x.dagen} ${x.dagen==1?'dag':'dagen'})</div>`:'<span class="pill r">0×</span>'}</span></li>`).join('')}</ul>
+ <button class="btn o" data-gebruik="1">Vernieuwen</button>`}
 const LOGO=new Image();LOGO.src='logo.png';
 function rr(c,x,y,w,h,rad){c.beginPath();c.roundRect?c.roundRect(x,y,w,h,rad):c.rect(x,y,w,h)}
 function plaatje(n){const I=eff(n),af=afwDag(n),W=1080,rh=74,F='"Nunito Sans","Segoe UI",Arial,sans-serif';
@@ -511,6 +522,7 @@ function rLeider(){const nw=S.meld.filter(m=>!m.gezien).length,k=komend().slice(
  <label class="mu small" for="ntek">Tekst (mag leeg blijven als je een PDF kiest)</label><textarea id="ntek" rows="5" placeholder="Bijvoorbeeld: Beste Mazzelaars, ..." style="display:block;width:100%;box-sizing:border-box;margin:4px 0 10px;border:1px solid var(--ln);border-radius:12px;padding:10px;font:inherit;font-size:16px;background:var(--card);color:inherit;resize:vertical"></textarea>
  <button class="btn y" data-nplaats="1">Bericht plaatsen</button></div>
  ${(D.nieuws||[]).length?`<ul class="list">${D.nieuws.map(x=>`<li><div><b>${esc(x.titel)}</b><div class="mu small">${datJ(x.geplaatst)}${x.grootte!=null?' · PDF':''}</div></div><span class="r" style="display:flex;gap:6px"><a class="mini" style="margin:0;text-decoration:none;color:inherit" href="#nieuws/${x.id}">Bekijk</a><button class="mini k" style="margin:0" data-nweg="${x.id}">Weghalen</button></span></li>`).join('')}</ul>`:''}
+ <h2>App-gebruik</h2><div class="card"><p class="mu small" style="margin-top:0">Hoe vaak ieder lid de app opent. Alleen wedstrijdleiders zien dit.</p>${gebrBlok()}</div>
  <h2>Persoonlijke links</h2><div class="card"><p class="mu small" style="margin-top:0">Stuur ieder lid zijn eigen link. Daarmee opent de app meteen met zijn naam. Deel een link alleen met dat lid zelf.</p>
  ${LINKS?`<ul class="list">${LINKS.map(x=>{const u=appUrl(x.token),t=`Hoi ${x.naam.split(' ')[0]}! Dit is jouw persoonlijke link voor de app van ’t Mazzeltje. Tik erop en zet de app op je beginscherm:\n${u}`;return `<li><div><b>${esc(x.naam)}</b></div><span class="r" style="display:flex;gap:6px"><a class="mini k" style="text-decoration:none;margin:0" href="https://wa.me/?text=${encodeURIComponent(t)}" target="_blank" rel="noopener">WhatsApp</a> <button class="mini" style="margin:0" data-kopl="${esc(u)}">Kopieer</button></span></li>`}).join('')}</ul>`:'<button class="btn o" data-links="1">Links tonen</button>'}</div>
  <button class="btn n" data-go="home">Terug naar mijn app</button>`;
@@ -549,7 +561,7 @@ function route(keep,stil){let r=location.hash.slice(1);const nm=r.match(/^nieuws
 const go=h=>{if(location.hash=='#'+h)route();else location.hash=h};
 
 let bip=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();bip=e;if(!location.hash||location.hash=='#home')route(1)});
-document.addEventListener('click',async e=>{const tw=e.target.closest('[data-twk]');if(tw){document.querySelectorAll('[data-twk]').forEach(x=>x.classList.toggle('on',x===tw));return}if(e.target.closest('[data-tijd],[data-tdicht],[data-topsl],[data-theel]')||e.target.id=='sheet'){tijdKlik(e);return}const b=e.target.closest('[data-installeer],[data-herlaad],[data-links],[data-kopl],[data-deel],[data-wtw],[data-kopie],[data-deelpl],[data-schud],[data-lafm],[data-lin],[data-instin],[data-os],[data-instx],[data-go],[data-uit],[data-intrek],[data-wwt],[data-alle],[data-nplaats],[data-nweg],[data-pdfdeel],[data-gaten],[data-gnieuws],[data-tpas],[data-mant],[data-antweg],[data-antstuur],[data-antgel],[data-verberg],[data-terugzet],[data-vorige],[data-pushaan],[data-pushuit],[data-pushweg],[data-gok],[data-mgel],[data-mterug],[data-mweg],[data-mhist]');if(!b)return;
+document.addEventListener('click',async e=>{const tw=e.target.closest('[data-twk]');if(tw){document.querySelectorAll('[data-twk]').forEach(x=>x.classList.toggle('on',x===tw));return}if(e.target.closest('[data-tijd],[data-tdicht],[data-topsl],[data-theel]')||e.target.id=='sheet'){tijdKlik(e);return}const b=e.target.closest('[data-installeer],[data-herlaad],[data-links],[data-gebruik],[data-kopl],[data-deel],[data-wtw],[data-kopie],[data-deelpl],[data-schud],[data-lafm],[data-lin],[data-instin],[data-os],[data-instx],[data-go],[data-uit],[data-intrek],[data-wwt],[data-alle],[data-nplaats],[data-nweg],[data-pdfdeel],[data-gaten],[data-gnieuws],[data-tpas],[data-mant],[data-antweg],[data-antstuur],[data-antgel],[data-verberg],[data-terugzet],[data-vorige],[data-pushaan],[data-pushuit],[data-pushweg],[data-gok],[data-mgel],[data-mterug],[data-mweg],[data-mhist]');if(!b)return;
  if(b.dataset.pdfdeel){pdfDeel(+b.dataset.pdfdeel);return}
  if(b.dataset.pushaan){b.disabled=true;b.textContent='Even geduld…';S.pushWeg=0;save();await pushAan();route(1);return}
  if(b.dataset.pushuit){b.disabled=true;await pushUit();S.pushWeg=1;save();route(1);return}
@@ -581,6 +593,7 @@ document.addEventListener('click',async e=>{const tw=e.target.closest('[data-twk
  if(b.dataset.gok){gatenKlaar=null;route(1);return}
  if(b.dataset.kopie){navigator.clipboard.writeText(wtwTekst(wtw)).then(()=>toast('Gekopieerd. Plak het in de groepsapp.'),()=>toast('Kopiëren lukte niet op dit toestel.'));return}
  if(b.dataset.kopl){navigator.clipboard.writeText(b.dataset.kopl).then(()=>toast('Link gekopieerd.'),()=>toast('Kopiëren lukte niet op dit toestel.'));return}
+ if(b.dataset.gebruik){b.disabled=true;const r=await sb.rpc('leider_gebruik',{t:TOK});if(r.error){b.disabled=false;toast(/leider_gebruik|function/i.test(r.error.message||'')?'Dit werkt pas als 16-app-gebruik.sql in Supabase staat.':'Statistieken ophalen lukte niet.');return}GEBR=r.data||[];route(1);return}
  if(b.dataset.links){const r=await sb.rpc('leider_links',{t:TOK});if(r.error){toast('Links ophalen lukte niet.');return}LINKS=r.data;route(1);return}
  b.disabled=true;
  try{
