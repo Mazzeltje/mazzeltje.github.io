@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#0b1f6b">
 <style>
-:root{color-scheme:light dark;--navy:#0b1f6b;--yel:#ffe600;--bg:light-dark(#eef3fb,#0a1330);--card:light-dark(#fff,#13204a);--ink:light-dark(#0b1f6b,#eef2ff);--mu:light-dark(#5d6a92,#a9b4d8);--ln:light-dark(#d6deef,#26346a);--tint:light-dark(#e6edf9,#1a2a5c);--gr:light-dark(#1a8a35,#5fd27d);--rd:light-dark(#c63d0a,#ff8a5c)}
+:root{color-scheme:light dark;--navy:#0b1f6b;--yel:#ffe600;--bg:light-dark(#eef3fb,#0a1330);--card:light-dark(#fff,#13204a);--ink:light-dark(#0b1f6b,#eef2ff);--mu:light-dark(#5d6a92,#a9b4d8);--ln:light-dark(#d6deef,#26346a);--tint:light-dark(#e6edf9,#1a2a5c);--gr:light-dark(#1a8a35,#5fd27d);--rd:light-dark(#c63d0a,#ff8a5c);--lijn:light-dark(#2a4fa3,#8fa8ff)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
@@ -80,6 +80,8 @@ nav a.af{color:var(--rd)}
 .melding{border-left:5px solid var(--rd)}
 .melding.nieuw{box-shadow:0 0 0 2px var(--rd)}
 .small{font-size:13px}
+.lg{display:flex;flex-wrap:wrap;gap:4px 14px;padding:4px 8px 2px}.lg span{display:inline-flex;align-items:center;gap:6px}.lg i{display:inline-block;width:18px}
+.stinfo{padding:4px 8px 6px;min-height:2.6em}
 .tops{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:8px}
 .tops div{background:var(--navy);color:#fff;border-radius:16px;padding:14px}
 .tops span{display:block;font-size:14px;color:#c9d3f5}.tops b{display:block;font-size:40px;line-height:1.05;color:var(--yel)}
@@ -348,6 +350,48 @@ function moyHist(me){const R=(D.mh||[]).filter(x=>x.lid==me.id&&x.seizoen!=D.sei
   const lab=R.map((r,i)=>`<text x="${X(i*2+.5)}" y="${H-6}" text-anchor="middle" font-size="16" fill="currentColor" fill-opacity=".6">${esc(r.s.replace(/^20(\d\d)-20(\d\d)$/,'’$1-’$2'))}</text>`).join('');
   svg=`<div class="card" style="padding:10px 8px 4px"><svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Verloop van je moyenne">${gl}${lab}<polyline fill="none" stroke="#2a4fa3" stroke-width="3" stroke-linejoin="round" points="${pts.map(p=>X(p.x)+','+Y(p.y)).join(' ')}"/>${pts.map(p=>`<circle cx="${X(p.x)}" cy="${Y(p.y)}" r="5" fill="#ffe600" stroke="#0b1f6b" stroke-width="2"/><text x="${X(p.x)}" y="${Y(p.y)-12}" text-anchor="middle" font-size="19" font-weight="800" fill="currentColor" stroke="var(--card)" stroke-width="5" paint-order="stroke">${fmM(p.y)}</text>`).join('')}</svg></div>`}
  return`<h2>Mijn moyennes per seizoen</h2>${svg}<table class="mh"><thead><tr><th style="text-align:left">Seizoen</th><th>Deel 1</th><th>Deel 2</th></tr></thead><tbody>${R.slice().reverse().map(r=>`<tr class="${r.nu?'me':''}"><td style="text-align:left">${esc(r.s)}${r.nu?' <span class="mu small">(nu)</span>':''}</td><td>${fmM(r.a)}</td><td>${fmM(r.b)}</td></tr>`).join('')}</tbody></table>`}
+// mijn statistieken: verloop van het gemiddelde door het seizoen en de serie per speeldag
+let STATSEL=null;
+function mijnStat(me){const ms=D.matches.filter(m=>{const r=res(m.n,me.id);return r&&r[0]!=null});if(ms.length<2)return'';
+ let g=0;const R=ms.map((m,i)=>{const r=res(m.n,me.id);g+=r[0];return{n:m.n,d:m.d,gm:r[0],s:r[1]||0,lp:g/(i+1),te:moyFor(me,m.n)}});
+ const W=600,pl=44,pr=16,n=R.length,ins=Math.min(22,(W-pl-pr)/n/2),X=i=>pl+ins+(W-pl-pr-2*ins)*(n>1?i/(n-1):.5),T='fill="currentColor" fill-opacity=".6" font-size="15"';
+ // grafiek 1: gemaakt per partij (stippen), lopend gemiddelde (lijn), te maken (stippellijn)
+ const H=250,pt=22,pb=30,ys=R.flatMap(r=>[r.gm,r.lp,r.te]),lo=Math.max(0,Math.floor(Math.min(...ys)/5)*5),hi=Math.ceil(Math.max(...ys)/5)*5||lo+5,Y=y=>pt+(H-pt-pb)*(1-(y-lo)/((hi-lo)||1));
+ const gl=[lo,(lo+hi)/2,hi].map(v=>`<line x1="${pl}" x2="${W-pr}" y1="${Y(v)}" y2="${Y(v)}" stroke="currentColor" stroke-opacity=".12"/><text x="${pl-6}" y="${Y(v)+5}" text-anchor="end" ${T}>${fmM(v)}</text>`).join('');
+ const sp=R.findIndex(r=>r.n>D.split),deel=sp>0?`<line x1="${(X(sp-1)+X(sp))/2}" x2="${(X(sp-1)+X(sp))/2}" y1="${pt-8}" y2="${H-pb}" stroke="currentColor" stroke-opacity=".3" stroke-dasharray="3 4"/><text x="${(X(sp-1)+X(sp))/2+6}" y="${pt}" ${T}>deel 2</text>`:'';
+ let te='';R.forEach((r,i)=>{const a=i?(X(i-1)+X(i))/2:X(0),b=i<n-1?(X(i)+X(i+1))/2:X(i);te+=`${i?'L':'M'}${a},${Y(r.te)}L${b},${Y(r.te)}`});
+ const xl=[0,...(sp>0?[sp]:[]),n-1].filter((v,i,A)=>A.indexOf(v)==i).map(i=>`<text x="${X(i)}" y="${H-8}" text-anchor="${i==0?'start':i==n-1?'end':'middle'}" ${T}>${dKort(R[i].d)}</text>`).join('');
+ const zl=R[n-1],hit=(h)=>R.map((r,i)=>`<rect data-stat="${i}" x="${i?(X(i-1)+X(i))/2:pl}" y="0" width="${(i<n-1?(X(i)+X(i+1))/2:W-pr)-(i?(X(i-1)+X(i))/2:pl)}" height="${h}" fill="transparent"/>`).join('');
+ const g1=`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Verloop van je gemiddelde dit seizoen" style="display:block;touch-action:manipulation">${gl}${deel}${xl}
+  <path d="${te}" fill="none" stroke="var(--gr)" stroke-width="2" stroke-dasharray="7 5"/>
+  ${R.map((r,i)=>`<circle cx="${X(i)}" cy="${Y(r.gm)}" r="4.5" fill="currentColor" fill-opacity=".28"/>`).join('')}
+  <polyline fill="none" stroke="var(--lijn)" stroke-width="3" stroke-linejoin="round" points="${R.map((r,i)=>X(i)+','+Y(r.lp)).join(' ')}"/>
+  <circle cx="${X(n-1)}" cy="${Y(zl.lp)}" r="6" fill="#ffe600" stroke="#0b1f6b" stroke-width="2"/>
+  <text x="${X(n-1)-10}" y="${Y(zl.lp)-12}" text-anchor="end" font-size="19" font-weight="800" fill="currentColor" stroke="var(--card)" stroke-width="5" paint-order="stroke">${f2(zl.lp)}</text>
+  <g class="stsel"></g>${hit(H)}</svg>`;
+ // grafiek 2: serie per speeldag (staafjes), hoogste geel
+ const H2=170,pb2=26,pt2=24,mx=Math.max(1,...R.map(r=>r.s)),bw=Math.min(26,(W-pl-pr)/n*.62),Y2=y=>pt2+(H2-pt2-pb2)*(1-y/mx);
+ const g2=`<svg viewBox="0 0 ${W} ${H2}" width="100%" role="img" aria-label="Je serie per speeldag" style="display:block;touch-action:manipulation">
+  <line x1="${pl}" x2="${W-pr}" y1="${H2-pb2}" y2="${H2-pb2}" stroke="currentColor" stroke-opacity=".25"/>
+  ${[0,mx].map(v=>`<text x="${pl-6}" y="${Y2(v)+5}" text-anchor="end" ${T}>${v}</text>`).join('')}
+  ${R.map((r,i)=>{const top=r.s==mx,h=Math.max(2,H2-pb2-Y2(r.s));return`<path d="M${X(i)-bw/2},${H2-pb2}V${H2-pb2-h+4}q0,-4 4,-4h${bw-8}q4,0 4,4V${H2-pb2}z" fill="${top?'#ffe600':'var(--lijn)'}" ${top?'stroke="#0b1f6b" stroke-width="1.5"':'fill-opacity=".55"'}/>${top?`<text x="${X(i)}" y="${H2-pb2-h-7}" text-anchor="middle" font-size="18" font-weight="800" fill="currentColor">${r.s}</text>`:''}`}).join('')}
+  ${xl.replace(/y="\d+"/g,`y="${H2-6}"`)}${hit(H2)}</svg>`;
+ const boven=R.filter(r=>r.gm>=r.te).length,bs=Math.max(...R.map(r=>r.gm)),gs=R.reduce((a,r)=>a+r.s,0)/n;
+ const vorm=n>=6?(R.slice(-3).reduce((a,r)=>a+r.gm,0)/3)-(R.slice(0,-3).reduce((a,r)=>a+r.gm,0)/(n-3)):null;
+ return`<h2 id="statistieken">📈 Mijn statistieken</h2>
+ <div class="stats"><div><b>${f2(zl.lp)}</b><span>gemiddeld per partij</span></div><div><b>${boven}<small style="font-size:15px"> / ${n}</small></b><span>keer moyenne gehaald</span></div><div><b>${f2(gs)}</b><span>gemiddelde serie</span></div></div>
+ <div class="card stat" style="padding:12px 8px 6px;margin-top:8px"><b style="display:block;padding:0 8px">Je gemiddelde door het seizoen</b>
+ <div class="lg mu small"><span><i style="background:var(--lijn);height:3px"></i>gemiddelde tot dan</span><span><i style="background:currentColor;opacity:.35;width:9px;height:9px;border-radius:50%"></i>gemaakt die dag</span><span><i style="border-top:2px dashed var(--gr);height:0"></i>je moyenne (te maken)</span></div>
+ ${g1}<div class="stinfo mu small" data-g="1">Tik op een speeldag voor de cijfers.</div></div>
+ <div class="card stat" style="padding:12px 8px 6px"><b style="display:block;padding:0 8px">Je serie per speeldag</b><div class="mu small" style="padding:2px 8px 4px">Hoogste serie <b style="color:var(--ink)">${mx}</b>, geel gemaakt.</div>
+ ${g2}<div class="stinfo mu small" data-g="2">Tik op een staafje voor de cijfers.</div></div>
+ ${vorm!=null?`<p class="mu small" style="margin:-4px 2px 0">${Math.abs(vorm)<0.5?'Je laatste 3 partijen zitten precies op je gemiddelde.':vorm>0?`💪 In je laatste 3 partijen maakte je gemiddeld <b>${f2(Math.abs(vorm))}</b> caramboles meer dan daarvoor.`:`Je laatste 3 partijen gingen gemiddeld <b>${f2(Math.abs(vorm))}</b> caramboles minder dan daarvoor.`}</p>`:''}`}
+function statTik(e){const h=e.target.closest('[data-stat]');if(!h)return;const card=h.closest('.stat'),i=+h.dataset.stat,me=P(S.me);
+ const ms=D.matches.filter(m=>{const r=res(m.n,me.id);return r&&r[0]!=null});let g=0;ms.slice(0,i+1).forEach(m=>g+=res(m.n,me.id)[0]);
+ const m=ms[i],r=res(m.n,me.id),te=moyFor(me,m.n),inf=card.querySelector('.stinfo');
+ inf.innerHTML=inf.dataset.g=='1'?`<b style="color:var(--ink)">${dLang(m.d)}</b> (wedstrijd ${m.n}): ${r[0]} gemaakt, te maken ${te}${r[0]>=te?' ✓':''}. Gemiddelde tot dan <b style="color:var(--ink)">${f2(g/(i+1))}</b>.`:`<b style="color:var(--ink)">${dLang(m.d)}</b> (wedstrijd ${m.n}): hoogste serie <b style="color:var(--ink)">${r[1]||0}</b>, ${r[0]} caramboles gemaakt.`;
+ card.querySelectorAll('[data-stat]').forEach(x=>x.setAttribute('fill',x===h?'currentColor':'transparent'));card.querySelectorAll('[data-stat]').forEach(x=>x.setAttribute('fill-opacity',x===h?'.07':'1'))}
+document.addEventListener('click',statTik);
 function rMijn(){const me=P(S.me),c=calc(me,L),ms=D.matches.filter(m=>res(m.n,S.me)).reverse(),alleK=komend(),k=mijnAlle?alleK:alleK.slice(0,6);
  const rij=D.matches.filter(m=>m.d<=TODAY||res(m.n,S.me)).slice().reverse();
  const maxG=Math.max(0,...ms.map(m=>res(m.n,S.me)[0])),maxS=Math.max(0,...ms.map(m=>res(m.n,S.me)[1]||0));
@@ -357,6 +401,7 @@ function rMijn(){const me=P(S.me),c=calc(me,L),ms=D.matches.filter(m=>res(m.n,S.
  ${ms.length?`<div class="tops"><div><span>Beste partij</span><b>${maxG}</b><em>caramboles</em><small>${wn(bg)}</small></div><div><span>Hoogste serie</span><b>${maxS}</b><em>caramboles achter elkaar</em><small>${wn(bs)}</small></div></div>`:''}
  <div class="stats two"><div><b>${mo1(me)}</b><span>moyenne deel 1</span></div><div><b>${moy2(me)}</b><span>moyenne deel 2</span></div></div>
  <h2>Komende speeldagen</h2><ul class="list">${k.map(m=>{const af=afwBij(S.me,m.n),tg=tegen(S.me,m.n);return `<li><div><b>${dLang(m.d)}</b><div class="mu small">${af?esc((S.afw.find(x=>x.id==S.me&&x.n.includes(m.n))||{}).reden||''):tg?'tegen '+esc(P(tg).name):tg===0?'tegenstander volgt':'indeling volgt'}</div>${!af&&D.tijd?(x=>`<button class="tlink" data-tijd="${m.n}">🕑 ${x?`<b>${hm(x[0])}–${hm(x[1])}</b>`:'hele middag'} <u>wijzig</u></button>`)(eigenTijd(S.me,m.n)):''}</div><span class="r">${af?'<span class="pill r">afgemeld</span><button class="mini" data-intrek="'+m.n+'">Toch spelen</button>':'<span class="pill g">ik speel</span><button class="mini k" data-go="afmelden" data-pre="'+m.n+'">Kan niet</button>'}</span></li>`}).join('')}</ul>${alleK.length>6?`<button class="btn o" data-alle="1">${mijnAlle?'Minder tonen':`Alle ${alleK.length} komende speeldagen tonen`}</button>`:''}
+ ${mijnStat(me)}
  ${moyHist(me)}
  <h2>Alle speeldagen tot nu toe</h2><p class="mu small">${ms.length} keer gespeeld van ${rij.filter(m=>m.d<=TODAY).length} speeldagen. Je beste partij en hoogste serie zijn geel gemaakt.</p><table><thead><tr><th>Wedstr.</th><th>Datum</th><th>Gemaakt</th><th>Punten</th><th>Serie</th></tr></thead><tbody>${rij.map(m=>{const r=res(m.n,S.me),te=moyFor(me,m.n);
  if(!r)return `<tr><td>${m.n}</td><td>${dKort(m.d)}</td><td colspan="3" class="mu" style="text-align:center">${played(m.n)?'niet gespeeld':'nog geen uitslagen'}</td></tr>`;
