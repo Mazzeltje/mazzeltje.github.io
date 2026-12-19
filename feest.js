@@ -1,7 +1,8 @@
 // 't Mazzeltje: feestelijk welkomstscherm bij het openen van de app.
 // Kerst (15 t/m 31 dec), nieuwjaar (1 t/m 8 jan), Pasen (Goede Vrijdag t/m 2e Paasdag) en je eigen verjaardag.
+// Op de verjaardag zelf "Gefeliciteerd"; wie die dag niet keek, krijgt de 2 dagen erna één keer "Nog gefeliciteerd".
 // Eén keer per dag per feest; tik ergens (of wacht een paar seconden) en de app gaat gewoon verder.
-// Bekijken op een andere dag: zet ?feest=kerst (of nieuwjaar, pasen, jarig) achter de link.
+// Bekijken op een andere dag: zet ?feest=kerst (of nieuwjaar, pasen, jarig, nog) achter de link.
 (function () {
   const pad = n => String(n).padStart(2, '0');
   const dag = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
@@ -86,10 +87,10 @@
       <div class="ft">Een gezond en sportief jaar vol mooie series!</div><div class="fn">Namens iedereen van ’t Mazzeltje 🥂</div>`;
     if (soort === 'pasen') return `${logo}<b class="f3"><span>Vrolijk</span><span>Pasen!</span></b>
       <div class="ft">Fijne paasdagen gewenst 🐣</div><div class="fn">Namens iedereen van ’t Mazzeltje</div>`;
-    const nm = (o.naam || '').trim();
+    const nm = (o.naam || '').trim(), nog = o.nog;
     return `<div class="fs"><span class="glas g1">🥂</span>${fles}<i class="kurk"></i><span class="glas g2">🥂</span></div>
-      <b class="f3"><span>Gefeliciteerd${nm ? ',' : '!'}</span>${nm ? `<span class="fnm">${nm.replace(/[<>&"]/g, '')}!</span>` : ''}</b>
-      <div class="ft">Van harte met je verjaardag! 🎂</div><div class="fn">Namens iedereen van ’t Mazzeltje 🎉</div>`;
+      <b class="f3"><span>${nog ? 'Nog gefeliciteerd' : 'Gefeliciteerd'}${nm ? ',' : '!'}</span>${nm ? `<span class="fnm">${nm.replace(/[<>&"]/g, '')}!</span>` : ''}</b>
+      <div class="ft">${nog ? (nog === 1 ? 'Gisteren' : 'Eergisteren') + ' was je jarig. Nog van harte!' : 'Van harte met je verjaardag!'} 🎂</div><div class="fn">Namens iedereen van ’t Mazzeltje 🎉</div>`;
   }
 
   // ---------- animaties op het canvas ----------
@@ -235,12 +236,21 @@
   window.mzFeest = function (o) {
     o = o || {};
     let soort, test = new URLSearchParams(location.search).get('feest');
+    const jd = o.jarigDagen, nu = new Date();
+    if (test === 'nog') { test = 'jarig'; o.nog = 1; }
     if (test && ANIM[test]) soort = test;
     else {
-      soort = welk(new Date(), !!o.jarig);
+      // verjaardag: op de dag zelf altijd, daarna (1 of 2 dagen) alleen als het nog niet gezien is
+      let jarig = false;
+      if (jd === 0 || jd === 1 || jd === 2) {
+        const bj = new Date(nu); bj.setDate(nu.getDate() - jd); const sleutel = dag(bj);
+        let gezien = null; try { gezien = localStorage.getItem('mz-jarig'); } catch (e) { }
+        if (jd === 0 || gezien !== sleutel) { jarig = true; o.nog = jd; try { localStorage.setItem('mz-jarig', sleutel); } catch (e) { } }
+      }
+      soort = welk(nu, jarig);
       if (!soort) return;
-      const k = soort + '|' + dag(new Date());
-      try { if (localStorage.getItem('mz-feest') === k) return; localStorage.setItem('mz-feest', k); } catch (e) { }
+      const k = soort + '|' + dag(nu);
+      try { const was = localStorage.getItem('mz-feest'); if (was === k || was === 'jarig|' + dag(nu)) return; localStorage.setItem('mz-feest', k); } catch (e) { } // na de felicitatie die dag geen ander feestscherm meer
     }
     toon(soort, o);
   };
