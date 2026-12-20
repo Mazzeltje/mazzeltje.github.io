@@ -234,6 +234,7 @@ async function load(){
  L=last();PREV=D.matches.reduce((m,x)=>x.n<L&&played(x.n)?Math.max(m,x.n):m,0);
  try{const w=await sb.from('wwt').select('*');D.wwt=w.error?[]:w.data}catch(e){D.wwt=[]}
  try{const h=await sb.from('moy_hist').select('*');D.mh=h.error?[]:h.data}catch(e){D.mh=[]}
+ try{const w=await sb.from('welkom').select('id,titel,mime,van,dagen,duur,grootte').order('van',{ascending:false});D.welkom=w.error?[]:w.data}catch(e){D.welkom=[]}
  try{const n=await sb.from('nieuws').select('id,titel,tekst,bestandsnaam,grootte,geplaatst').order('geplaatst',{ascending:false});D.nieuws=n.error?[]:n.data}catch(e){D.nieuws=[]}
  D.seizoen=z.naam||'';
  if(TOK&&S.me==null){const r=await sb.rpc('ik',{t:TOK});if(r.error)throw r.error;S.me=r.data}
@@ -569,6 +570,7 @@ function rLeider(){const nw=S.meld.filter(m=>!m.gezien).length,k=komend().slice(
  <label class="mu small" for="ntek">Tekst (mag leeg blijven als je een PDF kiest)</label><textarea id="ntek" rows="5" placeholder="Bijvoorbeeld: Beste Mazzelaars, ..." style="display:block;width:100%;box-sizing:border-box;margin:4px 0 10px;border:1px solid var(--ln);border-radius:12px;padding:10px;font:inherit;font-size:16px;background:var(--card);color:inherit;resize:vertical"></textarea>
  <button class="btn y" data-nplaats="1">Bericht plaatsen</button></div>
  ${(D.nieuws||[]).length?`<ul class="list">${D.nieuws.map(x=>`<li><div><b>${esc(x.titel)}</b><div class="mu small">${datJ(x.geplaatst)}${x.grootte!=null?' · PDF':''}</div></div><span class="r" style="display:flex;gap:6px"><a class="mini" style="margin:0;text-decoration:none;color:inherit" href="#nieuws/${x.id}">Bekijk</a><button class="mini k" style="margin:0" data-nweg="${x.id}">Weghalen</button></span></li>`).join('')}</ul>`:''}
+ ${welkomBlok()}
  <h2>App-gebruik</h2><div class="card"><p class="mu small" style="margin-top:0">Hoe vaak ieder lid de app opent. Alleen wedstrijdleiders zien dit.</p>${gebrBlok()}</div>
  <h2>Persoonlijke links</h2><div class="card"><p class="mu small" style="margin-top:0">Stuur ieder lid zijn eigen link. Daarmee opent de app meteen met zijn naam. Deel een link alleen met dat lid zelf.</p>
  ${LINKS?`<ul class="list">${LINKS.map(x=>{const u=appUrl(x.token),t=`Hoi ${x.naam.split(' ')[0]}! Dit is jouw persoonlijke link voor de app van ’t Mazzeltje. Tik erop en zet de app op je beginscherm:\n${u}`;return `<li><div><b>${esc(x.naam)}</b></div><span class="r" style="display:flex;gap:6px"><a class="mini k" style="text-decoration:none;margin:0" href="https://wa.me/?text=${encodeURIComponent(t)}" target="_blank" rel="noopener">WhatsApp</a> <button class="mini" style="margin:0" data-kopl="${esc(u)}">Kopieer</button></span></li>`}).join('')}</ul>`:'<button class="btn o" data-links="1">Links tonen</button>'}</div>
@@ -721,13 +723,50 @@ async function tijdKlik(e){const b=e.target.closest('[data-tijd],[data-tdicht],[
   if(v==D.tijd.aanvang&&t==D.tijd.einde){v=null;t=null}}
  b.disabled=true;try{await rpc('speeltijd_kiezen',{dagen,van_min:v,tot_min:t})}catch(x){b.disabled=false;return}
  tijdDicht();route(1);toast((v==null?'Opgeslagen: je kunt de hele middag':`Opgeslagen: ${hm(v)} tot ${hm(t)}`)+(dagen.length>1?` (${dagen.length} speeldagen)`:'')+'. De wedstrijdleider ziet het meteen.')}
+// Welkomstschermen (wedstrijdleider): de ingebouwde feestschermen los bekijken en eigen foto's of filmpjes plaatsen
+const WK={};   // opgehaalde bestanden (blob-url) per id
+async function welkomHaal(id){if(WK[id])return WK[id];const r=await sb.from('welkom_data').select('data').eq('id',id).single();if(r.error)throw r.error;
+ const w=(D.welkom||[]).find(x=>x.id==id)||{},bin=atob(r.data.data),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
+ return WK[id]=URL.createObjectURL(new Blob([u],{type:w.mime||'application/octet-stream'}))}
+const wDat=d=>{const[y,m,x]=String(d).split('-').map(Number);return new Date(y,m-1,x)};
+const wKort=d=>d.toLocaleDateString('nl-NL',{day:'numeric',month:'short'});
+function wStatus(w){const v=wDat(w.van),e=new Date(v);e.setDate(v.getDate()+Math.max(1,w.dagen)-1);const t=new Date(),nu=new Date(t.getFullYear(),t.getMonth(),t.getDate());
+ const per=w.dagen>1?`${wKort(v)} t/m ${wKort(e)}`:wKort(v);return nu<v?`<span class="pill">Gepland · ${per}</span>`:nu>e?`<span class="pill">Afgelopen · ${per}</span>`:`<span class="pill g">Nu te zien · ${per}</span>`}
+function welkomBlok(){const L=D.welkom||[],vd=new Date(),iso=`${vd.getFullYear()}-${pad(vd.getMonth()+1)}-${pad(vd.getDate())}`,st='width:100%;min-height:48px;border:1px solid var(--ln);border-radius:12px;padding:10px;background:var(--card);font-size:16px;margin:4px 0 10px';
+ return `<h2>Welkomstschermen</h2><div class="card"><p class="mu small" style="margin-top:0">Leden zien één keer per dag een welkomstscherm als ze de app openen. Een verjaardag gaat altijd voor, daarna jouw eigen scherm, daarna het feestscherm van dat moment. Tik op een scherm om het te bekijken.</p>
+ <ul class="list">${(window.mzFeest&&mzFeest.soorten||[]).map(([k,n,w])=>`<li><div><b>${n}</b><div class="mu small">${w}</div></div><span class="r"><button class="mini" style="margin:0" data-fbek="${k}">Bekijk</button></span></li>`).join('')}</ul>
+ ${L.length?`<h3 style="margin:14px 0 6px;font-size:16px">Eigen schermen</h3><ul class="list">${L.map(w=>`<li style="flex-wrap:wrap;gap:8px"><div style="flex:1 1 100%"><b>${/^video/.test(w.mime)?'🎬 Filmpje':'🖼️ Foto'}${w.titel?' · '+esc(w.titel):''}</b><div class="small" style="margin-top:4px">${wStatus(w)}</div><div class="mu small" style="margin-top:2px">${w.duur?w.duur+' seconden in beeld':'Blijft staan tot het filmpje klaar is'}</div></div><span class="r" style="display:flex;gap:6px;margin-left:auto"><button class="mini" style="margin:0" data-wbek="${w.id}">Bekijk</button><button class="mini k" style="margin:0" data-wweg="${w.id}">Weghalen</button></span></li>`).join('')}</ul>`:''}
+ <h3 style="margin:14px 0 6px;font-size:16px">Eigen scherm plaatsen</h3>
+ <label class="mu small" for="wbest">Foto of kort filmpje (filmpje tot 10 MB)</label><input type="file" id="wbest" accept="image/*,video/mp4,video/quicktime,video/webm" style="margin:4px 0 10px">
+ <label class="mu small" for="wtit">Tekstje onder in beeld (mag leeg blijven)</label><input type="text" id="wtit" placeholder="Bijvoorbeeld: Fijne zomer allemaal!" style="margin:4px 0 10px">
+ <div style="display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:8px"><div><label class="mu small" for="wvan">Eerste dag</label><input type="date" id="wvan" value="${iso}" style="${st}"></div>
+ <div><label class="mu small" for="wdag">Aantal dagen</label><input type="number" id="wdag" min="1" max="366" value="7" inputmode="numeric" style="${st}"></div>
+ <div><label class="mu small" for="wduur">Seconden</label><input type="number" id="wduur" min="1" max="120" value="6" inputmode="numeric" style="${st}"></div></div>
+ <p class="mu small" style="margin:0 0 10px">Seconden: hoe lang het scherm in beeld blijft. Bij een filmpje mag je dit leeg laten: dan blijft het staan tot het filmpje klaar is.</p>
+ <button class="btn y" data-wplaats="1">Welkomstscherm plaatsen</button></div>`}
+const wFoto=f=>new Promise((ok,no)=>{const im=new Image(),u=URL.createObjectURL(f);im.onload=()=>{const m=1600,k=Math.min(1,m/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',.85).split(',')[1])};im.onerror=()=>{URL.revokeObjectURL(u);no(new Error('foto'))};im.src=u});
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-fbek],[data-wbek],[data-wweg],[data-wplaats]');if(!b||!window.mzFeest)return;
+ const naam=S.me?String((P(S.me)||{}).name||'').split(' ')[0]:'';
+ if(b.dataset.fbek){const k=b.dataset.fbek;mzFeest.toon(k=='nog'?'jarig':k,{naam,nog:k=='nog'?1:0});return}
+ if(b.dataset.wbek){const w=D.welkom.find(x=>x.id==b.dataset.wbek);b.disabled=true;try{mzFeest.toon('media',{...w,src:await welkomHaal(w.id)})}catch(x){toast('Ophalen lukte niet.')}finally{b.disabled=false}return}
+ if(b.dataset.wweg){b.disabled=true;try{await rpc('leider_welkom_weg',{wid:+b.dataset.wweg});route(1);toast('Het welkomstscherm is weggehaald.')}catch(x){b.disabled=false}return}
+ if(b.dataset.wplaats){const f=document.getElementById('wbest').files[0],tit=document.getElementById('wtit').value.trim(),van=document.getElementById('wvan').value,dagen=parseInt(document.getElementById('wdag').value,10),dr=document.getElementById('wduur').value.trim(),duur=dr?parseInt(dr,10):null;
+  if(!f){toast('Kies eerst een foto of filmpje.');return}
+  const film=/^video\//.test(f.type);if(!film&&!/^image\//.test(f.type)){toast('Kies een foto of een filmpje.');return}
+  if(film&&f.size>10e6){toast('Dit filmpje is te groot (meer dan 10 MB). Kies een korter filmpje.');return}
+  if(!van){toast('Kies de eerste dag.');return}if(!(dagen>=1&&dagen<=366)){toast('Vul bij Aantal dagen een getal van 1 tot 366 in.');return}
+  if(duur!=null&&!(duur>=1&&duur<=120)){toast('Vul bij Seconden een getal van 1 tot 120 in, of laat het leeg bij een filmpje.');return}
+  if(!film&&duur==null){toast('Vul bij een foto in hoeveel seconden hij in beeld blijft.');return}
+  b.disabled=true;const tx=b.textContent;b.textContent='Bezig met plaatsen...';
+  try{const data=film?await b64(f):await wFoto(f);await rpc('leider_welkom',{titel:tit,mime:film?f.type:'image/jpeg',data,van,dagen,duur});route(1);toast('Het welkomstscherm staat klaar.')}
+  catch(x){if(x&&x.message=='foto')toast('Deze foto kan niet worden geopend.')}finally{b.disabled=false;b.textContent=tx}return}});
 async function start(){app.innerHTML='<p class="mu" style="text-align:center;margin-top:40px">Even laden...</p>';
  // verjaardag alvast opvragen: 0 = vandaag jarig, 1 of 2 = dagen geleden (werkt pas als 15-verjaardag.sql in Supabase staat)
  const JR=TOK?Promise.race([sb.rpc('jarig_dagen',{t:TOK}).then(r=>!r.error&&typeof r.data=='number'?r.data:null,()=>null),new Promise(z=>setTimeout(()=>z(null),4000))]):Promise.resolve(null);
  try{await load()}catch(e){rFout('De gegevens konden niet worden opgehaald. Controleer je internet en probeer het opnieuw.');return}
  if(TOK&&!S.me){try{localStorage.removeItem('mz-tok')}catch(e){}app.innerHTML='<h1>Deze link werkt niet</h1><div class="card">Vraag de wedstrijdleider om je persoonlijke link opnieuw te sturen.</div>';return}
  route();
- if(window.mzFeest)JR.then(j=>{try{mzFeest({jarigDagen:j,naam:S.me?String((P(S.me)||{}).name||'').split(' ')[0]:''})}catch(e){}});
+ if(window.mzFeest)JR.then(j=>{try{mzFeest({welkom:D.welkom,haal:welkomHaal,jarigDagen:j,naam:S.me?String((P(S.me)||{}).name||'').split(' ')[0]:''})}catch(e){}});
  sb.channel('mz').on('postgres_changes',{event:'*',schema:'public',table:'uitslagen'},opnieuw).on('postgres_changes',{event:'*',schema:'public',table:'indeling_afwezig'},opnieuw).on('postgres_changes',{event:'*',schema:'public',table:'indeling_vast'},opnieuw).on('postgres_changes',{event:'*',schema:'public',table:'afwezig'},opnieuw).on('postgres_changes',{event:'*',schema:'public',table:'indeling'},opnieuw).on('postgres_changes',{event:'*',schema:'public',table:'nieuws'},opnieuw).on('postgres_changes',{event:'*',schema:'public',table:'speeltijd'},opnieuw).subscribe();
 }
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{}).finally(()=>pushCheck().then(()=>{if(!location.hash||/^#(home)?$/.test(location.hash))route(1)}));

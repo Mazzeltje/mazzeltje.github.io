@@ -1,8 +1,9 @@
 // 't Mazzeltje: feestelijk welkomstscherm bij het openen van de app.
-// Kerst (15 t/m 31 dec), nieuwjaar (1 t/m 8 jan), Pasen (Goede Vrijdag t/m 2e Paasdag) en je eigen verjaardag.
+// Kerst (15 t/m 26 dec), jaarwisseling (27 t/m 31 dec), nieuwjaar (1 t/m 8 jan), Pasen (Goede Vrijdag t/m 2e Paasdag) en je eigen verjaardag.
 // Op de verjaardag zelf "Gefeliciteerd"; wie die dag niet keek, krijgt de 2 dagen erna één keer "Nog gefeliciteerd".
-// Eén keer per dag per feest; tik ergens (of wacht een paar seconden) en de app gaat gewoon verder.
-// Bekijken op een andere dag: zet ?feest=kerst (of nieuwjaar, pasen, jarig, nog) achter de link.
+// Plus eigen welkomstschermen (foto of filmpje) die de wedstrijdleider plaatst.
+// Eén welkomstscherm per dag; tik ergens (of wacht een paar seconden) en de app gaat gewoon verder.
+// Bekijken op een andere dag: zet ?feest=kerst (of jaarwisseling, nieuwjaar, pasen, jarig, nog) achter de link.
 (function () {
   const pad = n => String(n).padStart(2, '0');
   const dag = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
@@ -20,7 +21,8 @@
   function welk(nu, jarig) {
     if (jarig) return 'jarig';
     const m = nu.getMonth() + 1, d = nu.getDate();
-    if (m === 12 && d >= 15) return 'kerst';
+    if (m === 12 && d >= 15 && d <= 26) return 'kerst';
+    if (m === 12 && d >= 27) return 'jaarwisseling';
     if (m === 1 && d <= 8) return 'nieuwjaar';
     const p = pasen(nu.getFullYear()), van = new Date(p), tot = new Date(p);
     van.setDate(p.getDate() - 2); tot.setDate(p.getDate() + 1);
@@ -47,6 +49,14 @@
 #feest.kerst{background:radial-gradient(ellipse at 50% 30%,#173a7a 0%,#0b1f6b 45%,#050c2c 100%)}
 #feest.kerst .f3{font-size:clamp(40px,12vw,72px);color:#ffe600;
  text-shadow:0 1px 0 #e0b400,0 2px 0 #d1a400,0 3px 0 #c29500,0 4px 0 #b38600,0 5px 0 #a47700,0 6px 0 #956800,0 12px 24px #000a,0 0 40px #ffe60066}
+#feest.jaarwisseling{background:radial-gradient(ellipse at 50% 100%,#2a1d6a 0%,#0b1f6b 50%,#050c2c 100%)}
+#feest.jaarwisseling .f3{font-size:clamp(40px,12vw,70px);color:#ffe600;
+ text-shadow:0 1px 0 #e0b400,0 2px 0 #d1a400,0 3px 0 #c29500,0 4px 0 #b38600,0 5px 0 #a47700,0 6px 0 #956800,0 12px 24px #000a,0 0 40px #ffe60066}
+#feest.media{background:#000}
+#feest.media .fm{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;animation:fOp .6s both}
+#feest.media .fz{align-self:flex-end;margin-bottom:calc(56px + env(safe-area-inset-bottom))}
+#feest.media .ft{background:#0009;border-radius:14px;padding:8px 14px;display:inline-block}
+#feest .fgeluid{position:absolute;z-index:3;top:calc(14px + env(safe-area-inset-top));right:14px;border:0;border-radius:22px;background:#0008;color:#fff;font:inherit;font-size:15px;padding:9px 14px;cursor:pointer}
 #feest.nieuwjaar{background:radial-gradient(ellipse at 50% 100%,#1d2f7a 0%,#0a1240 55%,#02040f 100%)}
 #feest.nieuwjaar .f3{font-size:clamp(36px,10vw,60px)}
 #feest.nieuwjaar .fj{font-size:clamp(70px,24vw,140px);color:#ffe600;
@@ -83,6 +93,9 @@
     const logo = `<img class="fl" src="logo.png" alt="’t Mazzeltje">`;
     if (soort === 'kerst') return `${logo}<b class="f3"><span>Fijne</span><span>kerstdagen</span></b>
       <div class="ft">en een goede jaarwisseling!</div><div class="fn">Namens iedereen van ’t Mazzeltje 🎄</div>`;
+    if (soort === 'jaarwisseling') return `${logo}<b class="f3"><span>Een fijne</span><span>jaarwisseling!</span></b>
+      <div class="ft">Tot in ${jaar}! 🎆</div><div class="fn">Namens iedereen van ’t Mazzeltje 🥂</div>`;
+    if (soort === 'media') return o.titel ? `<div class="ft">${String(o.titel).replace(/[<>&"]/g, '')}</div>` : '';
     if (soort === 'nieuwjaar') return `${logo}<b class="f3"><span>De beste wensen</span><span class="fj">${jaar}</span></b>
       <div class="ft">Een gezond en sportief jaar vol mooie series!</div><div class="fn">Namens iedereen van ’t Mazzeltje 🥂</div>`;
     if (soort === 'pasen') return `${logo}<b class="f3"><span>Vrolijk</span><span>Pasen!</span></b>
@@ -206,14 +219,16 @@
     };
   }
 
-  const ANIM = { kerst, nieuwjaar: vuurwerk, pasen: eieren, jarig: confetti };
+  const ANIM = { kerst, jaarwisseling: vuurwerk, nieuwjaar: vuurwerk, pasen: eieren, jarig: confetti, media: () => () => { } };
 
   function toon(soort, o) {
     if (document.getElementById('feest')) return;
     const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
     const el = document.createElement('div'); el.id = 'feest'; el.className = soort;
     el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Feestelijk welkom');
-    el.innerHTML = `<canvas></canvas><div class="fz">${inhoud(soort, o)}</div><div class="fv">Tik om verder te gaan</div>`;
+    const film = soort === 'media' && /^video\//.test(o.mime || '');
+    const media = soort === 'media' ? (film ? `<video class="fm" src="${o.src}" autoplay muted playsinline></video><button class="fgeluid" type="button">🔇 Geluid aan</button>` : `<img class="fm" src="${o.src}" alt="">`) : '';
+    el.innerHTML = `<canvas></canvas>${media}<div class="fz">${inhoud(soort, o)}</div><div class="fv">Tik om verder te gaan</div>`;
     document.body.appendChild(el);
     const cv = el.querySelector('canvas'), c = cv.getContext('2d'), dpr = Math.min(2, window.devicePixelRatio || 1);
     let W, H, teken, raf, t0 = performance.now(), dicht = false;
@@ -228,31 +243,61 @@
       el.classList.add('weg'); setTimeout(() => { cancelAnimationFrame(raf); el.remove(); st.remove(); }, 450);
     };
     const toets = e => { if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') sluit(); };
-    const tm = setTimeout(sluit, soort === 'jarig' ? 7500 : 6000);
+    let duur = soort === 'jarig' ? 7500 : 6000;
+    if (soort === 'media') duur = (o.duur > 0 ? o.duur : film ? 60 : 6) * 1000;
+    const tm = setTimeout(sluit, duur);
+    if (film) {
+      const v = el.querySelector('video'), g = el.querySelector('.fgeluid');
+      if (!(o.duur > 0)) v.addEventListener('ended', sluit);   // geen duur ingevuld: tot het filmpje klaar is
+      else v.loop = true;
+      g.addEventListener('click', e => { e.stopPropagation(); v.muted = !v.muted; if (!v.muted) v.play().catch(() => { }); g.textContent = v.muted ? '🔇 Geluid aan' : '🔊 Geluid uit'; });
+    }
+    if (o.klaar) el.addEventListener('transitionend', e => { if (dicht && e.target === el) o.klaar(); });
     el.addEventListener('click', sluit); addEventListener('keydown', toets); addEventListener('resize', maat);
   }
 
-  // Aangeroepen door de app als de gegevens binnen zijn. o = { naam, jarig }
-  window.mzFeest = function (o) {
+  // Aangeroepen door de app als de gegevens binnen zijn.
+  // o = { naam, jarigDagen (0/1/2 of leeg), welkom: [{id,titel,mime,van,dagen,duur}], haal: async id => data-url }
+  window.mzFeest = async function (o) {
     o = o || {};
-    let soort, test = new URLSearchParams(location.search).get('feest');
-    const jd = o.jarigDagen, nu = new Date();
+    const nu = new Date(), vandaag = dag(nu), jd = o.jarigDagen;
+    let test = new URLSearchParams(location.search).get('feest');
     if (test === 'nog') { test = 'jarig'; o.nog = 1; }
-    if (test && ANIM[test]) soort = test;
-    else {
-      // verjaardag: op de dag zelf altijd, daarna (1 of 2 dagen) alleen als het nog niet gezien is
-      let jarig = false;
-      if (jd === 0 || jd === 1 || jd === 2) {
-        const bj = new Date(nu); bj.setDate(nu.getDate() - jd); const sleutel = dag(bj);
-        let gezien = null; try { gezien = localStorage.getItem('mz-jarig'); } catch (e) { }
-        if (jd === 0 || gezien !== sleutel) { jarig = true; o.nog = jd; try { localStorage.setItem('mz-jarig', sleutel); } catch (e) { } }
-      }
-      soort = welk(nu, jarig);
-      if (!soort) return;
-      const k = soort + '|' + dag(nu);
-      try { const was = localStorage.getItem('mz-feest'); if (was === k || was === 'jarig|' + dag(nu)) return; localStorage.setItem('mz-feest', k); } catch (e) { } // na de felicitatie die dag geen ander feestscherm meer
+    if (test && ANIM[test] && test !== 'media') return toon(test, o);
+    const lees = k => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } };
+    const zet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { } };
+    const was = lees('mz-feest');
+    // 1. verjaardag: op de dag zelf altijd (één keer), daarna (1 of 2 dagen) alleen als het nog niet gezien is
+    if ((jd === 0 || jd === 1 || jd === 2) && was !== 'jarig|' + vandaag) {
+      const bj = new Date(nu); bj.setDate(nu.getDate() - jd); const sleutel = dag(bj);
+      if (jd === 0 || lees('mz-jarig') !== sleutel) { o.nog = jd; zet('mz-jarig', sleutel); zet('mz-feest', 'jarig|' + vandaag); return toon('jarig', o); }
     }
+    // verder: hooguit één welkomstscherm per dag
+    if (was.endsWith('|' + vandaag)) return;
+    // 2. eigen welkomstscherm van de wedstrijdleider (het nieuwste dat vandaag te zien is)
+    const actief = (o.welkom || []).filter(w => welkomActief(w, nu)).sort((a, b) => b.id - a.id)[0];
+    if (actief && o.haal) {
+      try {
+        const src = await o.haal(actief.id);
+        if (src) { zet('mz-feest', 'w' + actief.id + '|' + vandaag); return toon('media', { ...actief, src }); }
+      } catch (e) { }
+    }
+    // 3. kerst, jaarwisseling, nieuwjaar of Pasen
+    const soort = welk(nu, false);
+    if (!soort) return;
+    zet('mz-feest', soort + '|' + vandaag);
     toon(soort, o);
   };
+  // is een eigen welkomstscherm vandaag te zien? (van = 'JJJJ-MM-DD', dagen = aantal dagen)
+  function welkomActief(w, nu) {
+    if (!w || !w.van) return false;
+    const [y, m, d] = String(w.van).split('-').map(Number), start = new Date(y, m - 1, d), eind = new Date(y, m - 1, d + Math.max(1, +w.dagen || 1));
+    const v = new Date(nu.getFullYear(), nu.getMonth(), nu.getDate());
+    return v >= start && v < eind;
+  }
+  // los bekijken (galerij): mzFeest.toon('kerst', {naam}) of mzFeest.toon('media', {src, mime, titel, duur})
+  window.mzFeest.toon = (soort, o) => toon(soort, o || {});
+  window.mzFeest.actief = welkomActief;
+  window.mzFeest.soorten = [['kerst', 'Kerst', '15 t/m 26 december'], ['jaarwisseling', 'Jaarwisseling', '27 t/m 31 december'], ['nieuwjaar', 'Nieuwjaar', '1 t/m 8 januari'], ['pasen', 'Pasen', 'Goede Vrijdag t/m 2e Paasdag'], ['jarig', 'Verjaardag', 'op de dag zelf'], ['nog', 'Nog gefeliciteerd', '1 of 2 dagen later, als de jarige niet keek']];
   window.mzFeest.welk = welk; window.mzFeest.pasen = pasen; // voor testen
 })();
