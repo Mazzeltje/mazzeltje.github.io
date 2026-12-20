@@ -700,6 +700,65 @@ async function rGebruik(){const kop='<h2>📊 App-gebruik</h2>',el=()=>$('#bh');
  <tbody>${G.map(x=>`<tr><td class="l">${esc(x.naam)}</td><td class="l">${lt(x.laatst)}</td><td><b>${x.week}×</b></td><td>${x.maand}×</td><td>${x.dagen}</td><td>${x.totaal}×</td></tr>`).join('')}</tbody></table></div>
  <p class="note">Geteld sinds ${new Date(sinds+'T12:00').toLocaleDateString('nl-NL',{day:'numeric',month:'long',year:'numeric'})}. Binnen een half uur opnieuw openen telt als één keer. Alleen wedstrijdleiders kunnen dit zien.</p>`
  :'<p>Nog niets geteld. Zodra leden de app openen, komen ze hier te staan.</p>'}<div class="bar"><button class="btn" data-a="gebrnu">Vernieuwen</button></div></div>`}
+// persoonlijke links voor de ledenapp (zoals in de app bij Leider)
+let LINKS=null;
+const appLink=t=>'https://mazzeltje.github.io/?id='+t;
+async function rLinks(){const kop='<h2>🔗 Persoonlijke links</h2>',el=()=>$('#bh');
+ if(!ON.token||!ON.ok){el().innerHTML=kop+'<div class="card"><p>Koppel eerst het scorebord met de app (Beheer → 📱 Koppeling met de app). Dan zie je hier de persoonlijke link van ieder lid.</p></div>';return}
+ if(!LINKS){el().innerHTML=kop+'<div class="card"><p class="note">Even ophalen…</p></div>';
+  try{LINKS=await sb('rpc/leider_links',{t:ON.token})||[]}catch(e){if(bsub!='links'||!el())return;el().innerHTML=kop+`<div class="card"><p class="dn">Ophalen lukte niet: ${esc(e.message)}</p><div class="bar"><button class="btn" data-a="linksnu">Opnieuw proberen</button></div></div>`;return}
+  if(bsub!='links'||!el())return}
+ el().innerHTML=kop+`<div class="card"><p class="note" style="margin-top:0">Stuur ieder lid zijn eigen link. Daarmee opent de app meteen met zijn naam. Deel een link alleen met dat lid zelf.</p>
+ <div class="wrap"><table class="zebra"><tbody>${LINKS.map(x=>{const u=appLink(x.token),t=`Hoi ${String(x.naam).split(' ')[0]}! Dit is jouw persoonlijke link voor de app van ’t Mazzeltje. Tik erop en zet de app op je beginscherm:\n${u}`;
+  return `<tr><td class="l"><b>${esc(x.naam)}</b></td><td style="text-align:right;white-space:nowrap"><a class="btn" style="text-decoration:none" href="https://wa.me/?text=${encodeURIComponent(t)}" target="_blank" rel="noopener">WhatsApp</a> <button class="btn" data-lkop="${esc(u)}">Kopieer link</button></td></tr>`}).join('')}</tbody></table></div>
+ <div class="bar"><button class="btn" data-a="linksnu">Vernieuwen</button></div></div>`}
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-lkop]');if(!b)return;const u=b.dataset.lkop;
+ try{await navigator.clipboard.writeText(u);toast('De link is gekopieerd. Plak hem in een bericht aan dat lid.')}catch(x){prompt('Kopieer deze link:',u)}});
+
+// welkomstschermen in de ledenapp (zoals in de app bij Wedstrijdleider). Nodig: 16-welkom.sql
+let WKL=null,WKF=null;const WKB={};
+const wkPad=n=>String(n).padStart(2,'0');
+function feestLaad(){if(window.mzFeest)return Promise.resolve();if(WKF)return WKF;
+ return WKF=new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='https://mazzeltje.github.io/feest.js';sc.onload=ok;sc.onerror=()=>{WKF=null;no(new Error('geen internet'))};document.head.appendChild(sc)})}
+async function welkomVul(){const el=()=>$('#wkblok');if(!el())return;const kop='<h2>🎉 Welkomstschermen in de app</h2>';
+ if(!ON.token||!ON.ok){el().innerHTML=kop+'<div class="card"><p>Koppel eerst het scorebord met de app (Beheer → 📱 Koppeling met de app). Dan kun je hier welkomstschermen bekijken en plaatsen.</p></div>';return}
+ if(!WKL){el().innerHTML=kop+'<div class="card"><p class="note">Even ophalen…</p></div>';
+  try{await feestLaad().catch(()=>{});WKL=await sb('welkom?select=id,titel,mime,van,dagen,duur&order=van.desc')||[]}catch(e){if(!el())return;el().innerHTML=kop+`<div class="card"><p class="dn">${/welkom/i.test(e.message)?'Dit werkt pas als 16-welkom.sql in Supabase is uitgevoerd.':'Ophalen lukte niet: '+esc(e.message)}</p><div class="bar"><button class="btn" data-a="wknu">Opnieuw proberen</button></div></div>`;return}
+  if(!el())return}
+ const dat=d=>{const[y,m,x]=String(d).split('-').map(Number);return new Date(y,m-1,x)},kort=d=>d.toLocaleDateString('nl-NL',{day:'numeric',month:'short'}),
+  stat=w=>{const v=dat(w.van),e=new Date(v);e.setDate(v.getDate()+Math.max(1,w.dagen)-1);const t=new Date(),nu=new Date(t.getFullYear(),t.getMonth(),t.getDate()),per=w.dagen>1?`${kort(v)} t/m ${kort(e)}`:kort(v);
+   return nu<v?`Gepland · ${per}`:nu>e?`<span class="mu">Afgelopen · ${per}</span>`:`<b style="color:#1d7a3a">Nu te zien · ${per}</b>`},
+  vd=new Date(),iso=`${vd.getFullYear()}-${wkPad(vd.getMonth()+1)}-${wkPad(vd.getDate())}`;
+ const ft=window.mzFeest&&mzFeest.soorten||[];
+ el().innerHTML=kop+`<div class="card"><p class="note" style="margin-top:0">Leden zien één keer per dag een welkomstscherm als ze de app openen. Een verjaardag gaat altijd voor, daarna jouw eigen scherm, daarna het feestscherm van dat moment.</p>
+ ${ft.length?`<p><b>Feestschermen</b> <span class="note">(gaan vanzelf)</span></p><div class="wrap"><table class="zebra"><tbody>${ft.map(([k,n,w])=>`<tr><td class="l"><b>${n}</b></td><td class="l">${w}</td><td style="text-align:right"><button class="btn" data-fbek="${k}">Bekijk</button></td></tr>`).join('')}</tbody></table></div>`:'<p class="note">De feestschermen kunnen alleen met internet worden bekeken.</p>'}
+ ${WKL.length?`<p><b>Eigen schermen</b></p><div class="wrap"><table class="zebra"><tbody>${WKL.map(w=>`<tr><td class="l"><b>${/^video/.test(w.mime)?'🎬 Filmpje':'🖼️ Foto'}${w.titel?' · '+esc(w.titel):''}</b></td><td class="l">${stat(w)}</td><td class="l">${w.duur?w.duur+' sec in beeld':'tot het filmpje klaar is'}</td><td style="text-align:right;white-space:nowrap"><button class="btn" data-wbek="${w.id}">Bekijk</button> <button class="btn del" data-wweg="${w.id}">Weghalen</button></td></tr>`).join('')}</tbody></table></div>`:''}
+ <p><b>Eigen scherm plaatsen</b></p>
+ <div class="bar"><label>Foto of kort filmpje (tot 10 MB) <input type="file" id="wbest" accept="image/*,video/mp4,video/quicktime,video/webm"></label></div>
+ <div class="bar"><label>Tekstje onder in beeld <input id="wtit" style="width:24em" placeholder="mag leeg blijven, bijv. Fijne zomer allemaal!"></label></div>
+ <div class="bar"><label>Eerste dag <input type="date" id="wvan" value="${iso}"></label><label>Aantal dagen <input type="number" id="wdag" min="1" max="366" value="7" style="width:4.5em"></label><label>Seconden in beeld <input type="number" id="wduur" min="1" max="120" value="6" style="width:4.5em"></label></div>
+ <p class="note">Bij een filmpje mag je Seconden leeg laten: dan blijft het staan tot het filmpje klaar is.</p>
+ <div class="bar"><button class="btn pri" data-wplaats="1">Welkomstscherm plaatsen</button><button class="btn" data-a="wknu">Vernieuwen</button></div></div>`}
+async function welkomHaal(id){if(WKB[id])return WKB[id];const r=await sb('welkom_data?select=data&id=eq.'+(+id));if(!r||!r[0])throw new Error('niet gevonden');
+ const w=(WKL||[]).find(x=>x.id==id)||{},bin=atob(r[0].data),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
+ return WKB[id]=URL.createObjectURL(new Blob([u],{type:w.mime||'application/octet-stream'}))}
+const wkB64=f=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]||'');r.onerror=no;r.readAsDataURL(f)});
+const wkFoto=f=>new Promise((ok,no)=>{const im=new Image(),u=URL.createObjectURL(f);im.onload=()=>{const m=1600,k=Math.min(1,m/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',.85).split(',')[1])};im.onerror=()=>{URL.revokeObjectURL(u);no(new Error('foto'))};im.src=u});
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-fbek],[data-wbek],[data-wweg],[data-wplaats]');if(!b)return;
+ const v=id=>document.getElementById(id);
+ if(b.dataset.fbek){const k=b.dataset.fbek;try{await feestLaad();mzFeest.toon(k=='nog'?'jarig':k,{naam:String(ON.naam||'').split(' ')[0],nog:k=='nog'?1:0})}catch(x){toast('Bekijken lukt alleen met internet.',1)}return}
+ if(b.dataset.wbek){const w=WKL.find(x=>x.id==b.dataset.wbek);b.disabled=true;try{await feestLaad();mzFeest.toon('media',{...w,src:await welkomHaal(w.id)})}catch(x){toast('Ophalen lukte niet.',1)}finally{b.disabled=false}return}
+ if(b.dataset.wweg){if(!confirm('Dit welkomstscherm weghalen?'))return;b.disabled=true;try{await sb('rpc/leider_welkom_weg',{t:ON.token,wid:+b.dataset.wweg});WKL=null;rKrant();toast('Het welkomstscherm is weggehaald.')}catch(x){b.disabled=false;toast('Dat lukte niet: '+x.message,1)}return}
+ if(b.dataset.wplaats){const f=v('wbest').files[0],tit=v('wtit').value.trim(),van=v('wvan').value,dagen=parseInt(v('wdag').value,10),dr=v('wduur').value.trim(),duur=dr?parseInt(dr,10):null;
+  if(!f){toast('Kies eerst een foto of filmpje.',1);return}
+  const film=/^video\//.test(f.type);if(!film&&!/^image\//.test(f.type)){toast('Kies een foto of een filmpje.',1);return}
+  if(film&&f.size>10e6){toast('Dit filmpje is te groot (meer dan 10 MB). Kies een korter filmpje.',1);return}
+  if(!van){toast('Kies de eerste dag.',1);return}if(!(dagen>=1&&dagen<=366)){toast('Vul bij Aantal dagen een getal van 1 tot 366 in.',1);return}
+  if(duur!=null&&!(duur>=1&&duur<=120)){toast('Vul bij Seconden een getal van 1 tot 120 in, of laat het leeg bij een filmpje.',1);return}
+  if(!film&&duur==null){toast('Vul bij een foto in hoeveel seconden hij in beeld blijft.',1);return}
+  b.disabled=true;const tx=b.textContent;b.textContent='Bezig met plaatsen…';
+  try{const data=film?await wkB64(f):await wkFoto(f);await sb('rpc/leider_welkom',{t:ON.token,titel:tit,mime:film?f.type:'image/jpeg',data,van,dagen,duur});WKL=null;rKrant();toast('Het welkomstscherm staat klaar in de app.')}
+  catch(x){toast(x&&x.message=='foto'?'Deze foto kan niet worden geopend.':'Dat lukte niet: '+(x&&x.message),1);b.disabled=false;b.textContent=tx}return}});
 function rOnline(){const t=ON.token;$('#bh').innerHTML=`<h2>📱 Koppeling met de ledenapp</h2><div class="card">
  ${t&&ON.ok?`<p>✅ Gekoppeld als <b>${esc(ON.naam||'')}</b>. ${ON.laatst?'Laatst bijgewerkt: '+new Date(ON.laatst).toLocaleString('nl-NL',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):''}${ON.fout?` <span class="dn">(${esc(ON.fout)})</span>`:''}</p>
  <div class="bar"><button class="btn pri" data-a="onnu">Nu bijwerken</button><button class="btn del" data-a="onuit">Koppeling verbreken</button></div>
@@ -885,7 +944,7 @@ function rKrant(){const k=S.krant;$('#bh').innerHTML=`<h2>Kabelkrant (sponsorlog
  <p><label><input type="checkbox" data-kr="wwtBalk" ${k.wwtBalk!==false?'checked':''}> <b>Volgende WWT-wedstrijd van ’t Mazzeltje rechts in de nieuwsbalk</b></label>${wwtBalk()?` <span class="note">(nu: ${esc(wwtTxt(wwtBalk()))})</span>`:''}</p>
  <p><b>Automatisch nieuws</b> <span class="note">(vink aan wat op de tv komt)</span></p><div class="chk">${NCAT.map(([c,l])=>`<label><input type="checkbox" data-kc="${c}" ${k.cat[c]?'checked':''}>${l}</label>`).join('')}</div>
  <p><b>Eigen berichten</b> <span class="note">(één bericht per regel)</span><textarea data-kr="nieuws" placeholder="Bijvoorbeeld: Dinsdag 22 december kerstbiljart!">${esc(k.nieuws)}</textarea></p>
- <p class="note">Nu op de tv:</p><ul>${nieuws().map(t=>`<li>${balHtml(t)}</li>`).join('')||'<li class="mu">geen berichten, de nieuwsregel is verborgen</li>'}</ul></div>`}
+ <p class="note">Nu op de tv:</p><ul>${nieuws().map(t=>`<li>${balHtml(t)}</li>`).join('')||'<li class="mu">geen berichten, de nieuwsregel is verborgen</li>'}</ul></div><div id="wkblok"></div>`;welkomVul()}
 
 
 /* ---------- WWT-competitie ---------- */
@@ -939,10 +998,10 @@ function rPrint(){$('#v').innerHTML=`<h2>Afdrukken</h2>
  <p class="note">Tip: kies in het afdrukvenster als printer “Opslaan als PDF” om een PDF te maken.</p>`}
 
 let bhOpen=false,bsub='spelers';
-const BMENU=[['spelers','👥 Spelers / ledenlijst'],['moyhist','📈 Moyennes per seizoen'],['krant','📰 Kabelkrant & nieuws'],['wwt','🏆 WWT-competitie'],['opslaan','💾 Opslaan & openen'],['seizoen','📅 Seizoen & speeldata'],['wachtwoord','🔑 Wachtwoord'],['online','📱 Koppeling met de app'],['gebruik','📊 App-gebruik']];
+const BMENU=[['spelers','👥 Spelers / ledenlijst'],['moyhist','📈 Moyennes per seizoen'],['krant','📰 Kabelkrant & nieuws'],['wwt','🏆 WWT-competitie'],['opslaan','💾 Opslaan & openen'],['seizoen','📅 Seizoen & speeldata'],['wachtwoord','🔑 Wachtwoord'],['online','📱 Koppeling met de app'],['links','🔗 Persoonlijke links'],['gebruik','📊 App-gebruik']];
 function rBeheer(){if(!bhOpen){$('#v').innerHTML=`<div class="card" style="max-width:440px;margin:40px auto"><h2>Beheer</h2><p>Vul het wachtwoord in om verder te gaan.</p><div class="bar"><input type="password" id="pw" style="font-size:18px;width:12em"><button class="btn pri" data-a="login">Openen</button></div><p id="pwm" class="note"></p></div>`;setTimeout(()=>{const e=$('#pw');if(e)e.focus()},0);return}
  $('#v').innerHTML=`<div class="bh"><aside class="bmenu"><div class="bkop"><b>Beheer</b><button class="btn sv${dirtyB?' dirty':''}" data-a="opslaan" title="Opslaan in map + Excel">💾 Opslaan</button></div>${BMENU.map(([k,l])=>`<button data-bsub="${k}" class="${k==bsub?'on':''}">${l}</button>`).join('')}<button data-a="logout" class="uit">🔒 Beheer sluiten</button></aside><div id="bh"></div></div>`;
- ({spelers:rSpelers,moyhist:rMoyHist,krant:rKrant,wwt:rWwt,opslaan:rOpslaan,seizoen:rSeizoen,wachtwoord:rWachtwoord,online:rOnline,gebruik:rGebruik})[bsub]()}
+ ({spelers:rSpelers,moyhist:rMoyHist,krant:rKrant,wwt:rWwt,opslaan:rOpslaan,seizoen:rSeizoen,wachtwoord:rWachtwoord,online:rOnline,links:rLinks,gebruik:rGebruik})[bsub]()}
 function rOpslaan(){$('#bh').innerHTML=`<h2>Opslaan</h2><div class="card">
  <p><b>${dirH?`✅ Gekoppeld aan map “${esc(dirH.name)}”.`:'⚠️ Nog geen map gekoppeld op deze computer.'}</b> ${dirtyB?'<span class="dn">Er is iets veranderd dat nog niet in de map staat.</span>':dirH?'Alles staat in de map.':''}</p>
  <p class="note">Alles wordt altijd in de browser bewaard. Kies daarnaast één keer een map (bijvoorbeeld op het bureaublad of een USB-stick). Daarna worden na elke wijziging vanzelf in die map bijgewerkt: het gegevensbestand, de Excel en <b>de uitslagen om te printen</b>. Is de map niet gekoppeld en wissel je van scherm, dan vraagt het scorebord of je wilt opslaan.</p>
@@ -1082,7 +1141,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button');i
  const a=D.a;if(!a)return;
  if(a=='login'){if($('#pw').value===String(S.pin)){bhOpen=true;render()}else{$('#pwm').textContent='Onjuist wachtwoord';$('#pw').select()}}
  else if(a=='logout'){const f=()=>{bhOpen=false;tab='stand';render()};if(eerstOpslaan(f))f()}
- else if(a=='vrsave')await vraagKlaar(true);else if(a=='vrlater')await vraagKlaar(false);else if(a=='nood')noodDownload();else if(a=='gebrnu')rGebruik();else if(a=='dagvers'){DAGB=null;rOpslaan()}else if(a=='dagalles'){dagAlles=true;rOpslaan()}
+ else if(a=='vrsave')await vraagKlaar(true);else if(a=='vrlater')await vraagKlaar(false);else if(a=='nood')noodDownload();else if(a=='gebrnu')rGebruik();else if(a=='linksnu'){LINKS=null;rLinks()}else if(a=='wknu'){WKL=null;rKrant()}else if(a=='dagvers'){DAGB=null;rOpslaan()}else if(a=='dagalles'){dagAlles=true;rOpslaan()}
  else if(a=='setpw'){const v=$('#npw').value.trim();if(!v){toast('Vul een wachtwoord in',1);return}S.pin=v;save();toast('Wachtwoord gewijzigd');$('#npw').value=''}
  else if(a=='addss'){const v=$('#nss').value.trim();if(!v){toast('Vul een seizoen in, bijvoorbeeld 2024-2025',1);return}if(v==S.seizoen||S.moyHist[v]){toast('Dat seizoen staat er al',1);return}S.moyHist[v]={};save();render()}
  else if(a=='afwadd'){const id=+$('#afp').value,van=$('#afv').value,tot=$('#aft').value;if(!id||!van){toast('Kies een speler en een datum',1);return}if(tot&&tot<van){toast('“Tot en met” ligt vóór “Van”',1);return}
