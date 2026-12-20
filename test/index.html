@@ -549,7 +549,7 @@ function route(keep,stil){let r=location.hash.slice(1);const nm=r.match(/^nieuws
  app.dataset.nw='';({home:rHome,stand:rStand,uitslagen:rUitslagen,mijn:rMijn,wwt:rWwt,afmelden:rAfmelden})[r]();if(!keep)scrollTo(0,0)}
 const go=h=>{if(location.hash=='#'+h)route();else location.hash=h};
 
-let bip=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();bip=e;if(!location.hash||location.hash=='#home')route(1)});
+let bip=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();bip=e;if(geladen&&(!location.hash||location.hash=='#home'))route(1)});
 document.addEventListener('click',async e=>{const tw=e.target.closest('[data-twk]');if(tw){document.querySelectorAll('[data-twk]').forEach(x=>x.classList.toggle('on',x===tw));return}if(e.target.closest('[data-tijd],[data-tdicht],[data-topsl],[data-theel]')||e.target.id=='sheet'){tijdKlik(e);return}const b=e.target.closest('[data-installeer],[data-herlaad],[data-links],[data-kopl],[data-deel],[data-wtw],[data-kopie],[data-deelpl],[data-schud],[data-lafm],[data-lin],[data-instin],[data-os],[data-instx],[data-go],[data-uit],[data-intrek],[data-wwt],[data-alle],[data-nplaats],[data-nweg],[data-pdfdeel],[data-gaten],[data-gnieuws],[data-tpas],[data-mant],[data-mverw],[data-antweg],[data-antstuur],[data-antgel],[data-verberg],[data-terugzet],[data-vorige],[data-pushaan],[data-pushuit],[data-pushweg],[data-gok],[data-mgel],[data-mterug],[data-mweg],[data-mhist]');if(!b)return;
  if(b.dataset.pdfdeel){pdfDeel(+b.dataset.pdfdeel);return}
  if(b.dataset.pushaan){b.disabled=true;b.textContent='Even geduld…';S.pushWeg=0;save();await pushAan();route(1);return}
