@@ -662,13 +662,14 @@ async function tijdKlik(e){const b=e.target.closest('[data-tijd],[data-tdicht],[
   if(v==D.tijd.aanvang&&t==D.tijd.einde){v=null;t=null}}
  b.disabled=true;try{await rpc('speeltijd_kiezen',{dagen,van_min:v,tot_min:t})}catch(x){b.disabled=false;return}
  tijdDicht();route(1);toast((v==null?'Opgeslagen: je kunt de hele middag':`Opgeslagen: ${hm(v)} tot ${hm(t)}`)+(dagen.length>1?` (${dagen.length} speeldagen)`:'')+'. De wedstrijdleider ziet het meteen.')}
+let geladen=false; // pas na het laden mag de startpagina opnieuw getekend worden (anders kort het welkomscherm)
 async function start(){app.innerHTML='<p class="mu" style="text-align:center;margin-top:40px">Even laden...</p>';
  try{await load()}catch(e){rFout('De gegevens konden niet worden opgehaald. Controleer je internet en probeer het opnieuw.');return}
  if(TOK&&!S.me){try{localStorage.removeItem('mz-tok')}catch(e){}app.innerHTML='<h1>Deze link werkt niet</h1><div class="card">Vraag de wedstrijdleider om je persoonlijke link opnieuw te sturen.</div>';return}
- route();
+ geladen=true;route();
  sb.channel('mz').on('postgres_changes',{event:'*',schema:'public',table:'uitslagen'},opnieuw).on('postgres_changes',{event:'*',schema:'public',table:'indeling_afwezig'},opnieuw).on('postgres_changes',{event:'*',schema:'public',table:'indeling_vast'},opnieuw).on('postgres_changes',{event:'*',schema:'public',table:'afwezig'},opnieuw).on('postgres_changes',{event:'*',schema:'public',table:'indeling'},opnieuw).on('postgres_changes',{event:'*',schema:'public',table:'nieuws'},opnieuw).on('postgres_changes',{event:'*',schema:'public',table:'speeltijd'},opnieuw).subscribe();
 }
-if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{}).finally(()=>pushCheck().then(()=>{if(!location.hash||/^#(home)?$/.test(location.hash))route(1)}));
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{}).finally(()=>pushCheck().then(()=>{if(geladen&&(!location.hash||/^#(home)?$/.test(location.hash)))route(1)}));
 pushGezien();
 addEventListener('hashchange',()=>route());
 start();
