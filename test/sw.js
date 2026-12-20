@@ -3,7 +3,9 @@ self.addEventListener('install', e => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
-  e.respondWith(fetch(e.request).catch(() => caches.match(e.request)));
+  // de pagina zelf altijd vers ophalen (niet uit de browsercache van GitHub, die tot 10 minuten oud kan zijn)
+  const vers = e.request.mode === 'navigate' ? fetch(e.request.url, { cache: 'no-cache', credentials: 'same-origin' }) : fetch(e.request);
+  e.respondWith(vers.catch(() => caches.match(e.request)));
 });
 self.addEventListener('push', e => {
   let d = {};
