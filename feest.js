@@ -5,6 +5,8 @@
 // Eén welkomstscherm per dag; tik ergens (of wacht een paar seconden) en de app gaat gewoon verder.
 // Bekijken op een andere dag: zet ?feest=kerst (of jaarwisseling, nieuwjaar, pasen, jarig, nog) achter de link.
 (function () {
+  // logo naast feest.js, ook als het scorebord (map scorebord/) dit bestand laadt
+  const LOGO = new URL('logo.png', (document.currentScript && document.currentScript.src) || location.href).href;
   const pad = n => String(n).padStart(2, '0');
   const dag = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
 
@@ -90,7 +92,7 @@
 
   function inhoud(soort, o) {
     const jaar = new Date().getFullYear() + (new Date().getMonth() === 11 ? 1 : 0);
-    const logo = `<img class="fl" src="logo.png" alt="’t Mazzeltje">`;
+    const logo = `<img class="fl" src="${LOGO}" alt="’t Mazzeltje">`;
     if (soort === 'kerst') return `${logo}<b class="f3"><span>Fijne</span><span>kerstdagen</span></b>
       <div class="ft">en een goede jaarwisseling!</div><div class="fn">Namens iedereen van ’t Mazzeltje 🎄</div>`;
     if (soort === 'jaarwisseling') return `${logo}<b class="f3"><span>Een fijne</span><span>jaarwisseling!</span></b>
