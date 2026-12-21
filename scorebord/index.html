@@ -96,7 +96,7 @@ textarea{width:100%;min-height:7em}
 .tijdwijz{background:#e6edf9;border-left:5px solid var(--blue);border-radius:10px;padding:10px 14px;margin:8px 0}.tijdwijz ul{margin:6px 0 8px;padding-left:22px}
 .tijdwaarsch{background:#fde3d6;color:#8a2a05;border-radius:10px;padding:10px 14px;margin:8px 0}.tijdok{background:#e7f6ea;color:#14672a;border-radius:10px;padding:8px 14px;margin:8px 0;font-weight:700}
 table.pairs tr.nietpast td{background:#fff1ea}table.pairs .x{padding:0 3px;font-size:11px}table.pairs .vrijcel{white-space:normal;max-width:46em}table.pairs .vrijcel select{max-width:100%}table.pairs .vrijcel .btn{white-space:normal;text-align:left}table.pairs .small{font-size:12.5px}
-.btn .bal{margin-right:.4em}.bal.geel{background:radial-gradient(circle at 33% 30%,#fff 0 9%,#ffe66b 22%,#f2c200 62%,#8a6a00 100%)}
+.btn .bal{margin-right:.4em}.slkaart .slqr svg{width:100%;height:auto;display:block;border:1px solid var(--ln)}.bal.geel{background:radial-gradient(circle at 33% 30%,#fff 0 9%,#ffe66b 22%,#f2c200 62%,#8a6a00 100%)}
 .zebra tbody tr:nth-child(even) td{background:#f2f6fd}.zebra tbody tr:nth-child(even) td.gp{background:#fff2a6}.zebra td.gp{background:#fffbd6}
 .kal{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px;margin:12px 0}.mnd{background:#f6f8fd;border-radius:10px;padding:8px 10px}.mnd b{text-transform:capitalize;color:var(--navy);display:block;margin-bottom:6px}
 .dt{display:inline-flex;flex-direction:column;align-items:center;margin:2px;padding:3px 6px;border-radius:7px;font-size:12px;line-height:1.15;min-width:52px}.dt small{font-weight:800;font-size:10.5px;opacity:.75}.dt.d1{background:#dbe5fb;color:var(--navy)}.dt.d2{background:#fff3a6;color:#5a4500}
@@ -681,6 +681,7 @@ async function onlineSync(){if(!ON.token||!ON.ok||isTV)return;if(onBusy){onAgain
    const sg=JSON.stringify(mh);if(sg!==ON.mhSig){await sb('rpc/leider_moyhist',{t:ON.token,d:mh});ON.mhSig=sg}}
   catch(e){if(!ON.wwtFout)ON.wwtFout=/leider_moyhist|schema cache|function/i.test(e.message)?'Moyennes per seizoen staan nog niet in de app: voer eerst stap 05-wwt.sql uit in Supabase':'Moyennes: '+e.message}
   try{const vj=S.players.filter(p=>/^\d{4}-\d\d-\d\d$/.test(p.geb||'')).map(p=>[p.id,p.geb.slice(5)]),sg=JSON.stringify(vj);if(sg!==ON.vjSig){await sb('rpc/leider_verjaardagen',{t:ON.token,d:vj});ON.vjSig=sg}}catch(e){} // verjaardagen voor de app (stil overslaan als 15-verjaardag.sql er nog niet is)
+  try{await slZet(false)}catch(e){}
   try{const TR=await sb('speeltijd?select=lid,n,van,tot'),m={},ND2={};S.matches.forEach(x=>ND2[x.n]=x.d);TR.forEach(x=>m[x.lid+'-'+x.n]=[x.van,x.tot]);
    const oud=S.tijdApp||{},nw=[];for(const k of new Set([...Object.keys(m),...Object.keys(oud)]))if(JSON.stringify(m[k]||null)!==JSON.stringify(oud[k]||null)){const[id,n]=k.split('-').map(Number);if(P(id)&&ND2[n]&&ND2[n]>=today())nw.push(naam(id)+' '+(m[k]?`kan op ${dtk(ND2[n])} van ${hm(m[k][0])} tot ${hm(m[k][1])}`:`kan op ${dtk(ND2[n])} weer de hele middag`))}
    if(nw.length&&S.tijdSync)toast('📱 Uit de app: '+nw.slice(0,4).join(' · ')+(nw.length>4?` (en nog ${nw.length-4})`:''));if(nw.length)veranderd=true;S.tijdApp=m;S.tijdSync=1;if(nw.length&&checkAlles().length){veranderd=true;onAgain=true}
@@ -1094,7 +1095,37 @@ function rMoyHist(){const H=S.moyHist,ss=Object.keys(H).filter(k=>k!=S.seizoen).
  <tr><th>Deel 1</th><th>Deel 2</th><th>Volgend<br>seizoen</th>${ss.map(()=>'<th>Deel 1</th><th>Deel 2</th>').join('')}</tr></thead><tbody>
  ${S.players.map(p=>`<tr class="${p.actief?'':'dim'}"><td class="n">${esc(p.name)}</td><td><input type="number" step="0.01" min="0" data-ed="moy1" data-id="${p.id}" value="${p.moy1??''}" class="mi"></td><td><input type="number" step="0.01" min="0" data-ed="moy2" data-id="${p.id}" value="${p.moy2??''}" placeholder="${fm(moy2auto(p))}" title="Leeg = automatisch: ${fm(moy2auto(p))}" class="mi"></td><td class="gp" style="text-align:center">${eindMoy(p)==null?'':fm(eindMoy(p))}</td>
   ${ss.map(k=>[0,1].map(d=>`<td><input type="number" step="0.01" min="0" data-mh="${esc(k)}" data-id="${p.id}" data-d="${d}" value="${((H[k]||{})[p.id]||[])[d]??''}" class="mi"></td>`).join('')).join('')}</tr>`).join('')}
- </tbody></table></div><p class="note">Huidig seizoen: deel 1 is het moyenne waarmee je begint. Deel 2 leeg laten = automatisch (het grijze getal), berekend over deel 1 met de percentages hierboven. “Volgend seizoen” wordt berekend over het hele seizoen (deel 1 en deel 2 samen) en verandert mee zolang er gespeeld wordt; bij het starten van een nieuw seizoen wordt dit het moyenne voor deel 1. Afgerond: t/m ,50 naar beneden, vanaf ,51 naar boven. Het minimum moyenne (${S.minMoy}) geldt altijd, in deel 1 én deel 2: wie lager staat, speelt met ${S.minMoy}. Vul je zelf een getal in, dan geldt dat getal. Vul hier de moyennes van eerdere seizoenen in. </p>`}
+ </tbody></table></div><p class="note">Huidig seizoen: deel 1 is het moyenne waarmee je begint. Deel 2 leeg laten = automatisch (het grijze getal), berekend over deel 1 met de percentages hierboven. “Volgend seizoen” wordt berekend over het hele seizoen (deel 1 en deel 2 samen) en verandert mee zolang er gespeeld wordt; bij het starten van een nieuw seizoen wordt dit het moyenne voor deel 1. Afgerond: t/m ,50 naar beneden, vanaf ,51 naar boven. Het minimum moyenne (${S.minMoy}) geldt altijd, in deel 1 én deel 2: wie lager staat, speelt met ${S.minMoy}. Vul je zelf een getal in, dan geldt dat getal. Vul hier de moyennes van eerdere seizoenen in. </p>${slKaart()}`;slToon()}
+// ---------- spelerslijst voor de Biljartteller-app (17-spelerslijst.sql) ----------
+// Zelfde opbouw als de lijst die Biljartteller Manager op spelerslijst.nl zet: per lid twee regels (alle spelsoorten en libre).
+function slDeel(){const t=today(),m=S.matches.find(x=>x.d&&x.d>=t);return m?(m.n>S.split?2:1):(S.matches.some(x=>x.n>S.split&&x.d&&x.d<t)?2:1)}
+function slLijst(){const dl=slDeel(),n=dl==2?S.split+1:S.split,lijst=qrLijst(n),
+  q=v=>/[",\r\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v,
+  L=S.players.filter(p=>p.actief).sort((a,b)=>a.name.localeCompare(b.name,'nl')).map(p=>({id:p.id,naam:qrNm(p.name),tmc:+qrTmc(moyFor(p,n))}));
+ const r=['bond,organisatie,klasse,lidnr,naam,clubnaam,teamnaam,teamleider,nieuwe,reserve,spelsoort,tmc,dtmc,moy'];
+ L.forEach(x=>['','libre'].forEach(sp=>r.push(`,${q(lijst)},,${x.id},"${x.naam.replace(/"/g,'""')}",,all,,X,,${sp},${x.tmc},,${x.tmc}`)));
+ return{dl,lijst,L,csv:r.join('\n')+'\n'}}
+const slUrl=k=>`${SB_URL}/rest/v1/rpc/bt_lijst?id=${k}&apikey=${SB_KEY}`;
+let SLF='';
+async function slZet(knop){if(!ON.token||!ON.ok){if(knop)toast('Koppel eerst het scorebord met de app (Beheer → 📱 Koppeling met de app)',1);return}
+ const x=slLijst();if(!x.L.length)return;if(!knop&&ON.slKey&&ON.slSig===x.csv)return;
+ const b=knop&&$('[data-a=slzet]');if(b)b.disabled=true;
+ try{const k=await sb('rpc/leider_spelerslijst',{t:ON.token,d:x.csv});ON.slKey=k;ON.slSig=x.csv;ON.slTijd=Date.now();SLF='';onSave();if(knop)toast('De spelerslijst staat online ('+x.L.length+' spelers)')}
+ catch(e){SLF=/leider_spelerslijst|schema cache|function/i.test(e.message)?'Dit werkt pas als 17-spelerslijst.sql in Supabase is uitgevoerd.':'Online zetten lukte niet: '+e.message;if(knop)toast(SLF,1)}
+ finally{if(b)b.disabled=false;slToon()}}
+function slKopie(){if(!ON.slKey)return;navigator.clipboard.writeText(slUrl(ON.slKey)).then(()=>toast('Link gekopieerd'),()=>toast('Kopiëren lukte niet',1))}
+function slKaart(){return`<div class="card slkaart" style="margin-top:14px"><b><i class="bal geel"></i> Spelerslijst voor Biljartteller</b><div id="slin"></div></div>`}
+function slToon(){const el=$('#slin');if(!el)return;const x=slLijst(),bij=ON.slKey&&ON.slSig===x.csv;
+ if(!ON.token||!ON.ok){el.innerHTML='<p>Koppel eerst het scorebord met de app (Beheer → 📱 Koppeling met de app). Dan zet het scorebord de spelerslijst online en krijg je hier de QR-code voor de Biljartteller.</p>';return}
+ el.innerHTML=`<p class="note" style="margin:.4em 0">Lijst <b>${esc(x.lijst)}</b>: ${x.L.length} actieve spelers met de TMC van deel ${x.dl}. Zelfde naam als op de QR-codes per partij.</p>
+ ${SLF?`<p class="dn">${esc(SLF)}</p>`:''}
+ ${ON.slKey?`<div style="display:flex;gap:18px;align-items:flex-start;flex-wrap:wrap"><div class="slqr" style="width:min(260px,60vw)">${qrSvg(slUrl(ON.slKey))}</div>
+  <div style="flex:1;min-width:260px"><p style="margin-top:0"><b>Op de tablet:</b> Biljartteller → Spelerslijsten → QR-knop onderaan → scan deze code. Of kopieer de link en plak hem in het vak “Link”.</p>
+  <p>${bij?'✅ De online lijst is bijgewerkt'+(ON.slTijd?' ('+new Date(ON.slTijd).toLocaleString('nl-NL',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+')':'')+'.':'⏳ Er is iets veranderd; de lijst wordt bij de volgende koppeling bijgewerkt, of druk op de knop.'}
+  Verander je een moyenne of komt er een speler bij, dan gaat dat vanzelf mee. Druk daarna op de tablet bij Spelerslijsten op <b>Update</b>. De QR-code blijft hetzelfde.</p>
+  <div class="bar"><button class="btn" data-a="slzet">Nu bijwerken</button><button class="btn" data-a="slkopie">📋 Link kopiëren</button></div></div></div>`
+ :`<div class="bar"><button class="btn pri" data-a="slzet">Spelerslijst online zetten en QR-code maken</button></div>`}
+ <details style="margin-top:8px"><summary class="note">Wie staan erin?</summary><div class="wrap"><table class="zebra" style="width:auto"><thead><tr><th class="l">Naam</th><th>Lidnr.</th><th>TMC</th></tr></thead><tbody>${x.L.map(p=>`<tr><td class="l">${esc(p.naam)}</td><td>${p.id}</td><td>${p.tmc}</td></tr>`).join('')}</tbody></table></div></details>`}
 function rWachtwoord(){$('#bh').innerHTML=`<h2>Wachtwoord voor Beheer</h2><div class="card"><div class="bar"><label>Nieuw wachtwoord <input type="text" id="npw" style="width:12em"></label><button class="btn pri" data-a="setpw">Opslaan</button></div><p class="note">Het wachtwoord houdt nieuwsgierige spelers weg bij de spelerslijst en instellingen. Het is geen echte beveiliging: wie verstand van computers heeft, kan het bestand toch openen.</p></div>`}
 
 /* ---------- nieuws ---------- */
@@ -1150,7 +1181,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button');i
  else if(a=='logout'){const f=()=>{bhOpen=false;tab='stand';render()};if(eerstOpslaan(f))f()}
  else if(a=='vrsave')await vraagKlaar(true);else if(a=='vrlater')await vraagKlaar(false);else if(a=='nood')noodDownload();else if(a=='gebrnu')rGebruik();else if(a=='linksnu'){LINKS=null;rLinks()}else if(a=='wknu'){WKL=null;rKrant()}else if(a=='dagvers'){DAGB=null;rOpslaan()}else if(a=='dagalles'){dagAlles=true;rOpslaan()}
  else if(a=='setpw'){const v=$('#npw').value.trim();if(!v){toast('Vul een wachtwoord in',1);return}S.pin=v;save();toast('Wachtwoord gewijzigd');$('#npw').value=''}
- else if(a=='addss'){const v=$('#nss').value.trim();if(!v){toast('Vul een seizoen in, bijvoorbeeld 2024-2025',1);return}if(v==S.seizoen||S.moyHist[v]){toast('Dat seizoen staat er al',1);return}S.moyHist[v]={};save();render()}
+ else if(a=='slzet')slZet(true);else if(a=='slkopie')slKopie();else if(a=='addss'){const v=$('#nss').value.trim();if(!v){toast('Vul een seizoen in, bijvoorbeeld 2024-2025',1);return}if(v==S.seizoen||S.moyHist[v]){toast('Dat seizoen staat er al',1);return}S.moyHist[v]={};save();render()}
  else if(a=='afwadd'){const id=+$('#afp').value,van=$('#afv').value,tot=$('#aft').value;if(!id||!van){toast('Kies een speler en een datum',1);return}if(tot&&tot<van){toast('“Tot en met” ligt vóór “Van”',1);return}
   S.afw.push({k:Date.now(),id,van,tot:tot||'',reden:$('#afr').value.trim()});save();render();toast(naam(id)+' afgemeld'+(verplaatsKansen().some(v=>v.e.b==id)?'. Kijk bovenaan: er is een voorstel om een vooruit gespeelde uitslag te verplaatsen.':''))}
  else if(a=='printleden')printLeden();
