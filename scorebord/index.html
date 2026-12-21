@@ -185,6 +185,7 @@ body.tvwin.fsd #tvgo{display:none}
  .pg th{text-align:center;background:var(--navy)!important;color:#fff!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
  .pg tr:last-child td{border-bottom:1px solid #7d8bb5}
  .pg td.vak{height:30px;min-width:60px}
+ .pg table.wtw th,.pg table.wtw td{padding:5px 4px}.pg table.wtw td.vak{min-width:40px}.pg table.wtw td.l small{white-space:normal}
  .pg tr.sub td{font-weight:700;background:#fff8b3!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
  .pg .meld{border:2px solid var(--navy);border-radius:6px;padding:6px 10px;margin:8px 0;font-weight:700;font-size:12pt}
  .pg p{margin:6px 0}
@@ -1374,7 +1375,7 @@ function printAfw(){const t=today(),L=S.afw.filter(a=>(a.tot||a.van)>=t).sort((a
 function printInd(n){const I=ind(n),pr=pairsOf(I),vr=vrijOf(I),m=M(n),af=(I&&I.afwezig)||[],cel=id=>`<td class="l"><b>${esc(naam(id))}</b></td><td>${fm(moyFor(P(id),n))}</td><td class="vak"></td><td class="vak"></td>`;
  const TP=pr.length?planning(n,pr):null;doPrint(`<div class="pg">${pHead('Wie speelt tegen wie',`Interne competitie ${esc(S.seizoen)} · ${dtl(m.d)}`)}
  <div class="meld">Uitslagen invullen bij: wedstrijd ${n} – ${dtl(m.d)}</div>
- <table><thead><tr><th>Partij</th><th>Speler</th><th>Te maken</th><th>Gemaakt</th><th>H.S.</th><th>Tegenstander</th><th>Te maken</th><th>Gemaakt</th><th>H.S.</th></tr></thead><tbody>
+ <table class="wtw"><thead><tr><th>Partij</th><th>Speler</th><th>Te maken</th><th>Gemaakt</th><th>H.S.</th><th>Tegenstander</th><th>Te maken</th><th>Gemaakt</th><th>H.S.</th></tr></thead><tbody>
  ${pr.map(([a,b],i)=>`<tr><td>${i+1}${TP?`<br><small>± ${hm(TP[i].st)}</small>`:''}</td>${cel(a)}${cel(b)}</tr>`).join('')}${vr?`<tr><td></td>${cel(vr)}<td class="l"><i>Tegenstander volgt:</i></td><td></td><td class="vak"></td><td class="vak"></td></tr>`:''}${extraOf(I).map(e=>`<tr><td>${e.m?'inhaal':'extra'}</td>${cel(e.a)}<td class="l"><b>${esc(naam(e.b))}</b><br><small>${e.m?`${e.m<n?'inhaal':'vooruit'} voor wedstr. ${e.m}, ${dtk(M(e.m).d)}`:'uitslag niet genoteerd'}</small></td><td>${e.m?fm(moyFor(P(e.b),e.m)):''}</td><td class="vak"></td><td class="vak"></td></tr>`).join('')}</tbody></table>
  ${af.length?`<p><b>Afwezig:</b> ${af.map(id=>esc(naam(id))).join(', ')}</p>`:''}
  <p style="margin-top:14px;color:#555">Tafel maakt niet uit: wie klaar is, laat de volgende partij beginnen.</p></div>`)}
