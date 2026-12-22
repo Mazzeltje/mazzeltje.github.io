@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Sponsorshow – 't Mazzeltje</title>
+<style>
+  :root{
+    --goud:#f5c84c; --goud2:#ffe9a3; --rood:#c8102e; --groen:#0f6b3a;
+    --nacht1:#12285a; --nacht2:#060d22;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{width:100%;height:100%;overflow:hidden;background:var(--nacht2);cursor:none;
+    font-family:"Segoe UI",Roboto,Arial,sans-serif;color:#fff}
+  #bg{position:fixed;inset:0;
+    background:
+      radial-gradient(ellipse 80% 60% at 50% 35%, rgba(70,120,220,.35), transparent 70%),
+      radial-gradient(ellipse at 50% 120%, #1d3d7a 0%, var(--nacht1) 35%, var(--nacht2) 80%);}
+  canvas#sneeuw{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:5}
+
+  /* lichtjessnoer */
+  #snoer{position:fixed;top:0;left:0;width:100%;height:9vh;z-index:6;pointer-events:none}
+  .lamp{animation:twinkel 1.6s ease-in-out infinite alternate}
+  @keyframes twinkel{0%{opacity:.35}100%{opacity:1}}
+
+  /* kop */
+  header{position:fixed;top:6.5vh;left:0;right:0;display:flex;align-items:center;justify-content:center;gap:3vw;z-index:7}
+  .clublogo{height:12vh;padding:1.2vh 1.6vh;background:#fff;border-radius:2vh;
+    box-shadow:0 0 0 .5vh var(--goud),0 0 4vh rgba(245,200,76,.6);animation:zweef 6s ease-in-out infinite}
+  .clublogo img{height:100%;display:block}
+  .titel{text-align:center;line-height:1}
+  .titel .t1{font-family:Georgia,"Times New Roman",serif;font-style:italic;font-weight:700;font-size:8vh;
+    background:linear-gradient(180deg,var(--goud2),var(--goud) 55%,#c8902a);-webkit-background-clip:text;background-clip:text;color:transparent;
+    filter:drop-shadow(0 .4vh .6vh rgba(0,0,0,.5)) drop-shadow(0 0 2vh rgba(245,200,76,.35))}
+  .titel .t2{margin-top:1vh;font-size:3vh;letter-spacing:.6vh;text-transform:uppercase;color:#dbe6ff}
+  @keyframes zweef{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-1vh) rotate(2deg)}}
+
+  /* podium */
+  #podium{position:fixed;left:0;right:0;top:27vh;height:52vh;perspective:180vh;perspective-origin:50% 40%;z-index:8}
+  .kaart{position:absolute;left:50%;top:50%;width:min(78vw,120vh);height:44vh;margin-left:calc(min(78vw,120vh)/-2);margin-top:-22vh;
+    transform-style:preserve-3d;will-change:transform,opacity}
+  .wieg{width:100%;height:100%;transform-style:preserve-3d;animation:wieg 9s ease-in-out infinite}
+  @keyframes wieg{0%,100%{transform:rotateY(-9deg) rotateX(4deg)}50%{transform:rotateY(9deg) rotateX(-3deg)}}
+  .vlak{position:absolute;inset:0;border-radius:3vh;background:#fff;overflow:hidden;
+    display:flex;align-items:center;justify-content:center;padding:4vh 5vw;
+    box-shadow:0 0 0 .8vh var(--goud),0 0 0 1.4vh var(--rood),0 4vh 8vh rgba(0,0,0,.6),0 0 10vh rgba(245,200,76,.35);
+    backface-visibility:hidden}
+  .vlak>img{width:100%;height:100%;object-fit:contain;display:block}
+  .vlak .duo{display:flex;align-items:center;gap:3vw;height:100%;max-width:100%}
+  .vlak .duo img{height:90%;width:auto;min-width:0;max-width:62%;object-fit:contain}
+  /* glans */
+  .vlak::after{content:"";position:absolute;top:-50%;left:-60%;width:40%;height:200%;
+    background:linear-gradient(90deg,transparent,rgba(255,255,255,.75),transparent);transform:rotate(20deg);
+    animation:glans 4.5s ease-in-out infinite;mix-blend-mode:overlay}
+  @keyframes glans{0%,55%{left:-60%}100%{left:130%}}
+  /* hulstje in de hoeken */
+  .hulst{position:absolute;width:11vh;height:11vh;z-index:2;transform:translateZ(3vh)}
+  .hulst.lb{left:-4vh;top:-4.5vh}
+  .hulst.ro{right:-4vh;bottom:-4.5vh;transform:translateZ(3vh) rotate(180deg)}
+  .achterkant{transform:rotateY(180deg);background:linear-gradient(135deg,var(--rood),#7d0a1c)}
+  .achterkant::before{content:"";position:absolute;inset:0;
+    background:repeating-linear-gradient(45deg,transparent 0 3vh,rgba(255,255,255,.08) 3vh 6vh)}
+
+  #naam{position:fixed;left:0;right:0;top:79vh;text-align:center;z-index:8;font-size:5.2vh;font-weight:700;
+    text-shadow:0 .4vh 1vh rgba(0,0,0,.6),0 0 3vh rgba(120,170,255,.5);letter-spacing:.1vh;transition:opacity .6s, transform .6s}
+  #naam small{display:block;font-size:2.6vh;font-weight:400;color:var(--goud2);margin-top:.6vh;letter-spacing:.3vh;text-transform:uppercase}
+  #naam.weg{opacity:0;transform:translateY(2vh)}
+
+  /* sneeuwheuvels */
+  #heuvels{position:fixed;left:0;bottom:0;width:100%;height:11vh;z-index:6;pointer-events:none}
+
+  /* puntjes */
+  #punten{position:fixed;bottom:2.2vh;left:0;right:0;display:flex;justify-content:center;gap:1.4vh;z-index:9}
+  #punten i{width:1.4vh;height:1.4vh;border-radius:50%;background:rgba(18,40,90,.35);transition:all .4s}
+  #punten i.aan{background:var(--rood);box-shadow:0 0 1.2vh var(--rood);transform:scale(1.4)}
+
+  #tip{position:fixed;bottom:1vh;right:1.5vw;font-size:1.6vh;color:rgba(20,40,80,.55);z-index:9;transition:opacity 1s}
+  .ster{position:fixed;z-index:4;width:.5vh;height:.5vh;border-radius:50%;background:#fff;animation:fonkel 3s ease-in-out infinite}
+  @keyframes fonkel{0%,100%{opacity:.15}50%{opacity:1}}
+
+  /* kerstversiering alleen in de kerstperiode */
+  body:not(.kerst) #snoer,body:not(.kerst) #sneeuw,body:not(.kerst) #heuvels,body:not(.kerst) .hulst,body:not(.kerst) .ster{display:none}
+  body:not(.kerst) .vlak{box-shadow:0 0 0 .8vh var(--goud),0 4vh 8vh rgba(0,0,0,.6),0 0 10vh rgba(245,200,76,.3)}
+  body:not(.kerst) #punten i{background:rgba(255,255,255,.3)}
+  body:not(.kerst) #punten i.aan{background:var(--goud);box-shadow:0 0 1.2vh var(--goud)}
+  /* rustig bewegende lichtvlekken voor de rest van het jaar */
+  .licht{position:fixed;border-radius:50%;pointer-events:none;z-index:1;will-change:transform;background:radial-gradient(circle,rgba(245,200,76,.20),transparent 65%)}
+  .licht.a{width:90vh;height:90vh;left:-20vh;top:30vh;animation:drijf 26s ease-in-out infinite alternate}
+  .licht.b{width:110vh;height:110vh;right:-30vh;top:-30vh;background:radial-gradient(circle,rgba(90,150,255,.28),transparent 65%);animation:drijf 34s ease-in-out infinite alternate-reverse}
+  @keyframes drijf{0%{transform:translate(0,0)}100%{transform:translate(35vw,-18vh)}}
+  body.kerst .licht{display:none}
+  #leeg{position:fixed;left:10vw;right:10vw;top:42vh;text-align:center;font-size:4vh;z-index:8}
+</style>
+</head>
+<body>
+<div id="bg"></div><div class="licht a"></div><div class="licht b"></div>
+<svg id="snoer" viewBox="0 0 1000 90" preserveAspectRatio="none"></svg>
+<canvas id="sneeuw"></canvas>
+
+<header>
+  <div class="clublogo"><img src="logo.png" alt="'t Mazzeltje"></div>
+  <div class="titel">
+    <div class="t1" id="t1">Onze sponsoren</div>
+    <div class="t2" id="t2">Biljartvereniging ’t Mazzeltje</div>
+  </div>
+  <div class="clublogo" style="animation-delay:-3s"><img src="logo.png" alt=""></div>
+</header>
+
+<div id="podium"></div><div id="leeg" hidden></div>
+<div id="naam" class="weg"></div>
+
+<svg id="heuvels" viewBox="0 0 1000 160" preserveAspectRatio="none">
+  <defs>
+    <linearGradient id="hg1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#dfe9ff"/><stop offset="1" stop-color="#aac0ee"/></linearGradient>
+    <linearGradient id="hg2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#d6e2fb"/></linearGradient>
+  </defs>
+  <path d="M0 80 Q120 30 260 70 T520 60 T780 55 T1000 70 V160 H0Z" fill="url(#hg1)"/>
+  <g fill="#0f5132">
+    <path d="M70 75 l18 -48 l18 48z M78 55 l10 -34 l10 34z"/>
+    <path d="M880 68 l16 -42 l16 42z M887 50 l9 -30 l9 30z"/>
+    <path d="M930 72 l12 -32 l12 32z"/>
+    <path d="M30 80 l10 -26 l10 26z"/>
+  </g>
+  <path d="M0 110 Q160 70 340 100 T700 95 T1000 105 V160 H0Z" fill="url(#hg2)"/>
+</svg>
+
+<div id="punten"></div>
+<div id="tip">Klik of druk op OK voor volledig scherm</div>
+
+<script>
+// De sponsoren komen uit het scorebord (Beheer > Kabelkrant & nieuws), via Supabase (18-sponsorshow.sql).
+// Zonder internet draait de show door met de laatst geladen sponsoren.
+const VOORBEELD=null;   // alleen gevuld in het losse voorbeeldbestand
+const SB_URL='https://breujpesrlwhzkfmpeym.supabase.co',SB_KEY='sb_publishable_-Sxmwrp5BKOIzwbZytki1Q_Uh0KVUwD',BEWAAR='mazz-sponsorshow';
+const CLUBLOGO='logo.png';
+// kerst: vanzelf van 15 t/m 31 december (?kerst=1 of ?kerst=0 om te bekijken)
+function isKerst(){const q=new URLSearchParams(location.search).get('kerst');if(q=='1'||q=='0')return q=='1';const d=new Date();return d.getMonth()==11&&d.getDate()>=15}
+
+/* ---------- hulst (SVG) ---------- */
+const HULST = `<svg viewBox="0 0 100 100"><g>
+ <path d="M50 52 C35 30 18 34 8 22 C14 36 4 40 10 50 C20 46 28 56 50 52Z" fill="#167a3e" stroke="#0b4d26" stroke-width="2"/>
+ <path d="M50 52 C68 34 82 40 94 30 C88 44 98 48 90 58 C80 52 70 62 50 52Z" fill="#1b8a47" stroke="#0b4d26" stroke-width="2"/>
+ <circle cx="44" cy="56" r="9" fill="#d3112f"/><circle cx="57" cy="58" r="9" fill="#e0193a"/><circle cx="50" cy="46" r="9" fill="#c40e2a"/>
+ <circle cx="41" cy="53" r="2.5" fill="#fff" opacity=".7"/><circle cx="54" cy="55" r="2.5" fill="#fff" opacity=".7"/><circle cx="47" cy="43" r="2.5" fill="#fff" opacity=".7"/>
+</g></svg>`;
+
+/* ---------- lichtjessnoer ---------- */
+(function(){
+  const s=document.getElementById('snoer');const kl=['#ff3b3b','#ffd23b','#3bff7a','#3bb0ff','#ff7af0'];
+  let d='M0 10';const n=10;for(let i=0;i<n;i++){const x0=i*100;d+=` Q${x0+50} 70 ${x0+100} 10`;}
+  let h=`<path d="${d}" fill="none" stroke="#1b2a1b" stroke-width="2.5"/>`;
+  for(let i=0;i<n;i++){for(let j=1;j<=4;j++){const t=j/5,x0=i*100;
+    const x=(1-t)*(1-t)*x0+2*(1-t)*t*(x0+50)+t*t*(x0+100),y=(1-t)*(1-t)*10+2*(1-t)*t*70+t*t*10;
+    const c=kl[(i*4+j)%kl.length];const del=((i*7+j*3)%10)/5;
+    h+=`<g class="lamp" style="animation-delay:-${del}s"><ellipse cx="${x}" cy="${y+9}" rx="11" ry="14" fill="${c}" opacity=".35"/>
+      <rect x="${x-2.5}" y="${y-1}" width="5" height="5" fill="#333"/><ellipse cx="${x}" cy="${y+9}" rx="4.5" ry="7" fill="${c}"/></g>`;}}
+  s.innerHTML=h;
+  for(let i=0;i<40;i++){const e=document.createElement('div');e.className='ster';
+    e.style.left=Math.random()*100+'vw';e.style.top=(9+Math.random()*55)+'vh';e.style.animationDelay=(-Math.random()*3)+'s';
+    const g=Math.random()*.4+.2;e.style.width=e.style.height=g+'vh';document.body.appendChild(e);}
+})();
+
+/* ---------- sneeuw ---------- */
+(function(){
+  const c=document.getElementById('sneeuw'),x=c.getContext('2d');let W,H,v=[];
+  function maat(){W=c.width=innerWidth;H=c.height=innerHeight;}
+  maat();addEventListener('resize',maat);
+  for(let i=0;i<140;i++)v.push({x:Math.random(),y:Math.random(),r:Math.random()*2.6+.6,s:Math.random()*.6+.25,w:Math.random()*6.28});
+  let vorige=performance.now();
+  function teken(nu){if(!document.body.classList.contains('kerst')){setTimeout(()=>requestAnimationFrame(teken),5000);return}const dt=Math.min(50,nu-vorige)/16;vorige=nu;x.clearRect(0,0,W,H);
+    for(const f of v){f.y+=f.s*f.r*.0009*dt;f.w+=.01*dt;f.x+=Math.sin(f.w)*.0004*dt;
+      if(f.y>1.02){f.y=-.02;f.x=Math.random();}
+      x.beginPath();x.arc(f.x*W,f.y*H,f.r*H/900,0,6.283);x.fillStyle=`rgba(255,255,255,${.35+f.r/5})`;x.fill();}
+    requestAnimationFrame(teken);}
+  requestAnimationFrame(teken);
+})();
+
+/* ---------- 3D-overgangen ---------- */
+const UIT={
+  draai:  [{transform:'translateZ(0) rotateY(0)',opacity:1},{transform:'translateZ(-40vh) rotateY(-180deg)',opacity:0}],
+  kubus:  [{transform:'translateX(0) translateZ(0) rotateY(0)',opacity:1},{transform:'translateX(-70vw) translateZ(-60vh) rotateY(-90deg)',opacity:0}],
+  zoom:   [{transform:'translateZ(0) rotateZ(0)',opacity:1},{transform:'translateZ(60vh) rotateZ(25deg) scale(1.3)',opacity:0}],
+  deur:   [{transform:'rotateX(0)',opacity:1,transformOrigin:'50% 100%'},{transform:'rotateX(-95deg)',opacity:0,transformOrigin:'50% 100%'}],
+  tol:    [{transform:'translateY(0) rotateX(0)',opacity:1},{transform:'translateY(-80vh) rotateX(140deg)',opacity:0}],
+};
+const IN={
+  draai:  [{transform:'translateZ(-40vh) rotateY(180deg)',opacity:0},{transform:'translateZ(10vh) rotateY(-12deg)',opacity:1,offset:.75},{transform:'translateZ(0) rotateY(0)',opacity:1}],
+  kubus:  [{transform:'translateX(70vw) translateZ(-60vh) rotateY(90deg)',opacity:0},{transform:'translateX(0) translateZ(0) rotateY(0)',opacity:1}],
+  zoom:   [{transform:'translateZ(-400vh) rotateZ(-540deg)',opacity:0},{transform:'translateZ(8vh) rotateZ(6deg)',opacity:1,offset:.8},{transform:'translateZ(0) rotateZ(0)',opacity:1}],
+  deur:   [{transform:'rotateX(95deg)',opacity:0,transformOrigin:'50% 0%'},{transform:'rotateX(-14deg)',opacity:1,transformOrigin:'50% 0%',offset:.7},{transform:'rotateX(0)',opacity:1,transformOrigin:'50% 0%'}],
+  tol:    [{transform:'translateY(80vh) rotateX(-140deg)',opacity:0},{transform:'translateY(-3vh) rotateX(8deg)',opacity:1,offset:.75},{transform:'translateY(0) rotateX(0)',opacity:1}],
+};
+const SOORTEN=Object.keys(IN);
+
+/* ---------- gegevens ---------- */
+const goed=d=>d&&Array.isArray(d.logos)?{sec:Math.min(60,Math.max(4,+d.sec||8)),logos:d.logos.filter(l=>l&&/^data:image\/(png|jpeg|webp|gif);base64,/.test(l.u)).map(l=>({u:l.u,n:String(l.n||'').slice(0,60)}))}:null;
+let stand=null,versie='';
+if(VOORBEELD)stand=goed(VOORBEELD);
+else try{const b=JSON.parse(localStorage.getItem(BEWAAR));stand=goed(b&&b.d);if(stand)versie=b.v||''}catch(e){}
+async function haal(){if(VOORBEELD)return;
+  try{const c=new AbortController(),tm=setTimeout(()=>c.abort(),20000);
+    const r=await fetch(SB_URL+'/rest/v1/rpc/sponsorshow_haal',{method:'POST',signal:c.signal,cache:'no-store',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:JSON.stringify({sinds:versie})});
+    const j=r.ok?await r.json():null;clearTimeout(tm);
+    if(j&&j.data){const n=goed(j.data);if(n){stand=n;versie=j.versie;try{localStorage.setItem(BEWAAR,JSON.stringify({v:versie,d:j.data}))}catch(e){}if(!huidig)volgende()}}
+  }catch(e){}   // geen internet: gewoon doordraaien
+  if(!huidig)leeg();
+}
+
+/* ---------- dia's ---------- */
+const podium=document.getElementById('podium'),naam=document.getElementById('naam'),punten=document.getElementById('punten'),leegEl=document.getElementById('leeg');
+function leeg(){leegEl.textContent='Nog geen sponsoren geladen. Controleer de wifi, of voeg logo’s toe in het scorebord.';leegEl.hidden=false}
+function dias(){const k=isKerst(),nu=new Date();
+  return[{club:true,naam:k?'Fijne feestdagen!':'Welkom bij ’t Mazzeltje',sub:k?`en een gelukkig ${nu.getFullYear()+1} – ’t Mazzeltje`:'Met dank aan onze sponsoren'}].concat(stand?stand.logos:[])}
+function kies(){const k=isKerst();document.body.classList.toggle('kerst',k)}
+kies();
+
+function maakKaart(d){
+  const k=document.createElement('div');k.className='kaart';
+  k.innerHTML=`<div class="wieg"><div class="vlak"><img alt=""></div><div class="hulst lb">${HULST}</div><div class="hulst ro">${HULST}</div></div>`;
+  k.querySelector('.vlak img').src=d.club?CLUBLOGO:d.u;
+  k.querySelector('.wieg').style.animationDelay=(-Math.random()*9)+'s';
+  return k;
+}
+let nr=-1,huidig=null,laatsteSoort='',klok=0;
+function volgende(){clearTimeout(klok);
+  if(!stand||!stand.logos.length){if(huidig){huidig.remove();huidig=null;naam.classList.add('weg');punten.innerHTML=''}leeg();return}   // haal() start de show weer
+  leegEl.hidden=true;kies();
+  const D=dias();nr=(nr+1)%D.length;const d=D[nr];
+  if(punten.children.length!=D.length)punten.innerHTML=D.map(()=>'<i></i>').join('');
+  let soort;do{soort=SOORTEN[Math.floor(Math.random()*SOORTEN.length)];}while(soort===laatsteSoort);laatsteSoort=soort;
+  naam.classList.add('weg');
+  const wacht=huidig?650:200;
+  if(huidig){const oud=huidig;oud.animate(UIT[soort],{duration:1100,easing:'cubic-bezier(.55,0,.8,.4)',fill:'forwards'}).onfinish=()=>oud.remove();setTimeout(()=>oud.remove(),3000)}
+  const k=maakKaart(d);k.style.opacity=0;podium.appendChild(k);huidig=k;
+  setTimeout(()=>{k.style.opacity='';k.animate(IN[soort],{duration:1700,easing:'cubic-bezier(.2,.7,.3,1)',fill:'backwards'});},wacht);
+  setTimeout(()=>{const sm=document.createElement('small');
+    if(d.club){naam.textContent=d.naam;sm.textContent=d.sub}else if(d.n){naam.textContent=d.n;sm.textContent='bedankt voor uw steun!'}else naam.textContent='Bedankt voor uw steun!';
+    if(sm.textContent)naam.appendChild(sm);naam.classList.remove('weg');},1900);
+  [...punten.children].forEach((p,i)=>p.classList.toggle('aan',i===nr));
+  klok=setTimeout(volgende,stand.sec*1000);
+}
+if(stand)volgende();
+haal();setInterval(haal,5*60*1000);
+// scherm wakker houden waar dat kan
+async function wakker(){try{if(navigator.wakeLock&&document.visibilityState=='visible')await navigator.wakeLock.request('screen')}catch(e){}}
+wakker();document.addEventListener('visibilitychange',wakker);
+// elke nacht om 4 uur opnieuw laden (nieuwste versie van de pagina), alleen als er internet is
+let dag=new Date().toDateString();
+setInterval(async()=>{const n=new Date();if(VOORBEELD||n.getHours()<4||n.toDateString()==dag)return;
+  try{const r=await fetch('logo.png?'+Date.now(),{cache:'no-store'});if(r.ok){dag=n.toDateString();location.reload()}}catch(e){}},10*60*1000);
+if(!VOORBEELD&&'serviceWorker'in navigator&&location.protocol=='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+
+/* ---------- volledig scherm ---------- */
+document.addEventListener('click',()=>{const e=document.documentElement;
+  if(!document.fullscreenElement&&e.requestFullscreen)e.requestFullscreen().catch(()=>{});});
+setTimeout(()=>document.getElementById('tip').style.opacity=0,12000);
+</script>
+</body>
+</html>

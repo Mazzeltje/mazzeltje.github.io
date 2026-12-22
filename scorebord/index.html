@@ -683,6 +683,7 @@ async function onlineSync(){if(!ON.token||!ON.ok||isTV)return;if(onBusy){onAgain
   catch(e){if(!ON.wwtFout)ON.wwtFout=/leider_moyhist|schema cache|function/i.test(e.message)?'Moyennes per seizoen staan nog niet in de app: voer eerst stap 05-wwt.sql uit in Supabase':'Moyennes: '+e.message}
   try{const vj=S.players.filter(p=>/^\d{4}-\d\d-\d\d$/.test(p.geb||'')).map(p=>[p.id,p.geb.slice(5)]),sg=JSON.stringify(vj);if(sg!==ON.vjSig){await sb('rpc/leider_verjaardagen',{t:ON.token,d:vj});ON.vjSig=sg}}catch(e){} // verjaardagen voor de app (stil overslaan als 15-verjaardag.sql er nog niet is)
   try{await slZet(false)}catch(e){}
+  try{await spZet(false)}catch(e){}
   try{const TR=await sb('speeltijd?select=lid,n,van,tot'),m={},ND2={};S.matches.forEach(x=>ND2[x.n]=x.d);TR.forEach(x=>m[x.lid+'-'+x.n]=[x.van,x.tot]);
    const oud=S.tijdApp||{},nw=[];for(const k of new Set([...Object.keys(m),...Object.keys(oud)]))if(JSON.stringify(m[k]||null)!==JSON.stringify(oud[k]||null)){const[id,n]=k.split('-').map(Number);if(P(id)&&ND2[n]&&ND2[n]>=today())nw.push(naam(id)+' '+(m[k]?`kan op ${dtk(ND2[n])} van ${hm(m[k][0])} tot ${hm(m[k][1])}`:`kan op ${dtk(ND2[n])} weer de hele middag`))}
    if(nw.length&&S.tijdSync)toast('📱 Uit de app: '+nw.slice(0,4).join(' · ')+(nw.length>4?` (en nog ${nw.length-4})`:''));if(nw.length)veranderd=true;S.tijdApp=m;S.tijdSync=1;if(nw.length&&checkAlles().length){veranderd=true;onAgain=true}
@@ -939,10 +940,11 @@ function printLeden(){const ks=LCOL.filter(([k])=>S.ledenPrint.includes(k)),L=S.
  setTimeout(()=>st.remove(),3000)}
 
 function rKrant(){const k=S.krant;$('#bh').innerHTML=`<h2>Kabelkrant (sponsorlogo’s onderin de tv)</h2>
- <div class="card"><div class="logos">${k.logos.map((u,i)=>`<div><img src="${u}" alt=""><div class="r"><button class="btn" data-lg="up" data-i="${i}">◀</button><button class="btn" data-lg="down" data-i="${i}">▶</button><button class="btn del" data-lg="del" data-i="${i}">Weg</button></div></div>`).join('')||'<i class="mu">Nog geen logo’s</i>'}</div>
+ <div class="card"><div class="logos">${k.logos.map((u,i)=>`<div><img src="${u}" alt=""><input data-spn="${i}" value="${esc(spNaam(u))}" placeholder="Naam sponsor" maxlength="60" style="width:150px"><div class="r"><button class="btn" data-lg="up" data-i="${i}">◀</button><button class="btn" data-lg="down" data-i="${i}">▶</button><button class="btn del" data-lg="del" data-i="${i}">Weg</button></div></div>`).join('')||'<i class="mu">Nog geen logo’s</i>'}</div>
  <div class="bar"><button class="btn pri" data-a="logo">+ Logo’s toevoegen</button>
  <label>Snelheid <input type="number" min="20" max="400" data-kr="snelheid" value="${k.snelheid}" style="width:5em"></label></div>
- <p class="note">Logo’s worden in kleur getoond, net als bij het WWT-scorebord.</p></div>
+ <p class="note">Logo’s worden in kleur getoond, net als bij het WWT-scorebord. De naam komt alleen in de sponsorshow te staan.</p></div>
+ ${spKaart()}
  <h2>TV: tijd per scherm</h2><div class="card"><div class="bar"><label>Stand <input type="number" min="1" max="600" data-kr="tStand" value="${k.tStand}" style="width:4.5em"> sec</label>
  <label>Wie tegen wie – speeldag zelf <input type="number" min="0" max="600" data-kr="tVandaag" value="${k.tVandaag}" style="width:4.5em"> sec</label>
  <label>Wie tegen wie – volgende speeldag <input type="number" min="0" max="600" data-kr="tVolgend" value="${k.tVolgend}" style="width:4.5em"> sec</label>
@@ -953,7 +955,7 @@ function rKrant(){const k=S.krant;$('#bh').innerHTML=`<h2>Kabelkrant (sponsorlog
  <p><label><input type="checkbox" data-kr="wwtBalk" ${k.wwtBalk!==false?'checked':''}> <b>Volgende WWT-wedstrijd van ’t Mazzeltje rechts in de nieuwsbalk</b></label>${wwtBalk()?` <span class="note">(nu: ${esc(wwtTxt(wwtBalk()))})</span>`:''}</p>
  <p><b>Automatisch nieuws</b> <span class="note">(vink aan wat op de tv komt)</span></p><div class="chk">${NCAT.map(([c,l])=>`<label><input type="checkbox" data-kc="${c}" ${k.cat[c]?'checked':''}>${l}</label>`).join('')}</div>
  <p><b>Eigen berichten</b> <span class="note">(één bericht per regel)</span><textarea data-kr="nieuws" placeholder="Bijvoorbeeld: Dinsdag 22 december kerstbiljart!">${esc(k.nieuws)}</textarea></p>
- <p class="note">Nu op de tv:</p><ul>${nieuws().map(t=>`<li>${balHtml(t)}</li>`).join('')||'<li class="mu">geen berichten, de nieuwsregel is verborgen</li>'}</ul></div><div id="wkblok"></div>`;welkomVul()}
+ <p class="note">Nu op de tv:</p><ul>${nieuws().map(t=>`<li>${balHtml(t)}</li>`).join('')||'<li class="mu">geen berichten, de nieuwsregel is verborgen</li>'}</ul></div><div id="wkblok"></div>`;welkomVul();spToon()}
 
 
 /* ---------- WWT-competitie ---------- */
@@ -1127,6 +1129,25 @@ function slToon(){const el=$('#slin');if(!el)return;const x=slLijst(),bij=ON.slK
   <div class="bar"><button class="btn" data-a="slzet">Nu bijwerken</button><button class="btn" data-a="slkopie">📋 Link kopiëren</button></div></div></div>`
  :`<div class="bar"><button class="btn pri" data-a="slzet">Spelerslijst online zetten en QR-code maken</button></div>`}
  <details style="margin-top:8px"><summary class="note">Wie staan erin?</summary><div class="wrap"><table class="zebra" style="width:auto"><thead><tr><th class="l">Naam</th><th>Lidnr.</th><th>TMC</th></tr></thead><tbody>${x.L.map(p=>`<tr><td class="l">${esc(p.naam)}</td><td>${p.id}</td><td>${p.tmc}</td></tr>`).join('')}</tbody></table></div></details>`}
+// ---------- sponsorshow op de tv's (18-sponsorshow.sql) ----------
+const SP_URL='https://mazzeltje.github.io/sponsors/';
+// de naam hoort bij het plaatje zelf, zodat hij meegaat als je de volgorde verandert
+const spKey=u=>{let h=5381;for(let i=0;i<u.length;i++)h=(h*33^u.charCodeAt(i))>>>0;return h.toString(36)+'-'+u.length};
+const spNaam=u=>(S.krant.namen||{})[spKey(u)]||'';
+const spData=()=>({sec:Math.min(60,Math.max(4,+S.krant.spSec||8)),logos:S.krant.logos.map(u=>({u,n:spNaam(u).trim()}))});
+const spSig=d=>spKey(JSON.stringify(d));
+let SPF='';
+async function spZet(knop){if(!ON.token||!ON.ok){if(knop)toast('Koppel eerst het scorebord met de app (Beheer → 📱 Koppeling met de app)',1);return}
+ const d=spData(),sg=spSig(d);if(!knop&&(ON.spSig===sg||!d.logos.length&&!ON.spSig))return;
+ try{await sb('rpc/leider_sponsorshow',{t:ON.token,d});ON.spSig=sg;ON.spTijd=Date.now();SPF='';onSave();if(knop)toast('De sponsorshow is bijgewerkt ('+d.logos.length+' logo’s)')}
+ catch(e){SPF=/leider_sponsorshow|schema cache|function/i.test(e.message)?'Dit werkt pas als 18-sponsorshow.sql in Supabase is uitgevoerd.':'Bijwerken lukte niet: '+e.message;if(knop)toast(SPF,1)}
+ finally{spToon()}}
+function spKaart(){return`<h2>Sponsorshow op de tv’s</h2><div class="card"><p style="margin-top:0">De logo’s hierboven komen om de beurt groot in beeld op de sponsorpagina. Verander je hier iets, dan gaat het vanzelf mee. De tv neemt het binnen ongeveer 5 minuten over.</p>
+ <div class="bar"><label>Per sponsor <input type="number" min="4" max="60" data-kr="spSec" value="${+S.krant.spSec||8}" style="width:4.5em"> sec</label>
+ <a class="btn" href="${SP_URL}" target="_blank" rel="noopener">▶ Sponsorshow bekijken</a><button class="btn" data-a="spzet">Nu bijwerken</button></div><div id="spin"></div></div>`}
+function spToon(){const el=$('#spin');if(!el)return;
+ el.innerHTML=!ON.token||!ON.ok?'<p class="note">Koppel eerst het scorebord met de app (Beheer → 📱 Koppeling met de app).</p>'
+ :SPF?`<p class="dn">${esc(SPF)}</p>`:`<p class="note">${ON.spSig===spSig(spData())?'✅ De sponsorshow is bijgewerkt'+(ON.spTijd?' ('+new Date(ON.spTijd).toLocaleString('nl-NL',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+')':'')+'.':'⏳ Er is iets veranderd; dat gaat vanzelf mee bij de volgende koppeling, of druk op “Nu bijwerken”.'}</p>`}
 function rWachtwoord(){$('#bh').innerHTML=`<h2>Wachtwoord voor Beheer</h2><div class="card"><div class="bar"><label>Nieuw wachtwoord <input type="text" id="npw" style="width:12em"></label><button class="btn pri" data-a="setpw">Opslaan</button></div><p class="note">Het wachtwoord houdt nieuwsgierige spelers weg bij de spelerslijst en instellingen. Het is geen echte beveiliging: wie verstand van computers heeft, kan het bestand toch openen.</p></div>`}
 
 /* ---------- nieuws ---------- */
@@ -1182,7 +1203,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button');i
  else if(a=='logout'){const f=()=>{bhOpen=false;tab='stand';render()};if(eerstOpslaan(f))f()}
  else if(a=='vrsave')await vraagKlaar(true);else if(a=='vrlater')await vraagKlaar(false);else if(a=='nood')noodDownload();else if(a=='gebrnu')rGebruik();else if(a=='linksnu'){LINKS=null;rLinks()}else if(a=='wknu'){WKL=null;rKrant()}else if(a=='dagvers'){DAGB=null;rOpslaan()}else if(a=='dagalles'){dagAlles=true;rOpslaan()}
  else if(a=='setpw'){const v=$('#npw').value.trim();if(!v){toast('Vul een wachtwoord in',1);return}S.pin=v;save();toast('Wachtwoord gewijzigd');$('#npw').value=''}
- else if(a=='slzet')slZet(true);else if(a=='slkopie')slKopie();else if(a=='addss'){const v=$('#nss').value.trim();if(!v){toast('Vul een seizoen in, bijvoorbeeld 2024-2025',1);return}if(v==S.seizoen||S.moyHist[v]){toast('Dat seizoen staat er al',1);return}S.moyHist[v]={};save();render()}
+ else if(a=='slzet')slZet(true);else if(a=='spzet')spZet(true);else if(a=='slkopie')slKopie();else if(a=='addss'){const v=$('#nss').value.trim();if(!v){toast('Vul een seizoen in, bijvoorbeeld 2024-2025',1);return}if(v==S.seizoen||S.moyHist[v]){toast('Dat seizoen staat er al',1);return}S.moyHist[v]={};save();render()}
  else if(a=='afwadd'){const id=+$('#afp').value,van=$('#afv').value,tot=$('#aft').value;if(!id||!van){toast('Kies een speler en een datum',1);return}if(tot&&tot<van){toast('“Tot en met” ligt vóór “Van”',1);return}
   S.afw.push({k:Date.now(),id,van,tot:tot||'',reden:$('#afr').value.trim()});save();render();toast(naam(id)+' afgemeld'+(verplaatsKansen().some(v=>v.e.b==id)?'. Kijk bovenaan: er is een voorstel om een vooruit gespeelde uitslag te verplaatsen.':''))}
  else if(a=='printleden')printLeden();
@@ -1231,6 +1252,7 @@ document.addEventListener('input',e=>{const t=e.target,D=t.dataset;
  if(D.id&&D.k!=null&&tab=='invoer'){const id=+D.id,nn=+D.n||sel,R=(S.results[nn]=S.results[nn]||{}),r=[...(R[id]||[null,null])];r[+D.k]=t.value===''?null:Math.max(0,parseInt(t.value)||0);
   if(r[0]==null&&r[1]==null)delete R[id];else R[id]=r;const tr=t.closest('tr');tr.classList.toggle('ok',[...tr.querySelectorAll('input[data-k="0"]')].every(i=>i.value!==''));tr.querySelectorAll('input').forEach(i=>i.classList.toggle('bad',r[0]!=null&&r[1]!=null&&r[1]>r[0]));save();clearTimeout(window._h);window._h=setTimeout(head,500)}
  else if(D.ed&&D.ed!='actief'&&D.ed!='wwt'&&D.ed!='leider'){const p=P(D.id),k=D.ed,v=t.value;if(k=='moy1')p.moy1=v===''?null:+v;else if(k=='moy2')p.moy2=v===''?null:+v;else if(k=='sinds')p.sinds=v===''?'':+v;else p[k]=v;if(k=='voornaam'||k=='achternaam')p.name=(p.voornaam+' '+p.achternaam).trim();save()}
+ else if(D.spn!=null){const u=S.krant.logos[+D.spn];if(u){(S.krant.namen=S.krant.namen||{})[spKey(u)]=t.value;save()}}
  else if(D.kr&&t.type!='checkbox'){S.krant[D.kr]=D.kr=='nieuws'?t.value:+t.value;save()}
  else if(D.g){const g=genInit();g[D.g]=D.g=='split'?(t.value===''?'':+t.value):t.value;save()}
  else if(D.gd!=null){const g=genInit(),d=+D.gd;g.dagen=g.dagen.filter(x=>x!=d);if(t.checked)g.dagen.push(d);save();render()}
