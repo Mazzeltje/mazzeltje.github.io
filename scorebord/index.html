@@ -1343,7 +1343,7 @@ function qrMaak(n){const I=ind(n),pr=pairsOf(I),TP=pr.length?planning(n,pr):null
 function qrOpen(n,k){QR={n,k,i:0,L:qrMaak(n).filter(x=>!k||x.k==k)};if(!QR.L.length){toast('Er staan nog geen partijen klaar',1);return}
  const b=$('#wa');b.innerHTML=`<div class="wabox qrbox"><h2><i class="bal geel"></i>QR-codes voor Biljartteller</h2><div id="qrin"></div>
  ${QR.L.length>1?'<div class="rij"><button class="btn" data-a="qrvor">◀ Vorige</button><button class="btn" data-a="qrvol">Volgende ▶</button></div>':''}
- <div class="rij" style="align-items:center"><label style="flex:1">Max. beurten <input type="number" id="qrbe" min="1" max="999" value="${qrBeurten()}" style="width:4.5em"></label><button class="btn pri" data-a="qrprint">🖨 ${QR.L.length>1?'Afdrukken (2 per A4)':'Deze partij afdrukken'}</button></div>
+ <div class="rij" style="align-items:center"><label style="flex:1">Max. beurten <input type="number" id="qrbe" min="1" max="999" value="${qrBeurten()}" style="width:4.5em"></label><select id="qrper" title="Hoeveel partijen op één A4"><option value="4" ${qrPer()==4?'selected':''}>4 per A4</option><option value="2" ${qrPer()==2?'selected':''}>2 per A4</option></select><button class="btn pri" data-a="qrprint">🖨 ${QR.L.length>1?'Afdrukken':'Deze partij afdrukken'}</button></div>
  <p class="note" style="margin:0">Op de tablet: Biljartteller → <b>Importeer partij</b> → scan de code. Elke partij krijgt een eigen nummer, dus scan een code maar één keer.</p>
  <div class="rij"><button class="btn" data-a="wadicht">Sluiten</button></div></div>`;b.classList.add('open');qrToon()}
 function qrToon(){const L=QR.L;QR.i=Math.max(0,Math.min(L.length-1,QR.i));const x=L[QR.i],el=$('#qrin');if(!el)return;
@@ -1353,15 +1353,24 @@ function qrToon(){const L=QR.L;QR.i=Math.max(0,Math.min(L.length-1,QR.i));const 
 document.addEventListener('change',e=>{if(e.target.id!='qrbe')return;const v=parseInt(e.target.value);if(!(v>0&&v<1000)){e.target.value=qrBeurten();return}
  localStorage.setItem('mz_qrbeurten',v);const i=QR.i;QR.L=qrMaak(QR.n).filter(x=>!QR.k||x.k==QR.k);QR.i=i;qrToon();toast('Max. beurten: '+v+'. De QR-codes zijn opnieuw gemaakt.')});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-qrrij]');if(b)qrOpen(indSel,b.dataset.qrrij)});
-function qrPrint(){const n=QR.n,m=M(n),L=QR.L,pag=[];for(let i=0;i<L.length;i+=2)pag.push(L.slice(i,i+2));
- const vak='<table class="qrv"><tr><th>Gemaakt</th><th>Hoogste serie</th></tr><tr><td></td><td></td></tr></table>',blok=x=>`<div class="qrk"><div class="qrt"><div><b>${esc(x.kop)}</b>${x.sub?' · '+esc(x.sub):''}<br><small>Wedstrijd ${n} – ${dtl(m.d)}</small></div><img src="${LOGO}"></div>
-  <div class="qrn"><div><b>${esc(naam(x.a))}</b><small>te maken ${+qrTmc(x.tm1)}</small>${vak}</div><i>tegen</i><div><b>${esc(naam(x.b))}</b><small>te maken ${+qrTmc(x.tm2)}</small>${vak}</div></div>
-  <div class="qrc">${x.svg}</div><p>Biljartteller → Importeer partij → scan deze code · max. ${x.beurten} beurten</p></div>`;
- doPrint(`<style>@media print{.pg.qrp{display:flex;flex-direction:column;height:276mm}.qrk{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:4mm 6mm;box-sizing:border-box}
+const qrPer=()=>localStorage.getItem('mz_qrper')=='2'?2:4;
+document.addEventListener('change',e=>{if(e.target.id=='qrper')localStorage.setItem('mz_qrper',e.target.value)});
+function qrPrint(){const n=QR.n,m=M(n),L=QR.L,per=qrPer(),pag=[];for(let i=0;i<L.length;i+=per)pag.push(L.slice(i,i+per));
+ const vier=per==4,vak=`<table class="qrv"><tr><th>Gemaakt</th><th>${vier?'H. serie':'Hoogste serie'}</th></tr><tr><td></td><td></td></tr></table>`,
+ blok=x=>`<div class="qrk"><div class="qrt"><div><b>${esc(x.kop)}</b>${x.sub?' · '+esc(x.sub):''}<br><small>${vier?`Wedstr. ${n} – ${dtk(m.d)}`:`Wedstrijd ${n} – ${dtl(m.d)}`}</small></div><img src="${LOGO}"></div>
+  <div class="qrn"><div><b>${esc(naam(x.a))}</b><small>te maken ${+qrTmc(x.tm1)}</small>${vak}</div>${vier?'':'<i>tegen</i>'}<div><b>${esc(naam(x.b))}</b><small>te maken ${+qrTmc(x.tm2)}</small>${vak}</div></div>
+  <div class="qrc">${x.svg}</div><p>Biljartteller → Importeer partij${vier?'':' → scan deze code'} · max. ${x.beurten} beurten</p></div>`;
+ const css2=`.pg.qrp{display:flex;flex-direction:column;height:276mm}.qrk{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:4mm 6mm;box-sizing:border-box}
  .qrk+.qrk{border-top:1.5px dashed #888}.qrt{width:100%;display:flex;justify-content:space-between;align-items:center;font-size:14pt;color:var(--navy)}.qrt small{font-size:10pt;color:#333}.qrt img{height:16mm}
  .qrn{width:100%;display:flex;align-items:center;justify-content:center;gap:8mm;text-align:center}.qrn div{flex:1}.qrn b{display:block;font-size:20pt;color:var(--navy)}.qrn small{font-size:11pt}.qrn i{font-size:12pt;color:#555}
- .qrc svg{width:62mm;height:62mm;display:block}.pg table.qrv{width:56mm;margin:2mm auto 0;table-layout:fixed}.pg table.qrv th{font-size:9pt;padding:2px}.pg table.qrv td{height:13mm}.qrk p{margin:0;font-size:10pt;color:#333}}</style>`+
- pag.map(p=>`<div class="pg qrp">${p.map(blok).join('')}${p.length<2?'<div class="qrk"></div>':''}</div>`).join(''))}
+ .qrc svg{width:62mm;height:62mm;display:block}.pg table.qrv{width:56mm;margin:2mm auto 0;table-layout:fixed}.pg table.qrv th{font-size:9pt;padding:2px}.pg table.qrv td{height:13mm}.qrk p{margin:0;font-size:10pt;color:#333}`,
+ css4=`.pg.qrp{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;height:276mm}.qrk{display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:3mm 4mm;box-sizing:border-box;border:0 dashed #888}
+ .qrk:nth-child(odd){border-right-width:1.5px}.qrk:nth-child(-n+2){border-bottom-width:1.5px}
+ .qrt{width:100%;display:flex;justify-content:space-between;align-items:center;font-size:11pt;color:var(--navy)}.qrt small{font-size:8.5pt;color:#333}.qrt img{height:10mm}
+ .qrn{width:100%;display:flex;gap:3mm;text-align:center}.qrn>div{flex:1;display:flex;flex-direction:column}.qrn>div table{margin-top:auto!important}.qrn b{display:block;font-size:12.5pt;color:var(--navy);line-height:1.15}.qrn small{font-size:9pt}
+ .pg table.qrv{width:100%;margin:1.5mm 0 0;table-layout:fixed}.pg table.qrv th{font-size:8pt;padding:1px}.pg table.qrv td{height:10mm}
+ .qrc svg{width:60mm;height:60mm;display:block}.qrk p{margin:0;font-size:8pt;color:#333}`;
+ doPrint(`<style>@media print{${vier?css4:css2}}</style>`+pag.map(q=>`<div class="pg qrp">${q.map(blok).join('')}${'<div class="qrk"></div>'.repeat(per-q.length)}</div>`).join(''))}
 function printMx(){const ids=S.players.filter(p=>p.actief).map(p=>p.id),C=pairCounts(-1);
  doPrint(`<div class="pg land">${pHead('Hoe vaak tegen elkaar gespeeld',`Interne competitie ${esc(S.seizoen)} · deel 2 · stand van ${dtl(today())}`)}
  <table class="pmx"><thead><tr><th></th>${ids.map(id=>`<th class="v"><div>${esc(naam(id))}</div></th>`).join('')}</tr></thead><tbody>
