@@ -143,7 +143,7 @@ body.tv #tv{display:flex;flex-direction:column;height:100vh;color:#fff}
 .tvt tbody tr:nth-child(odd) td{background:#fff}.tvt tbody tr:nth-child(even) td{background:#e4ecfb}.tvt tbody tr:nth-child(odd) td.gp{background:#fff6b8}.tvt tbody tr:nth-child(even) td.gp{background:#ffe866}
 .tvt tbody tr:nth-child(-n+3) td.n{color:#0b1f6b}
 .tvt .pn{width:calc(var(--rh,4.4vh)*.8);height:calc(var(--rh,4.4vh)*.8);font-size:calc(var(--rh,4.4vh)*.44)}
-.tvt .tvv td.vs{font-size:calc(var(--rh,4.4vh)*.36);color:#6b7699}.tvt .tvv td.uit{font-weight:800}.tvt .tvv tr.kl td.uit{color:#0a7a32}.tvt .tvv td small{font-size:.6em;color:#6b7699}.tvt .tvv i.tv2{color:#6b7699;font-weight:600}
+.tvt .tvv td.vs{font-size:calc(var(--rh,4.4vh)*.36);color:#6b7699}.tvt .tvv.nu th,.tvt .tvv.nu td{padding-left:.45vw;padding-right:.45vw}.tvt .tvv td.bt{font-weight:700;white-space:nowrap}.tvt .tvv td.uit{font-weight:800}.tvt .tvv tr.kl td.uit{color:#0a7a32}.tvt .tvv td small{font-size:.6em;color:#6b7699}.tvt .tvv i.tv2{color:#6b7699;font-weight:600}
 .tvt .leeg{font-size:4vh;padding:6vh;text-align:center;color:#fff}
 #news{flex:none;height:6.5vh;background:var(--yel);color:var(--navy);display:flex;align-items:center;overflow:hidden;margin-top:1vh}
 #news .kn{flex:none;height:100%;display:flex;align-items:center;gap:.4vw;padding:0 1.6vw;background:var(--navy);color:var(--yel);font-weight:800;font-size:2.6vh;border:.4vh solid var(--yel)}
@@ -1470,15 +1470,16 @@ function tvSchermen(){const t=today(),heeft=m=>{const I=ind(m.n);return I&&(pair
 // schermen die de tv afwisselt, met hun tijd in seconden (0 = overslaan)
 function tvRij(){const k=S.krant,T=tvSchermen(),r=[];r.push(['stand',+k.tStand||10]);if(T.vandaag&&+k.tVandaag>0)r.push(['vandaag',+k.tVandaag]);if(T.volgend&&+k.tVolgend>0)r.push(['volgend',+k.tVolgend]);if(+k.tWwt>0&&wwtRang().length)r.push(['wwt',+k.tWwt]);return{r,T}}
 let tvMode='stand';
-function tvDrawVandaag(n){const I=ind(n),m=M(n),pr=pairsOf(I),vr=vrijOf(I),moy=(id,k)=>fm(moyFor(P(id),k));
+function tvDrawVandaag(n){const I=ind(n),m=M(n),pr=pairsOf(I),TP=pr.length?planning(n,pr):null,vr=vrijOf(I),moy=(id,k)=>fm(moyFor(P(id),k));
  const nu=m.d==today();$('#tvtitel').innerHTML=`${nu?'Wie speelt er vandaag tegen wie?':'Volgende speeldag: wie tegen wie?'}<small>Wedstrijd ${n} – ${dtl(m.d)}</small>`;
  const uc=(id,k)=>{if(!nu)return'';const r=res(k,id);return r&&r[0]!=null?`<td class="uit"><b>${r[0]}</b></td><td>${r[1]??''}</td><td class="gp">${f2(r[0]/moyFor(P(id),k)*10)}</td>`:'<td class="uit"></td><td></td><td class="gp"></td>'},
   klaar=(a,ka,b,kb)=>{const x=res(ka,a),y=b?res(kb,b):null;return x&&x[0]!=null&&(!b||(y&&y[0]!=null))};
- const rij=(nr,a,b,kb,extra)=>`<tr class="${klaar(a,n,b,kb)?'kl':''}"><td class="l">${nr}</td><td class="n">${esc(naam(a))}</td><td>${moy(a,n)}</td>${uc(a,n)}<td class="vs">tegen</td><td class="n">${b?esc(naam(b)):'<i class="tv2">tegenstander volgt</i>'}${extra?`<small> ${extra}</small>`:''}</td><td>${b?moy(b,kb):''}</td>${b?uc(b,kb):nu?'<td class="uit"></td><td></td><td class="gp"></td>':''}</tr>`;
- const R=[...pr.map(([a,b],i)=>rij(i+1,a,b,n)),...extraOf(I).map(e=>rij('+',e.a,e.b,e.m||n,e.m?(e.m<n?'inhaal':'vooruit'):'oefenpartij')),...(vr?[rij('',vr,null,n)]:[])];
+ const rij=(nr,a,b,kb,extra,st)=>`<tr class="${klaar(a,n,b,kb)?'kl':''}"><td class="l">${nr}</td>${TP?`<td class="l bt">${st!=null?'± '+hm(st):''}</td>`:''}<td class="n">${esc(naam(a))}</td><td>${moy(a,n)}</td>${uc(a,n)}<td class="vs">tegen</td><td class="n">${b?esc(naam(b)):'<i class="tv2">tegenstander volgt</i>'}${extra?`<small> ${extra}</small>`:''}</td><td>${b?moy(b,kb):''}</td>${b?uc(b,kb):nu?'<td class="uit"></td><td></td><td class="gp"></td>':''}</tr>`;
+ const R=[...pr.map(([a,b],i)=>rij(i+1,a,b,n,'',TP[i].st)),...extraOf(I).map(e=>rij('+',e.a,e.b,e.m||n,e.m?(e.m<n?'inhaal':'vooruit'):'oefenpartij')),...(vr?[rij('',vr,null,n)]:[])];
  $('#tv').style.setProperty('--rh',Math.min(6.2,62/Math.max(8,R.length))+'vh');
- $('#tvtab').innerHTML=`<table class="tvv"><thead><tr><th class="l">Partij</th><th class="l">Speler</th><th>Te<br>maken</th>${nu?'<th>Gemaakt</th><th>H.S.</th><th>Punten</th>':''}<th></th><th class="l">Tegenstander</th><th>Te<br>maken</th>${nu?'<th>Gemaakt</th><th>H.S.</th><th>Punten</th>':''}</tr></thead><tbody>${R.join('')}</tbody></table>`;
- const box=$('#tvtab'),th=box.querySelector('thead');if(th){const px=(box.clientHeight-th.offsetHeight-12)/R.length;$('#tv').style.setProperty('--rh',Math.min(innerHeight*.062,px)+'px')}}
+ $('#tvtab').innerHTML=`<table class="tvv${nu?" nu":""}"><thead><tr><th class="l">Partij</th>${TP?'<th class="l">Begint</th>':''}<th class="l">Speler</th><th>Te<br>maken</th>${nu?'<th>Gemaakt</th><th>H.S.</th><th>Punten</th>':''}<th></th><th class="l">Tegenstander</th><th>Te<br>maken</th>${nu?'<th>Gemaakt</th><th>H.S.</th><th>Punten</th>':''}</tr></thead><tbody>${R.join('')}</tbody></table>`;
+ const box=$('#tvtab'),th=box.querySelector('thead');if(th){const px=(box.clientHeight-th.offsetHeight-12)/R.length,tb=box.querySelector('table'),cs=getComputedStyle(box),br=box.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight);let rh=Math.min(innerHeight*.062,px);
+  const zet=()=>$('#tv').style.setProperty('--rh',rh+'px');zet();for(let i=0;i<10&&tb.offsetWidth>br+1;i++){rh*=.95;zet()}}}
 function tvDrawWwt(){const k=S.wwt.seizoen,X=wwtS(k),R=wwtRang(k),V=wwtVolg().slice(0,9),t=today();
  $('#tvtitel').innerHTML=`WWT-competitie ${esc(k)}<small>Westland Waterweg Trofee${X.na?' – '+esc(X.na):''}</small>`;
  $('#tvklok').textContent=klok();$('#tvdatum').textContent=new Date().toLocaleDateString('nl-NL',{weekday:'long',day:'numeric',month:'long'});
