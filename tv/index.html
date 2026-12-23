@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow">
+<title>Sponsorshow tv – ’t Mazzeltje</title>
+<style>html,body{margin:0;height:100%;background:#060d22;overflow:hidden;cursor:none}video{position:fixed;inset:0;width:100%;height:100%;object-fit:contain}
+#m{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font:4vh Arial,sans-serif;text-align:center}</style></head>
+<body><div id="m">De sponsorshow wordt geladen…</div><video id="v" muted autoplay loop playsinline></video>
+<script>
+// Proef: de sponsorshow als video in de browser van de tv. Kerstversie van 15 t/m 31 december.
+const v=document.getElementById('v'),m=document.getElementById('m'),d=new Date(),bestand=d.getMonth()==11&&d.getDate()>=15?'kerst.mp4':'gewoon.mp4';
+v.muted=true;
+v.addEventListener('playing',()=>m.style.display='none');
+const speel=()=>v.play().catch(()=>{});
+// eerst helemaal ophalen, dan draait de show door als de wifi wegvalt; lukt dat niet, dan rechtstreeks afspelen
+(async()=>{try{const r=await fetch(bestand);if(!r.ok)throw 0;v.src=URL.createObjectURL(await r.blob())}catch(e){v.src=bestand}speel()})();
+let fout=0;v.addEventListener('error',()=>{if(!v.src)return;m.style.display='flex';m.textContent=++fout<2?'Even opnieuw proberen…':'De sponsorshow kan niet worden geladen. Controleer de wifi.';setTimeout(()=>{v.src=bestand;speel()},fout<2?500:30000)});
+setInterval(()=>{if(v.paused&&v.src&&!v.error)speel()},5000);
+// OK-knop: volledig scherm, voor als de adresbalk in beeld blijft
+document.addEventListener('click',()=>{speel();const e=document.documentElement;if(!document.fullscreenElement&&e.requestFullscreen)e.requestFullscreen().catch(()=>{})});
+</script></body></html>
