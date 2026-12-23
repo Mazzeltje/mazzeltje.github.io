@@ -380,14 +380,14 @@ const pk=(a,b)=>a<b?a+'-'+b:b+'-'+a;
 // tijden in minuten na middernacht: 840 = 14:00
 const hm=m=>String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
 const tijdVan=(id,n)=>{const k=id+'-'+n;return k in S.tijdEigen?S.tijdEigen[k]:(S.tijdApp[k]||null)};
-const tijdVenster=(id,n)=>{const T=S.middag,x=tijdVan(id,n);return x?[Math.max(T.aanvang,x[0]),Math.min(T.einde,x[1])]:[T.aanvang,T.einde]};
+const tijdVenster=(id,n,oud)=>{const T=S.middag,x=oud&&id in oud?oud[id]:tijdVan(id,n);return x?[Math.max(T.aanvang,x[0]),Math.min(T.einde,x[1])]:[T.aanvang,T.einde]};
 const samenTijd=(a,b,n)=>{const x=tijdVenster(a,n),y=tijdVenster(b,n);return Math.min(x[1],y[1])-Math.max(x[0],y[0])};
 let tdOpen=false;document.addEventListener('toggle',e=>{if(e.target.matches&&e.target.matches('details.td'))tdOpen=e.target.open},true);
 const heeftTijden=(n,ids)=>ids.some(id=>tijdVan(id,n));
 const tijdTxt=(id,n)=>{const x=tijdVenster(id,n);return hm(x[0])+'–'+hm(x[1])};
 // ongeveer hoe laat begint elke partij? Partijen op volgorde; wie klaar is, laat de volgende beginnen (op het eerste vrije biljart)
-function planning(n,pr){const T=S.middag,tf=Array(Math.max(1,+T.tafels||1)).fill(T.aanvang);
- return pr.map(([a,b])=>{const x=tijdVenster(a,n),y=tijdVenster(b,n),i=tf.indexOf(Math.min(...tf)),st=Math.max(tf[i],x[0],y[0]),eind=Math.min(x[1],y[1]);tf[i]=st+T.duur;
+function planning(n,pr,oud){const T=S.middag,tf=Array(Math.max(1,+T.tafels||1)).fill(T.aanvang);
+ return pr.map(([a,b])=>{const x=tijdVenster(a,n,oud),y=tijdVenster(b,n,oud),i=tf.indexOf(Math.min(...tf)),st=Math.max(tf[i],x[0],y[0]),eind=Math.min(x[1],y[1]);tf[i]=st+T.duur;
   return{st,past:st+T.duur<=eind,kort:eind-Math.max(x[0],y[0])<T.duur,weg:x[1]<=y[1]?a:b,eind}})}
 // volgorde met speeltijden: wie het eerst weg moet, speelt het eerst; wie pas later kan, later
 function ordenTijd(n,pr,vo){const T=S.middag,tf=Array(Math.max(1,+T.tafels||1)).fill(T.aanvang),rest=pr.slice(),out=[],vp=(a,b)=>Math.max(vo(a),vo(b))>0?1:Math.min(vo(a),vo(b));
@@ -465,19 +465,37 @@ function bijwerken(n,oudSnap){const I=ind(n);if(!I||!pairsOf(I).length)return nu
  nieuw.forEach(([a,b])=>txt.push(`${naam(a)} speelt nu tegen ${naam(b)}`));
  if(bv!=null)txt.push(`${naam(bv)}: tegenstander volgt`);else if(oudVrij&&!best.some(p=>p.includes(oudVrij))&&!keep.some(p=>p.includes(oudVrij)))txt.push(`${naam(oudVrij)}: tegenstander volgt`);
  I.paren=pr;I.vrij=bv;I.los=[];return{txt,weg}}
-// tekst van het nieuwsbericht "speelschema aangepast" (zelfde als de knop in de app)
+// Wat is er anders dan in het schema van vóór de wijziging (I.wijz.van)? Wordt steeds opnieuw uitgerekend,
+// zodat het ook klopt als de wedstrijdleider daarna zelf nog een partij verschuift.
+function wijzVerschil(n){const I=ind(n),v=I&&I.wijz&&I.wijz.van;if(!v)return null;
+ const pr=pairsOf(I),pl=planning(n,pr),was={},nu=new Set(pr.map(([a,b])=>pk(a,b)));v.p.forEach(([a,b,st])=>was[pk(a,b)]=st);
+ const d={nieuw:[],tijd:[],gelijk:[],vrij:I.vrij!=null&&I.vrij!=v.vrij?naam(I.vrij):''};
+ pr.forEach(([a,b],i)=>{const x={wie:naam(a)+' – '+naam(b),a,b,st:pl[i].st,was:was[pk(a,b)]};(x.was==null?d.nieuw:x.was!=x.st?d.tijd:d.gelijk).push(x)});
+ d.zelfde=!d.nieuw.length&&v.p.every(([a,b])=>nu.has(pk(a,b)));
+ d.txt=[...d.nieuw.map(x=>`${naam(x.a)} speelt nu tegen ${naam(x.b)}, om ± ${hm(x.st)}`),...d.tijd.map(x=>`${x.wie} speelt nu om ± ${hm(x.st)} (was ${hm(x.was)})`),...(d.vrij?[d.vrij+': tegenstander volgt']:[])];
+ return d}
+const wijzTxt=n=>{const d=wijzVerschil(n),I=ind(n);return d?d.txt:(I&&I.wijz&&I.wijz.txt)||[]};
+function wijzRest(n){const d=wijzVerschil(n);if(!d)return'';const g=d.gelijk.map(x=>`${x.wie} (${hm(x.st)})`);
+ return[g.length?'Niet verschoven: '+(g.length>1?g.slice(0,-1).join(', ')+' en '+g[g.length-1]:g[0])+'.':'',d.zelfde?'Alle tegenstanders zijn gelijk gebleven.':''].filter(Boolean).join(' ')}
+// tekst van het nieuwsbericht "speelschema aangepast"
 const DGL=['zondag','maandag','dinsdag','woensdag','donderdag','vrijdag','zaterdag'],MNL=['januari','februari','maart','april','mei','juni','juli','augustus','september','oktober','november','december'];
-function wijzBericht(n){const m=M(n),x=new Date(m.d+'T12:00'),I=ind(n),t=(I&&I.wijz&&I.wijz.txt)||[];
- return{titel:`Let op: speelschema ${DGL[x.getDay()]} ${x.getDate()} ${MNL[x.getMonth()]} aangepast`,tekst:(t.length?t.join('. ')+'. ':'')+'Kijk bij Speeldag voor het nieuwe schema.'}}
+function wijzBericht(n){const m=M(n),x=new Date(m.d+'T12:00'),t=wijzTxt(n),v=wijzVerschil(n),blok=(kop,l)=>l.length?kop+':\n'+l.map(y=>'• '+y).join('\n'):'';
+ return{titel:`Let op: speelschema ${DGL[x.getDay()]} ${x.getDate()} ${MNL[x.getMonth()]} aangepast`,tekst:v?[v.zelfde?'De speeltijden zijn aangepast. Alle tegenstanders zijn gelijk gebleven.':'Het speelschema is aangepast.',
+  blok('Nieuwe partijen',v.nieuw.map(y=>hm(y.st)+'  '+y.wie)),blok('Nieuwe tijden',v.tijd.map(y=>`${hm(y.st)}  ${y.wie} (was ${hm(y.was)})`)),
+  blok('Tegenstander volgt',v.vrij?[v.vrij]:[]),blok('Niet veranderd',v.gelijk.map(y=>hm(y.st)+'  '+y.wie)),'Kijk bij Speeldag voor het hele schema.'].filter(Boolean).join('\n\n')
+  :(t.length?t.join('. ')+'. ':'')+'Kijk bij Speeldag voor het nieuwe schema.'}}
 let bijBezig=false;
 // na elke wijziging: voor de komende speeldagen met een indeling kijken of iemand zich heeft afgemeld, terugkomt of een andere tijd heeft
 function checkAlles(){if(bijBezig)return[];bijBezig=true;const uit=[];
  try{for(const m of S.matches){const n=m.n,I=S.indeling[n];if(!I||!pairsOf(I).length||!m.d||m.d<today()||Object.keys(S.results[n]||{}).length)continue;
   const cur=snapOf(n);if(!I.snap){I.snap=cur;continue}if(JSON.stringify(cur)===JSON.stringify(I.snap))continue;
   const oud=I.snap,af=Object.keys(oud).filter(id=>!(id in cur)).map(Number),bij=Object.keys(cur).filter(id=>!(id in oud)).map(Number),tijd=Object.keys(cur).filter(id=>id in oud&&JSON.stringify(oud[id])!==JSON.stringify(cur[id])).map(Number);
-  const r=bijwerken(n,oud);I.snap=cur;if(!r||!r.txt.length)continue;
+  const w0=I.wijz&&I.wijz.van&&!I.wijz.nieuws?I.wijz:null,oudP=pairsOf(I),oudT=planning(n,oudP,oud),van=w0?w0.van:{p:oudP.map(([a,b],i)=>[a,b,oudT[i].st]),vrij:I.vrij??null};
+  const r=bijwerken(n,oud);I.snap=cur;
   const waarom=[af.length?naam(af[0])+(af.length>1?` en ${af.length-1} ander${af.length>2?'en':''}`:'')+' afgemeld':'',bij.length?bij.map(naam).join(', ')+' speelt toch':'',tijd.length?tijd.map(naam).join(', ')+' andere tijd':''].filter(Boolean).join(', ');
-  I.wijz={t:Date.now(),waarom,txt:r.txt};uit.push(`wedstrijd ${n} (${dtk(m.d)}): `+r.txt.join(' · '))}}
+  const vorig=I.wijz;I.wijz={t:Date.now(),waarom:w0&&w0.waarom!=waarom?w0.waarom+', '+waarom:waarom,txt:[],van};
+  const txt=I.wijz.txt=wijzTxt(n);if(!txt.length){I.wijz=w0?null:vorig;continue}
+  uit.push(`wedstrijd ${n} (${dtk(m.d)}): `+txt.join(' · '))}}
  finally{bijBezig=false}
  if(uit.length)toast('🔄 Indeling bijgewerkt: '+uit.join(' — '));return uit}
 
@@ -869,7 +887,7 @@ function rIndeling(){if(indSel==null)indSel=eerstVolgende();
  <div class="card"><b>2. Maak een voorstel</b><div class="bar"><button class="btn pri" data-a="voorstel"><i class="bal"></i> Maak voorstel</button>${pr.length?`<button class="btn" data-a="printind">🖨 Formulier afdrukken</button><button class="btn" data-a="qrind" title="Per partij een QR-code om in de Biljartteller-app in te lezen (Importeer partij)"><i class="bal geel"></i>QR-codes Biljartteller</button><button class="btn wa" data-a="wa">📱 Versturen via WhatsApp</button><button class="btn" data-a="begint" title="Wie links staat begint. Draait de tweetallen zo dat het eerlijk afwisselt; de partijen zelf blijven staan.">⇄ Wie begint eerlijk verdelen</button><button class="btn" data-a="naarinvoer">Uitslagen invoeren</button><button class="btn del" data-a="wisind">Indeling wissen</button>`:''}</div>
  <p class="note">Het voorstel kiest tegenstanders die nog het minst tegen elkaar hebben gespeeld. Bij een oneven aantal is één speler vrij: iemand die al veel gespeeld heeft en de vorige keer niet vrij was. Wie liefst als eerste speelt staat bovenaan, wie liefst als laatste speelt onderaan. Spelers met een vaste dag, of die vooraf afwezig zijn gemeld (tabblad Afwezig / vakantie), staan al uitgevinkt. Vink je ze toch aan, dan doen ze mee. Druk nog eens op de knop voor een ander voorstel, of pas het hieronder zelf aan.</p>${heeftTijden(n,pres)?`<p class="note">🕑 Met speeltijden: spelers worden alleen tegen elkaar ingedeeld als ze samen genoeg tijd hebben voor een partij. Wie het eerst weg moet, speelt het eerst. Past iets niet, dan staat er een waarschuwing bij. Met ▲▼ schuif je een partij naar voren of naar achteren.</p>`:''}`;
  const TP=pr.length?planning(n,pr):null,mis=TP?TP.filter(x=>!x.past).length:0,metT=heeftTijden(n,pres);
- if(pr.length){h+=`${I.wijz&&I.wijz.txt.length?`<div class="tijdwijz"><b>🔄 Indeling vanzelf bijgewerkt</b> (${esc(I.wijz.waarom)}):<ul>${I.wijz.txt.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>De andere partijen zijn gebleven. <button class="btn wa" data-a="wa">📱 Nieuw schema versturen via WhatsApp</button> ${ON.token?(I.wijz.nieuws?`<button class="btn" disabled>✓ Nieuwsbericht staat in de app</button>`:`<button class="btn" data-wijznieuws="1" title="${esc(wijzBericht(indSel).titel+'\n'+wijzBericht(indSel).tekst)}">📰 Nieuwsbericht in de app plaatsen</button>`):''} <button class="btn" data-wijzok="1">OK, gezien</button></div>`:''}${mis?`<div class="tijdwaarsch">⚠️ <b>${mis} partij${mis>1?'en passen':' past'} niet</b> in de tijden die de spelers hebben opgegeven. Kijk hieronder bij de rode regels. Druk nog eens op <b>Maak voorstel</b>, verschuif de partij met ▲▼, of kies zelf een andere tegenstander.</div>`:TP&&metT?`<div class="tijdok">✅ Alle partijen passen in de opgegeven speeltijden.</div>`:''}<div class="wrap"><table class="pairs"><thead><tr><th class="l">Partij</th>${TP?'<th class="l">± Begint</th>':''}<th class="l">Speler (begint)</th><th></th><th class="l">Tegenstander</th><th class="l">Eerder tegen elkaar</th>${metT?'<th class="l">Speeltijden</th>':''}<th></th></tr></thead><tbody>
+ if(pr.length){h+=`${I.wijz&&wijzTxt(indSel).length?`<div class="tijdwijz"><b>🔄 Indeling vanzelf bijgewerkt</b> (${esc(I.wijz.waarom)}):<ul>${wijzTxt(indSel).map(t=>`<li>${esc(t)}</li>`).join('')}</ul>${wijzRest(indSel)?`<p style="margin:0 0 10px">${esc(wijzRest(indSel))}</p>`:''}<button class="btn wa" data-a="wa">📱 Nieuw schema versturen via WhatsApp</button> ${ON.token?(I.wijz.nieuws?`<button class="btn" disabled>✓ Nieuwsbericht staat in de app</button>`:`<button class="btn" data-wijznieuws="1" title="${esc(wijzBericht(indSel).titel+'\n'+wijzBericht(indSel).tekst)}">📰 Nieuwsbericht in de app plaatsen</button>`):''} <button class="btn" data-wijzok="1">OK, gezien</button></div>`:''}${mis?`<div class="tijdwaarsch">⚠️ <b>${mis} partij${mis>1?'en passen':' past'} niet</b> in de tijden die de spelers hebben opgegeven. Kijk hieronder bij de rode regels. Druk nog eens op <b>Maak voorstel</b>, verschuif de partij met ▲▼, of kies zelf een andere tegenstander.</div>`:TP&&metT?`<div class="tijdok">✅ Alle partijen passen in de opgegeven speeltijden.</div>`:''}<div class="wrap"><table class="pairs"><thead><tr><th class="l">Partij</th>${TP?'<th class="l">± Begint</th>':''}<th class="l">Speler (begint)</th><th></th><th class="l">Tegenstander</th><th class="l">Eerder tegen elkaar</th>${metT?'<th class="l">Speeltijden</th>':''}<th></th></tr></thead><tbody>
   ${pr.map(([a,b],i)=>{const c=C[pk(a,b)]||0,t=TP&&TP[i];return`<tr class="${t&&!t.past?'nietpast':''}"><td class="l">${i+1} <button class="x" data-pwis="${i}" title="Omdraaien: de ander begint">⇄</button>${metT?` <button class="x" data-pup="${i}" title="Eerder" ${i?'':'disabled'}>▲</button><button class="x" data-pdn="${i}" title="Later" ${i<pr.length-1?'':'disabled'}>▼</button>`:''}</td>${TP?`<td class="l"><b>${hm(t.st)}</b></td>`:''}<td class="l"><select data-slot="${i}-0">${opts(a,b)}</select></td><td>tegen</td><td class="l"><select data-slot="${i}-1">${opts(b,a)}</select></td><td class="l"><span class="cnt ${c==0?'c0':c>1?'hi':''}">${c==0?'nog nooit':c+'×'}</span></td>${metT?`<td class="l small">${[a,b].filter(id=>tijdVan(id,n)).map(id=>`${esc(naam(id).split(' ')[0])} ${tijdTxt(id,n)}`).join('<br>')||'<span class="mu">hele middag</span>'}${t.past?'':`<div class="dn">⚠️ ${t.kort?'Samen te weinig tijd voor een partij':(t.eind>=S.middag.einde?`Begint te laat: de middag is om ${hm(t.eind)} afgelopen`:`Begint te laat: ${esc(naam(t.weg).split(' ')[0])} moet om ${hm(t.eind)} weg`)}</div>`}</td>`:''}<td><button class="btn qrrij" data-qrrij="p${i}" title="QR-code voor Biljartteller van deze partij (bekijken en afdrukken)">🖨 QR</button></td></tr>`}).join('')}
   ${extraOf(I).map(e=>`<tr><td class="l">Inhaal</td>${TP?'<td></td>':''}<td class="l"><b>${esc(naam(e.a))}</b></td><td>tegen</td><td class="l"><b>${esc(naam(e.b))}</b> ${exSel(e,n)}</td><td class="l"><button class="x" data-unx="${e.a}-${e.b}" title="Weghalen">✕</button></td>${metT?'<td></td>':''}<td><button class="btn qrrij" data-qrrij="x${e.a}-${e.b}" title="QR-code voor Biljartteller van deze partij (bekijken en afdrukken)">🖨 QR</button></td></tr>`).join('')}
   ${vr?(()=>{const o=tgOpties(vr,n),t=o.top[0];return`<tr><td class="l">Vrij</td>${TP?'<td></td>':''}<td class="l"><select data-slot="vrij">${opts(vr)}</select></td><td colspan="${metT?5:4}" class="l vrijcel" data-fixvrij="1">${t?`<button class="btn ge" data-kop="${vr}-${t.b}">⭐ Laat spelen tegen ${t.lbl}</button> `:''}<select data-tgi="${vr}"><option value="">of kies zelf een tegenstander…</option>${o.html}</select></td></tr>`})():''}
