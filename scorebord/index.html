@@ -1350,7 +1350,7 @@ const qrTmc=x=>String(Math.max(0,Math.min(999,Math.round(+x||0)))).padStart(3,'0
 const qrLid=id=>'MZ'+String(id).padStart(6,'0');
 function qrLijst(n){const dl=n>S.split?'2e':'1e';return`'t Mazzeltje ${dl} deel ${qrNm(S.seizoen)} (1)`}
 function qrTekst(x){const be=x.beurten,t1=qrTmc(x.tm1),t2=qrTmc(x.tm2);
- return`51:V7:${x.uuid}:I%:LIBRE:TIENPUNTEN:1:${be}:0::${be}:1::NONE:0:1:0::3:2:15:`+
+ return`51:V7:${x.uuid}:I%:LIBRE:NONE:1:${be}:0::${be}:1::NONE:0:1:0::3:2:15:`+
   `${x.team1}:2:Team 1:::0:${qrLid(x.a)}:${qrNm(naam(x.a))}:DP1:${t1}:0::1:::15:`+
   `${x.team2}:2:Team 2:::0:${qrLid(x.b)}:${qrNm(naam(x.b))}:DP2:${t2}:1::1:::`+
   `.${x.lijst}%:.libre%:3%:5%:10%:0%:0%:0::1:48:V7:00::::`+
