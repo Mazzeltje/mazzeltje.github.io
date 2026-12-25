@@ -155,7 +155,8 @@ body.tv #tv{display:flex;flex-direction:column;height:100vh;color:#fff}
 .tvt .wwtv tr.mz td{background:var(--yel)!important;color:var(--navy);font-weight:800}
 .tvt .wwtv td.th{font-weight:800;color:var(--gr)}.tvt .wwtv td.ui{font-weight:800;color:var(--blue)}.tvt .wwtv tr.nu td{background:#fff6b8!important}
 .tvt .wwtv .geen{background:#fff;color:var(--navy);border-radius:1.2vh;padding:3vh;font-size:3vh}
-.wwb td{padding:4px 6px}.wwb input,.wwb select{padding:5px 7px}.wwb td.rk{font-weight:800;color:var(--blue);text-align:center}.wwb tr.mz td{background:#fff6b8}.wwb tr.dim td{opacity:.55}.wwb td.wdg{color:var(--mu);text-transform:capitalize;text-align:left}
+.wwb td{padding:4px 6px}.wwb input,.wwb select{padding:5px 7px}.wwb td.rk{font-weight:800;color:var(--blue);text-align:center}.wwb tr.mz td{background:#fff6b8}.wwb tr.dim td{opacity:.55}.cnt.wv{background:#ffe3d6;color:#a33a12}.cnt.wg{background:#e8edf5;color:var(--navy)}.wwb .wwk{display:block;margin:4px 0 0 auto;padding:3px 8px;font-size:12px;white-space:nowrap}.wwb .wwin{display:block;margin-top:3px;color:#1b7f3b;white-space:nowrap;text-align:right}.wwb .wwin.dn{color:#a33a12}.wwb td.uw{white-space:nowrap}.wwb td.uw input{width:5em;text-align:right}
+.wwb td.wdg{color:var(--mu);text-transform:capitalize;text-align:left}
 #tick{flex:none;background:#fff;height:12vh;overflow:hidden;border-top:4px solid var(--blue);display:flex;align-items:center}
 #trk{will-change:transform;display:flex;align-items:center;white-space:nowrap;flex:none;width:max-content}
 #trk img,#trk span{flex:none}
@@ -287,8 +288,10 @@ function norm(s){
  if(!s.pref1){const V={'arend broos':['laat',''],'henk van der wijk':['laat','do'],'ruud van holsteijn':['laat',''],'kees van der berg':['','di'],'nico le roy':['vroeg','']};s.players.forEach(p=>{const v=V[p.name.toLowerCase()];if(v){p.volg=v[0];p.dag=v[1]}});s.pref1=1}
  s.krant=Object.assign({logos:[],snelheid:110,nieuws:'',jarig:true,jarigNa:3,jarigVoor:3,auto:true,wissel:20,tStand:10,tVandaag:20,tVolgend:10,tWwt:10,wwtBalk:true},s.krant||{});s.krant.logos=scherpLogos(s.krant.logos);
  if(!s.wwt)s.wwt=JSON.parse(JSON.stringify(WWT0));s.wwt.s=s.wwt.s||{};if(!s.wwt.na1){for(const k in s.wwt.s){const X=s.wwt.s[k];if(X.na&&!/^stand/i.test(X.na))X.na='Stand na '+X.na}s.wwt.na1=1}if(!s.wwt.seizoen||!s.wwt.s[s.wwt.seizoen])s.wwt.seizoen=Object.keys(s.wwt.s).sort().pop()||s.seizoen;
+ // vaste code per WWT-wedstrijd: op elke computer dezelfde, en hij verandert niet mee met datum of naam
+ s.wwtU=s.wwtU||{};for(const k in s.wwt.s){const W=s.wwt.s[k].wed=s.wwt.s[k].wed||[],op=new Set(W.map(w=>w.id).filter(Boolean));W.forEach(w=>{if(w.id)return;const b=(String(w.t||'').toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g,'')||'x'+Math.random().toString(36).slice(2,8))+(w.th?'-t':'-u');let c=b,i=2;while(op.has(c))c=b+i++;op.add(c);w.id=c})}
  if(!s.krant.cat){const a=s.krant.auto!==false;s.krant.cat={beste:a,serie:a,leider:a,stijger:false,volgende:false}}
- if(s.krant.cat.jarig===undefined)s.krant.cat.jarig=s.krant.jarig!==false;
+ if(s.krant.cat.wwt===undefined)s.krant.cat.wwt=true;if(s.krant.cat.jarig===undefined)s.krant.cat.jarig=s.krant.jarig!==false;
  s.moyOp=s.moyOp??100;s.moyAf=s.moyAf??50;
  s.middag=Object.assign({aanvang:780,einde:1020,duur:45,tafels:2},s.middag||{});s.tijdApp=s.tijdApp||{};s.tijdEigen=s.tijdEigen||{};
  return s}
@@ -695,6 +698,7 @@ async function onlineSync(){if(!ON.token||!ON.ok||isTV)return;if(onBusy){onAgain
   const sig=rows=>rows.map(([a,b])=>a+'-'+(b??'')).sort().join(','),K=S.indSync||{},lmap={};onPayload().indeling.forEach(([n,a,b])=>(lmap[n]=lmap[n]||[]).push([a,b]));
   const appInd=[];for(const n of new Set([...Object.keys(rmap),...Object.keys(K)])){const rs=sig(rmap[n]||[]),ls=sig(lmap[n]||[]);
    if(S.indSync?(rs!==(K[n]||'')&&ls===(K[n]||'')&&rs!==ls):(rs&&!ls)){indVanApp(+n,rmap[n]||[]);appInd.push(+n);veranderd=true}}
+  try{if(await wuSync())veranderd=true}catch(e){if(/Failed to fetch|NetworkError|Load failed/i.test(e.message))throw e;ON.wuFout='WWT-uitslagen: '+e.message}
   if(checkAlles().length)veranderd=true;
   const d=onPayload();d.afw_bij=bij;d.afw_weg=weg;
   if(ON.uitOnline>20&&d.uitslagen.length<5){ON.fout='scorebord lijkt leeg, niet verstuurd';onSave();ostatus();return}
@@ -992,7 +996,56 @@ function wwtVolg(){const t=today();return wwtWed().filter(w=>w.d>=t)}
 const wwtTxt=w=>`${w.d==today()?'vandaag':dtk(w.d)}${w.u?' '+w.u:''} · ${w.th?'thuis tegen':'uit bij'} ${w.t.trim()}`;
 const wwtBalk=()=>S.krant.wwtBalk!==false?wwtVolg()[0]||null:null;
 function wwtPayload(){return{actueel:S.wwt.seizoen,seizoenen:Object.keys(S.wwt.s).map(k=>{const X=wwtS(k);return{seizoen:k,stand_na:X.na||'',
- stand:wwtRang(k).map(r=>({club:r.c,punten:r.p})),wedstrijden:wwtWed(k).map(w=>({datum:w.d,tegen:w.t.trim(),thuis:!!w.th,tijd:w.u||'',opm:w.o||''}))}})}}
+ stand:wwtRang(k).map(r=>({club:r.c,punten:r.p})),wedstrijden:wwtWed(k).map(w=>({id:w.id,datum:w.d,tegen:w.t.trim(),thuis:!!w.th,tijd:w.u||'',opm:w.o||''}))}})}}
+// Uitslagen van de WWT-wedstrijden (18-wwt-uitslagen.sql). Ze staan online op één plek; het SB, de app en het WWT-scorebord schrijven daar één wedstrijd tegelijk.
+// S.wwtU[seizoen|id] = {pm,pt: punten ’t Mazzeltje / tegenstander (omgerekend naar 10 partijen), versie: volgnummer van de server, nid: nieuwsbericht,
+//  wacht: nog versturen, nieuws: ook als bericht plaatsen}. Altijd een nieuw object neerzetten, nooit aanpassen (wuSync vergelijkt daarop).
+const wuK=(w,k)=>(k||S.wwt.seizoen)+'|'+w.id;
+const wuU=(w,k)=>{const u=S.wwtU[wuK(w,k)];return u&&u.pm!=null&&u.pt!=null?u:null};
+const wuGetal=v=>{v=String(v??'').trim();return/^\d{1,3}([.,]\d{1,2})?$/.test(v)?parseFloat(v.replace(',','.')):null};
+let WUD={}; // wat er getypt is maar nog niet compleet
+const wwtZin=(w,u)=>(x=>x[0]>x[1]+1e-9?`’t Mazzeltje wint van ${x[2]} met ${fp(x[0])} tegen ${fp(x[1])}`:x[0]<x[1]-1e-9?`’t Mazzeltje verliest van ${x[2]} met ${fp(x[0])} tegen ${fp(x[1])}`:`’t Mazzeltje speelt gelijk tegen ${x[2]}: ${fp(x[0])} om ${fp(x[1])}`)([u.pm,u.pt,w.t.trim()]);
+const wwtGvv=u=>!u?'':u.pm>u.pt+1e-9?'<span class="cnt c0">Gewonnen</span>':u.pm<u.pt-1e-9?'<span class="cnt wv">Verloren</span>':'<span class="cnt wg">Gelijk</span>';
+const wuDagen=w=>Math.round((new Date(today()+'T12:00')-new Date(w.d+'T12:00'))/864e5);
+// de uitslag loopt mee op de eerstvolgende speelmiddag na de wedstrijd, de hele dag
+function wwtNieuws(){const t=today();return wwtWed().filter(w=>{if(!wuU(w))return false;const m=S.matches.filter(m=>m.d&&m.d>w.d).sort((a,b)=>a.d.localeCompare(b.d))[0];return m&&m.d==t}).map(w=>'{bal} WWT: '+wwtZin(w,wuU(w)))}
+function wwtSom(k){const U=wwtWed(k).map(w=>wuU(w,k)).filter(Boolean),n=f=>U.filter(f).length;return U.length?`<b>${U.length} gespeeld</b> · ${n(u=>u.pm>u.pt+1e-9)} gewonnen · ${n(u=>Math.abs(u.pm-u.pt)<=1e-9)} gelijk · ${n(u=>u.pm<u.pt-1e-9)} verloren · samen <b>${fp(U.reduce((a,u)=>a+u.pm,0))}</b> punten`:'Nog geen uitslagen ingevuld.'}
+// onder de uitslag: nog niet compleet, staat in de app, of de knop om er een nieuwsbericht van te maken (tot 3 weken na de wedstrijd)
+function wuKnop(w,i,k){const d=WUD[wuK(w,k)],u=wuU(w,k);
+ if(d){const a=wuGetal(d.pm),b=wuGetal(d.pt);if((a==null||b==null)&&(d.pm.trim()||d.pt.trim()))return'<small class="wwin dn">vul beide getallen in</small>'}
+ if(!u||!w.d||!(w.t||'').trim()||!ON.token||!ON.ok||ON.wuFout)return'';
+ if(u.nid)return`<small class="wwin">${u.wacht?'wordt bijgewerkt…':'✓ staat in het nieuws'}</small>`;if(u.nieuws)return'<small class="wwin">wordt geplaatst…</small>';
+ return wuDagen(w)<=21?`<button class="btn wwk" data-wunw="${i}">📰 Nieuws in de app</button>`:''}
+function wuRij(tr,w){const u=wuU(w,wwSel),i=tr.querySelector('[data-wu]').dataset.i,z=(q,h)=>{const e=tr.querySelector(q);if(e.innerHTML!=h&&e._h!=h){e.innerHTML=h;e._h=h}};
+ z('.gvv',wwtGvv(u));z('.wk',wuKnop(w,i,wwSel));tr.classList.toggle('dim',!!w.d&&w.d<today()&&!u);$('#wwsom').innerHTML=wwtSom(wwSel)}
+// getypte uitslag bewaren: pas als beide getallen er staan; allebei leeg = uitslag weghalen
+function wuBewaar(w,k){const s=wuK(w,k),d=WUD[s],u=S.wwtU[s];if(!d)return;const a=wuGetal(d.pm),b=wuGetal(d.pt);
+ if(!d.pm.trim()&&!d.pt.trim()){delete WUD[s];if(!u)return;if(u.versie)S.wwtU[s]={pm:null,pt:null,versie:u.versie,nid:u.nid,wacht:1};else delete S.wwtU[s];save();return}
+ if(a==null||b==null)return;delete WUD[s];if(u&&u.pm===a&&u.pt===b)return;
+ S.wwtU[s]={pm:a,pt:b,versie:u?u.versie:0,nid:u?u.nid:null,wacht:1,...(u&&u.nieuws?{nieuws:1}:{})};save()}
+const wuVan=x=>({pm:+x.pm,pt:+x.pt,versie:x.versie,nid:x.nieuws_id??null});
+// uitslagen versturen en ophalen. Geeft true als er hier iets veranderd is.
+async function wuSync(){let R;try{R=await sb('wwt_uitslag?select=*')}
+ catch(e){if(!/wwt_uitslag|schema cache|relation/i.test(e.message))throw e;ON.wuFout='WWT-uitslagen staan nog niet in de app: voer eerst stap 18-wwt-uitslagen.sql uit in Supabase';return false}
+ ON.wuFout='';let ver=false;const M={},klaar=new Set(),bots=[],uit=[],naamV=s=>{const i=s.indexOf('|'),k=s.slice(0,i),w=S.wwt.s[k]&&S.wwt.s[k].wed.find(w=>w.id==s.slice(i+1));return{k,wid:s.slice(i+1),w}};
+ R.forEach(x=>M[x.seizoen+'|'+x.wid]=x);
+ for(const s of Object.keys(S.wwtU)){for(let keer=0;keer<3;keer++){const u=S.wwtU[s];if(!u||!u.wacht)break;klaar.add(s);
+   const{k,wid,w}=naamV(s),weg=!w||u.pm==null;if(weg&&!u.versie){delete S.wwtU[s];ver=true;break}
+   const x=await sb('rpc/leider_wwt_uitslag',{t:ON.token,basis:u.versie||0,u:{seizoen:k,wid,pm:weg?null:u.pm,pt:weg?null:u.pt,nieuws:!!u.nieuws},
+    titel:weg?null:'WWT: '+wwtZin(w,u),tekst:weg?'':(w.th?'Thuiswedstrijd':'Uitwedstrijd')+' van '+new Date(w.d+'T12:00').toLocaleDateString('nl-NL',{weekday:'long',day:'numeric',month:'long'})+'. Alle uitslagen vind je in de app onder WWT.'});
+   ver=true;const nu=S.wwtU[s],y=x.uitslag;
+   if(nu!==u){if(nu)S.wwtU[s]={...nu,versie:y?y.versie:0,nid:y?y.nieuws_id:null};continue}   // intussen hier alweer veranderd: nog een keer
+   const zelfd=y&&u.pm!=null&&+y.pm===u.pm&&+y.pt===u.pt;
+   if(!x.ok&&zelfd&&u.nieuws&&!y.nieuws_id){S.wwtU[s]={...u,versie:y.versie};continue}   // zelfde uitslag stond er al, alleen het bericht nog
+   if(y)S.wwtU[s]=wuVan(y);else delete S.wwtU[s];
+   if(!x.ok&&!zelfd&&!(weg&&!y)&&w)bots.push((w.t||'')+': '+(y?fp(y.pm)+' – '+fp(y.pt):'weggehaald'));
+   else if(x.ok&&u.nieuws&&y&&y.nieuws_id)toast('📰 De WWT-uitslag staat als nieuws in de app.')}}
+ for(const s of new Set([...Object.keys(M),...Object.keys(S.wwtU)])){const u=S.wwtU[s];if(klaar.has(s)||u&&u.wacht)continue;const{k,w}=naamV(s),n=M[s]&&wuVan(M[s]);
+  if(!n){delete S.wwtU[s];ver=true;continue}if(!S.wwt.s[k]||u&&zelfde(u,n))continue;
+  S.wwtU[s]=n;ver=true;if(w&&(!u||u.pm!==n.pm||u.pt!==n.pt)&&ON.wuOoit)uit.push((w.t||'')+' '+fp(n.pm)+' – '+fp(n.pt))}
+ ON.wuOoit=1;
+ if(bots.length)toast('📱 Deze WWT-uitslag was intussen ergens anders ingevuld, die is aangehouden: '+bots.join(' · '),1);else if(uit.length)toast('📱 WWT-uitslag binnengekomen: '+uit.slice(0,3).join(' · '));
+ return ver}
 let wwSel=null;
 function rWwt(){const W=S.wwt;if(!wwSel||!W.s[wwSel])wwSel=W.seizoen;const k=wwSel,X=wwtS(k),ks=Object.keys(W.s).sort().reverse(),t=today();
  X.wed.sort((a,b)=>(a.d||'9999').localeCompare(b.d||'9999'));
@@ -1007,15 +1060,15 @@ function rWwt(){const W=S.wwt;if(!wwSel||!W.s[wwSel])wwSel=W.seizoen;const k=wwS
  ${X.stand.map((r,i)=>`<tr class="${isMz(r.c)?'mz':''}"><td class="rk" data-rk="${i}"></td><td><input data-ws="c" data-i="${i}" value="${esc(r.c||'')}" style="width:16em"></td><td><input data-ws="p" data-i="${i}" value="${fp(r.p)}" inputmode="decimal" style="width:8em;text-align:right"></td><td><button class="x" data-wsdel="${i}" title="Club weghalen">✕</button></td></tr>`).join('')}
  </tbody></table><div class="bar"><button class="btn" data-a="wsadd">+ Club toevoegen</button><button class="btn" data-a="wssort">Sorteren op punten</button></div>
  <p class="note">Vul bij elke club het totaal aantal punten in (bijvoorbeeld 1109,20). De plaats rekent het scorebord zelf uit. ’t Mazzeltje wordt op de tv en in de app geel gemaakt.</p></div>
- <h2>Wedstrijden van ’t Mazzeltje</h2><div class="card">
- <table class="wwb" style="width:auto"><thead><tr><th class="l">Datum</th><th class="l">Dag</th><th class="l">Thuis / uit</th><th class="l">Tegenstander</th><th class="l">Aanvang</th><th class="l">Opmerking</th><th></th></tr></thead><tbody>
- ${X.wed.map((w,i)=>`<tr class="${w.d&&w.d<t?'dim':''}"><td><input type="date" data-ww="d" data-i="${i}" value="${esc(w.d||'')}"></td><td class="wdg">${w.d?new Date(w.d+'T12:00').toLocaleDateString('nl-NL',{weekday:'long'}):''}</td>
+ <h2>Wedstrijden van ’t Mazzeltje</h2><div class="card"><p id="wwsom" style="margin-top:0">${wwtSom(k)}</p>${ON.token&&ON.wuFout?`<p class="note dn">📱 ${esc(ON.wuFout)}</p>`:''}
+ <table class="wwb" style="width:auto"><thead><tr><th class="l">Datum</th><th class="l">Dag</th><th class="l">Thuis / uit</th><th class="l">Tegenstander</th><th class="l">Uitslag<br><small>Mazzeltje – tegenstander</small></th><th></th><th class="l">Aanvang</th><th class="l">Opmerking</th><th></th></tr></thead><tbody>
+ ${X.wed.map((w,i)=>`<tr class="${w.d&&w.d<t&&!wuU(w,k)?'dim':''}"><td><input type="date" data-ww="d" data-i="${i}" value="${esc(w.d||'')}"></td><td class="wdg">${w.d?new Date(w.d+'T12:00').toLocaleDateString('nl-NL',{weekday:'short'}):''}</td>
   <td><select data-ww="th" data-i="${i}"><option value="1" ${w.th?'selected':''}>Thuis</option><option value="0" ${w.th?'':'selected'}>Uit</option></select></td>
-  <td><input data-ww="t" data-i="${i}" value="${esc(w.t||'')}" list="wwclubs" style="width:13em"></td><td><input data-ww="u" data-i="${i}" value="${esc(w.u||'')}" placeholder="bijv. 20:00" style="width:6.5em"></td>
-  <td><input data-ww="o" data-i="${i}" value="${esc(w.o||'')}" style="width:17em"></td><td><button class="x" data-wwdel="${i}" title="Wedstrijd weghalen">✕</button></td></tr>`).join('')}
+  <td><input data-ww="t" data-i="${i}" value="${esc(w.t||'')}" list="wwclubs" style="width:11em"></td><td class="uw">${(()=>{const u=wuU(w,k),d=WUD[wuK(w,k)]||{pm:u?fp(u.pm):'',pt:u?fp(u.pt):''};return w.d&&w.d<=t||u?`<input data-wu="pm" data-i="${i}" value="${esc(d.pm)}" inputmode="decimal" aria-label="Punten ’t Mazzeltje"> – <input data-wu="pt" data-i="${i}" value="${esc(d.pt)}" inputmode="decimal" aria-label="Punten tegenstander">`:''})()}<span class="wk">${wuKnop(w,i,k)}</span></td><td class="gvv">${wwtGvv(wuU(w,k))}</td><td><input data-ww="u" data-i="${i}" value="${esc(w.u||'')}" placeholder="20:00" style="width:4em"></td>
+  <td><input data-ww="o" data-i="${i}" value="${esc(w.o||'')}" title="${esc(w.o||'')}" style="width:7em"></td><td><button class="x" data-wwdel="${i}" title="Wedstrijd weghalen">✕</button></td></tr>`).join('')}
  </tbody></table><datalist id="wwclubs">${clubs.map(c=>`<option value="${esc(c)}">`).join('')}</datalist>
  <div class="bar"><button class="btn" data-a="wwadd">+ Wedstrijd toevoegen</button></div>
- <p class="note">Alleen de wedstrijden van ’t Mazzeltje. Verschuift een datum, pas hem dan hier aan. Gespeelde wedstrijden worden grijs. De eerstvolgende wedstrijd staat op de tv rechts in de nieuwsbalk.</p></div>
+ <p class="note">Alleen de wedstrijden van ’t Mazzeltje. Verschuift een datum, pas hem dan hier aan. <b>Uitslag:</b> die komt uit het WWT-scorebord of uit de app (bij Leider), of je vult hem hier in. Klik daarna op <b>Nieuws in de app</b> als het bericht er nog niet staat. Verbeter je een uitslag, dan verandert het bericht vanzelf mee; maak je beide vakjes leeg, dan verdwijnen uitslag en bericht. Grijs = gespeeld, maar nog geen uitslag. De eerstvolgende wedstrijd staat op de tv rechts in de nieuwsbalk.</p></div>
  <h2>Op de tv</h2><div class="card"><div class="bar"><label>WWT-stand <input type="number" min="0" max="600" data-kr="tWwt" value="${S.krant.tWwt}" style="width:4.5em"> sec</label>
  <label><input type="checkbox" data-kr="wwtBalk" ${S.krant.wwtBalk!==false?'checked':''}> Volgende WWT-wedstrijd in de nieuwsbalk</label></div>
  <p class="note">De tv laat de WWT-stand om de beurt met de andere schermen zien. Vul 0 in om de WWT-stand niet te tonen. De andere tijden staan bij Kabelkrant &amp; nieuws.</p></div>`;wwRk()}
@@ -1155,8 +1208,8 @@ function slToon(){const el=$('#slin');if(!el)return;const x=slLijst(),bij=ON.slK
 function rWachtwoord(){$('#bh').innerHTML=`<h2>Wachtwoord voor Beheer</h2><div class="card"><div class="bar"><label>Nieuw wachtwoord <input type="text" id="npw" style="width:12em"></label><button class="btn pri" data-a="setpw">Opslaan</button></div><p class="note">Het wachtwoord houdt nieuwsgierige spelers weg bij de spelerslijst en instellingen. Het is geen echte beveiliging: wie verstand van computers heeft, kan het bestand toch openen.</p></div>`}
 
 /* ---------- nieuws ---------- */
-const NCAT=[['jarig','🎂 Verjaardagen (felicitatie)'],['beste','🏆 Beste van de laatste speelmiddag'],['serie','Hoogste serie van de laatste speelmiddag'],['stijger','📈 Grootste stijger in de stand'],['volgende','📅 Volgende speeldag']];
-function nieuws(){const k=S.krant,c=k.cat||{},o=[],t=new Date(today()+'T12:00');
+const NCAT=[['wwt','Uitslag van de laatste WWT-wedstrijd (de hele eerstvolgende speelmiddag)'],['jarig','🎂 Verjaardagen (felicitatie)'],['beste','🏆 Beste van de laatste speelmiddag'],['serie','Hoogste serie van de laatste speelmiddag'],['stijger','📈 Grootste stijger in de stand'],['volgende','📅 Volgende speeldag']];
+function nieuws(){const k=S.krant,c=k.cat||{},o=c.wwt===false?[]:wwtNieuws(),t=new Date(today()+'T12:00');
  if(c.jarig)S.players.filter(p=>p.actief&&p.geb).forEach(p=>{const[y,mo,d]=p.geb.split('-').map(Number);for(const yr of[t.getFullYear()-1,t.getFullYear(),t.getFullYear()+1]){const b=new Date(yr,mo-1,d,12),dd=Math.round((t-b)/864e5),lj='';
   if(dd==0){o.push(`🎂 Vandaag is ${p.name} jarig${lj}! Van harte gefeliciteerd!`);break}
   if(dd>0&&dd<=(+k.jarigNa||0)){o.push(`🎉 ${p.name} was ${dd==1?'gisteren':dd+' dagen geleden'} jarig${lj}. Nog van harte gefeliciteerd!`);break}
@@ -1200,7 +1253,8 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button');i
  if(D.step){const i=S.matches.findIndex(m=>m.n==sel),j=Math.min(S.matches.length-1,Math.max(0,i+ +D.step));sel=S.matches[j].n;render();return}
  if(D.del){const id=+D.del,n=+D.n;if(!arm(b,n?`Zeker? Ook ${n} uitslagen worden gewist`:'Zeker weten?'))return;S.players=S.players.filter(p=>p.id!=id);for(const k in S.results)delete S.results[k][id];for(const k in S.indeling){const I=S.indeling[k];I.paren=I.paren.filter(p=>!p.includes(id));I.afwezig=I.afwezig.filter(x=>x!=id);I.los=I.los.filter(x=>x!=id);if(I.vrij==id)I.vrij=null}for(const k in S.moyHist)delete S.moyHist[k][id];save();render();return}
  if(D.wsdel!=null){if(!arm(b,'Zeker?'))return;wwtS(wwSel).stand.splice(+D.wsdel,1);save();render();return}
- if(D.wwdel!=null){if(!arm(b,'Zeker?'))return;wwtS(wwSel).wed.splice(+D.wwdel,1);save();render();return}
+ if(D.wunw!=null){if(!arm(b,'Zeker?'))return;const w=wwtS(wwSel).wed[+D.wunw],s=wuK(w,wwSel);wuBewaar(w,wwSel);if(!wuU(w,wwSel))return;S.wwtU[s]={...S.wwtU[s],nieuws:1,wacht:1};save();render();onlineSync();return}
+ if(D.wwdel!=null){if(!arm(b,'Zeker?'))return;{const w=wwtS(wwSel).wed[+D.wwdel],s=wuK(w,wwSel),u=S.wwtU[s];delete WUD[s];if(u){if(u.versie)S.wwtU[s]={pm:null,pt:null,versie:u.versie,nid:u.nid,wacht:1};else delete S.wwtU[s]}}wwtS(wwSel).wed.splice(+D.wwdel,1);save();render();return}
  if(D.lg){const l=S.krant.logos,i=+D.i;if(D.lg=='del')l.splice(i,1);else{const j=i+(D.lg=='up'?-1:1);if(j<0||j>=l.length)return;[l[i],l[j]]=[l[j],l[i]]}save();render();return}
  const a=D.a;if(!a)return;
  if(a=='login'){if($('#pw').value===String(S.pin)){bhOpen=true;render()}else{$('#pwm').textContent='Onjuist wachtwoord';$('#pw').select()}}
@@ -1214,7 +1268,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button');i
  else if(a=='printmh')printMoyHist($('#pmh').value);
  else if(a=='wsadd'){wwtS(wwSel).stand.push({c:'',p:0});save();render();const l=$$('[data-ws=c]');if(l.length)l[l.length-1].focus()}
  else if(a=='wssort'){const X=wwtS(wwSel);X.stand.sort((x,y)=>(+y.p||0)-(+x.p||0));save();render()}
- else if(a=='wwadd'){wwtS(wwSel).wed.push({d:'',th:true,t:'',u:'',o:''});save();render();const l=$$('[data-ww=d]');if(l.length)l[0].focus()}
+ else if(a=='wwadd'){wwtS(wwSel).wed.push({id:'w'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),d:'',th:true,t:'',u:'',o:''});save();render();const l=$$('[data-ww=d]');if(l.length)l[0].focus()}
  else if(a=='wwtoon'){S.wwt.seizoen=wwSel;save();render();toast('Seizoen '+wwSel+' staat nu op de tv en in de app')}
  else if(a=='wwnew'){const v=$('#wwnew').value.trim();if(!v){toast('Vul de naam van het seizoen in, bijvoorbeeld 2027-2028',1);return}if(S.wwt.s[v]){toast('Dat seizoen bestaat al',1);return}
   const oud=wwtS(wwSel);S.wwt.s[v]={na:'',stand:oud.stand.filter(r=>(r.c||'').trim()).map(r=>({c:r.c,p:0})),wed:[]};wwSel=v;save();render();toast('Seizoen '+v+' aangemaakt. Zet het op de tv en in de app zodra het begint.')}
@@ -1250,7 +1304,8 @@ let armed=null;function arm(b,t){if(armed===b){armed=null;return 1}armed=b;const
 
 document.addEventListener('input',e=>{const t=e.target,D=t.dataset;
  if(D.ws){const r=wwtS(wwSel).stand[+D.i];if(D.ws=='c'){r.c=t.value;t.closest('tr').classList.toggle('mz',isMz(t.value))}else r.p=getal(t.value);save();wwRk();return}
- if(D.ww){const w=wwtS(wwSel).wed[+D.i];if(D.ww=='th')w.th=t.value=='1';else w[D.ww]=t.value;if(D.ww=='d'){const c=t.closest('tr').querySelector('.wdg');if(c)c.textContent=t.value?new Date(t.value+'T12:00').toLocaleDateString('nl-NL',{weekday:'long'}):''}save();return}
+ if(D.wu){const w=wwtS(wwSel).wed[+D.i],tr=t.closest('tr'),v=f=>tr.querySelector(`[data-wu=${f}]`).value;WUD[wuK(w,wwSel)]={pm:v('pm'),pt:v('pt')};wuRij(tr,w);return}
+ if(D.ww){const w=wwtS(wwSel).wed[+D.i];if(D.ww=='th')w.th=t.value=='1';else w[D.ww]=t.value;if(D.ww=='d'){const c=t.closest('tr').querySelector('.wdg');if(c)c.textContent=t.value?new Date(t.value+'T12:00').toLocaleDateString('nl-NL',{weekday:'short'}):''}save();return}
  if(D.wwna){wwtS(wwSel).na=t.value;save();return}
  if(t.id=='wwsel'){wwSel=t.value;render();return}
  if(D.id&&D.k!=null&&tab=='invoer'){const id=+D.id,nn=+D.n||sel,R=(S.results[nn]=S.results[nn]||{}),r=[...(R[id]||[null,null])];r[+D.k]=t.value===''?null:Math.max(0,parseInt(t.value)||0);
@@ -1270,6 +1325,7 @@ document.addEventListener('input',e=>{const t=e.target,D=t.dataset;
  else if(t.id=='md'){M(sel).d=t.value;save()}});
 document.addEventListener('change',async e=>{const t=e.target,D=t.dataset;
  if(D.g){render();return}
+ if(D.wu){const w=wwtS(wwSel).wed[+D.i];wuBewaar(w,wwSel);wuRij(t.closest('tr'),w);return}
  if(t.id=='ms'){sel=+t.value;render()}else if(t.id=='is'){indSel=+t.value;render()}else if(t.id=='md'||D.md){if(D.md)sdOpen=1;if(herorden(S.matches.map(m=>({o:m.n,d:m.d}))))toast('Speeldag verplaatst. De wedstrijden zijn opnieuw genummerd op datum.');render()}else if(D.st)render();
  else if(t.id=='minaan'){S.minAan=t.checked;save();render()}
  else if(D.ed=='actief'||D.ed=='wwt'||D.ed=='leider'){P(D.id)[D.ed]=t.checked;save();render()}else if(D.ed=='moy1'||D.ed=='moy2')render();else if(D.ed=='voornaam'||D.ed=='achternaam'){sortPl(S);save();render()}
@@ -1441,7 +1497,7 @@ function tgCar(n,id){const I=ind(n);for(const[a,b]of pairsOf(I)){if(a==id)return
 function wdTabel(deel,van,tot,cls){const ms=S.matches.filter(m=>(deel==2?m.n>S.split:m.n<=S.split)&&(van==null||(m.n>=van&&m.n<=tot)));
  const pl=S.players.filter(p=>p.actief||ms.some(m=>res(m.n,p.id)));
  const alle=S.matches.filter(m=>deel==2?m.n>S.split:m.n<=S.split),mc={},mh={};pl.forEach(p=>{let c=-1,h=-1;alle.forEach(m=>{const r=res(m.n,p.id);if(!r||r[0]==null)return;if(r[0]>c)c=r[0];if(r[1]!=null&&r[1]>h)h=r[1]});mc[p.id]=c;mh[p.id]=h});
- return`<table class="wd ${cls||''}"><thead><tr><th class="l" colspan="3">Datum</th>${ms.map(m=>`<th colspan="2" class="dk">${m.d?new Date(m.d+'T12:00').toLocaleDateString('nl-NL',{weekday:'long'}):''}<br>${m.d?new Date(m.d+'T12:00').toLocaleDateString('nl-NL',{day:'numeric',month:'short'}):''}</th>`).join('')}</tr>
+ return`<table class="wd ${cls||''}"><thead><tr><th class="l" colspan="3">Datum</th>${ms.map(m=>`<th colspan="2" class="dk">${m.d?new Date(m.d+'T12:00').toLocaleDateString('nl-NL',{weekday:'short'}):''}<br>${m.d?new Date(m.d+'T12:00').toLocaleDateString('nl-NL',{day:'numeric',month:'short'}):''}</th>`).join('')}</tr>
  <tr class="wn"><th class="l" colspan="3">Wedstrijdnummer</th>${ms.map(m=>`<th colspan="2">${m.n}</th>`).join('')}</tr>
  <tr><th>Nr</th><th class="l nm">Naam</th><th>Moy</th>${ms.map(()=>'<th>Car</th><th>HS</th>').join('')}</tr></thead><tbody>
  ${pl.map((p,i)=>`<tr><td>${i+1}</td><td class="l nm">${esc(p.name)}</td><td><b>${fm(deel==2?moy2(p):mo1(p))}</b></td>${ms.map(m=>{const r=res(m.n,p.id);if(!r||r[0]==null)return'<td></td><td></td>';
