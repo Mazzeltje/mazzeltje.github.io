@@ -1018,15 +1018,18 @@ function wwtRang(k){const X=wwtS(k),per=wwtPerRonde(k),M=per?wwtRdMap(X):null,E=
  R.sort((a,b)=>b.p-a.p);R.forEach(r=>r.rk=1+R.filter(o=>o.p>r.p+1e-9).length);return R}
 // hoogste ronde waarvan alle clubs punten hebben, en de hoogste ronde waar iets in staat
 const wwtVol=R=>{let m=0;while(R.length&&R.every(r=>r.v[m+1]!=null))m++;return m};
+// aantal plaatsen gestegen of gezakt sinds de vorige volledige ronde, bijvoorbeeld ▲ 2
+function wwtWissel(R){const v=wwtVol(R),m=wwtHoogst(R)>v?v:v-1;if(m<1)return()=>'';const tot=r=>r.b+Object.keys(r.v).reduce((a,x)=>+x<=m?a+r.v[x]:a,0);
+ return r=>{const o=1+R.filter(x=>tot(x)>tot(r)+1e-9).length;return o==r.rk?'':' <span style="white-space:nowrap" title="'+(o>r.rk?'gestegen':'gezakt')+'">'+pijl(o,r.rk)+'</span>'}}
 const wwtHoogst=R=>Math.max(0,...R.flatMap(r=>Object.keys(r.v).map(Number)));
 function wwtNa(k){const X=wwtS(k);if(X.na)return X.na;const R=wwtRang(k),v=wwtVol(R),h=wwtHoogst(R);if(!h)return'';const a=wwtAantal(k);
  return(v?`Stand na ${v} ${v==1?'ronde':'rondes'}`:'Stand')+(v==a?' (eindstand)':h>v?`, ronde ${h} nog niet compleet`:v*2==a?' (wintertussenstand)':'')}
 function wwtWed(k){return wwtS(k).wed.filter(w=>w.d&&(w.t||'').trim()).slice().sort((a,b)=>a.d.localeCompare(b.d))}
 function wwtVolg(){const t=today();return wwtWed().filter(w=>w.d>=t)}
-const wwtTxt=w=>`${w.d==today()?'vandaag':dtk(w.d)}${w.u?' '+w.u:''} · ${w.th?'thuis tegen':'uit bij'} ${w.t.trim()}`;
+const wwtTxt=w=>`${wwtRd(w)?`ronde ${wwtRd(w)} · `:''}${w.d==today()?'vandaag':dtk(w.d)}${w.u?' '+w.u:''} · ${w.th?'thuis tegen':'uit bij'} ${w.t.trim()}`;
 const wwtBalk=()=>S.krant.wwtBalk!==false?wwtVolg()[0]||null:null;
 function wwtPayload(){return{actueel:S.wwt.seizoen,seizoenen:Object.keys(S.wwt.s).map(k=>{const X=wwtS(k);return{seizoen:k,stand_na:wwtNa(k),
- stand:wwtRang(k).map(r=>({club:r.c,punten:r.p,...(r.n?{r:r.v,b:r.b}:{})})),wedstrijden:wwtWed(k).map(w=>({id:w.id,datum:w.d,tegen:w.t.trim(),thuis:!!w.th,tijd:w.u||'',opm:w.o||''}))}})}}
+ stand:wwtRang(k).map(r=>({club:r.c,punten:r.p,...(r.n?{r:r.v,b:r.b}:{})})),wedstrijden:wwtWed(k).map(w=>({id:w.id,datum:w.d,tegen:w.t.trim(),thuis:!!w.th,...(wwtRd(w,k)?{ronde:wwtRd(w,k)}:{}),tijd:w.u||'',opm:w.o||''}))}})}}
 // Uitslagen van de WWT-wedstrijden (18-wwt-uitslagen.sql). Ze staan online op één plek; het SB, de app en het WWT-scorebord schrijven daar één wedstrijd tegelijk.
 // S.wwtU[seizoen|id] = {pm,pt: punten ’t Mazzeltje / tegenstander (omgerekend naar 10 partijen), versie: volgnummer van de server, nid: nieuwsbericht,
 //  wacht: nog versturen, nieuws: ook als bericht plaatsen}. Altijd een nieuw object neerzetten, nooit aanpassen (wuSync vergelijkt daarop).
@@ -1038,7 +1041,7 @@ const wwtZin=(w,u)=>(x=>x[0]>x[1]+1e-9?`’t Mazzeltje wint van ${x[2]} met ${fp
 const wwtGvv=u=>!u?'':u.pm>u.pt+1e-9?'<span class="cnt c0">Gewonnen</span>':u.pm<u.pt-1e-9?'<span class="cnt wv">Verloren</span>':'<span class="cnt wg">Gelijk</span>';
 const wuDagen=w=>Math.round((new Date(today()+'T12:00')-new Date(w.d+'T12:00'))/864e5);
 // de uitslag loopt mee op de eerstvolgende speelmiddag na de wedstrijd, de hele dag
-function wwtNieuws(){const t=today();return wwtWed().filter(w=>{if(!wuU(w))return false;const m=S.matches.filter(m=>m.d&&m.d>w.d).sort((a,b)=>a.d.localeCompare(b.d))[0];return m&&m.d==t}).slice(-1).map(w=>'{bal} WWT: '+wwtZin(w,wuU(w)))}
+function wwtNieuws(){const t=today();return wwtWed().filter(w=>{if(!wuU(w))return false;const m=S.matches.filter(m=>m.d&&m.d>w.d).sort((a,b)=>a.d.localeCompare(b.d))[0];return m&&m.d==t}).slice(-1).map(w=>'{bal} WWT'+(wwtRd(w)?' ronde '+wwtRd(w):'')+': '+wwtZin(w,wuU(w)))}
 function wwtSom(k){const U=wwtWed(k).map(w=>wuU(w,k)).filter(Boolean),n=f=>U.filter(f).length;return U.length?`<b>${U.length} gespeeld</b> · ${n(u=>u.pm>u.pt+1e-9)} gewonnen · ${n(u=>Math.abs(u.pm-u.pt)<=1e-9)} gelijk · ${n(u=>u.pm<u.pt-1e-9)} verloren · samen <b>${fp(U.reduce((a,u)=>a+u.pm,0))}</b> punten`:'Nog geen uitslagen ingevuld.'}
 // onder de uitslag: nog niet compleet, staat in de app, of de knop om er een nieuwsbericht van te maken (tot 3 weken na de wedstrijd)
 function wuKnop(w,i,k){const d=WUD[wuK(w,k)],u=wuU(w,k);
@@ -1062,7 +1065,7 @@ async function wuSync(){let R;try{R=await sb('wwt_uitslag?select=*')}
  for(const s of Object.keys(S.wwtU)){for(let keer=0;keer<3;keer++){const u=S.wwtU[s];if(!u||!u.wacht)break;klaar.add(s);
    const{k,wid,w}=naamV(s),weg=!w||u.pm==null;if(weg&&!u.versie){delete S.wwtU[s];ver=true;break}
    const x=await sb('rpc/leider_wwt_uitslag',{t:ON.token,basis:u.versie||0,u:{seizoen:k,wid,pm:weg?null:u.pm,pt:weg?null:u.pt,nieuws:!!u.nieuws},
-    titel:weg?null:'WWT: '+wwtZin(w,u),tekst:weg?'':(w.th?'Thuiswedstrijd':'Uitwedstrijd')+' van '+new Date(w.d+'T12:00').toLocaleDateString('nl-NL',{weekday:'long',day:'numeric',month:'long'})+'. Alle uitslagen vind je in de app onder WWT.'});
+    titel:weg?null:'WWT: '+wwtZin(w,u),tekst:weg?'':(w.th?'Thuiswedstrijd':'Uitwedstrijd')+' van '+new Date(w.d+'T12:00').toLocaleDateString('nl-NL',{weekday:'long',day:'numeric',month:'long'})+(wwtRd(w,k)?' (ronde '+wwtRd(w,k)+')':'')+'. Alle uitslagen vind je in de app onder WWT.'});
    ver=true;const nu=S.wwtU[s],y=x.uitslag;
    if(nu!==u){if(nu)S.wwtU[s]={...nu,versie:y?y.versie:0,nid:y?y.nieuws_id:null};continue}   // intussen hier alweer veranderd: nog een keer
    const zelfd=y&&u.pm!=null&&+y.pm===u.pm&&+y.pt===u.pt;
@@ -1078,8 +1081,8 @@ async function wuSync(){let R;try{R=await sb('wwt_uitslag?select=*')}
  return ver}
 let wwSel=null,wwRd=0,WXL=null; // gekozen seizoen, gekozen ronde, ingelezen Excel die nog overgenomen moet worden
 const wwEerste=k=>{const R=wwtRang(k),a=wwtAantal(k);for(let i=1;i<=a;i++)if(!R.every(r=>r.v[i]!=null))return i;return a};
-function wwStand(k){const R=wwtRang(k),v=wwtVol(R),h=wwtHoogst(R),tot=(r,m)=>r.b+Object.keys(r.v).reduce((a,x)=>+x<=m?a+r.v[x]:a,0),basis=h>v?v:v-1,rk=r=>1+R.filter(o=>tot(o,basis)>tot(r,basis)+1e-9).length;
- return`<table class="wwb" style="width:100%"><thead><tr><th>Plaats</th><th class="l">Club</th><th>Gespeeld</th><th>Punten</th></tr></thead><tbody>${R.map(r=>`<tr class="${isMz(r.c)?'mz':''}"><td class="rk">${r.rk}</td><td class="l">${esc(r.c)} ${basis>0&&rk(r)>r.rk?'<span style="color:#1b7f3b" title="gestegen">▲</span>':basis>0&&rk(r)<r.rk?'<span style="color:#c33" title="gezakt">▼</span>':''}</td><td>${r.n||''}</td><td style="text-align:right"><b>${f2(r.p)}</b></td></tr>`).join('')}</tbody></table><p class="note">${esc(wwtNa(k))}. ▲▼ = gestegen of gezakt sinds de vorige volledige ronde.</p>`}
+function wwStand(k){const R=wwtRang(k),ws=wwtWissel(R);
+ return`<table class="wwb" style="width:100%"><thead><tr><th>Plaats</th><th class="l">Club</th><th>Gespeeld</th><th>Punten</th></tr></thead><tbody>${R.map(r=>`<tr class="${isMz(r.c)?'mz':''}"><td class="rk">${r.rk}</td><td class="l">${esc(r.c)}${ws(r)}</td><td>${r.n||''}</td><td style="text-align:right"><b>${f2(r.p)}</b></td></tr>`).join('')}</tbody></table><p class="note">${esc(wwtNa(k))}. ▲ 2 of ▼ 2 = 2 plaatsen gestegen of gezakt sinds de vorige volledige ronde.</p>`}
 function wwChips(k){const R=wwtRang(k);return Array.from({length:wwtAantal(k)},(_,i)=>{const n=R.filter(r=>r.v[i+1]!=null).length;return`<button class="btn ${i+1==wwRd?'pri':''}" data-wwrd="${i+1}" style="padding:5px 0;width:2.95em">${i+1}${n&&n==R.length?' <small>✓</small>':n?' <small>…</small>':''}</button>`}).join('')}
 function wwRonde(k){const X=wwtS(k),R=wwtRang(k),e=wwtEigen(k,wwRd),d=e&&WUD[wuK(e,k)],n=R.filter(r=>r.v[wwRd]!=null).length;
  return`<h3 style="margin:0 0 6px">Ronde ${wwRd} – punten per club</h3><table class="wwb" style="width:100%"><tbody>${X.stand.map((r,i)=>{const c=(r.c||'').trim();if(!c)return'';const x=R.find(y=>y.i==i),f=e?isMz(c)?'pm':clubZelfde(e.t,c)?'pt':'':'',v=f&&d?d[f]:x.v[wwRd]!=null?fp(x.v[wwRd]):'';
@@ -1652,11 +1655,11 @@ function tvDrawVandaag(n){const I=ind(n),m=M(n),pr=pairsOf(I),TP=pr.length?plann
  $('#tvtab').innerHTML=`<table class="tvv${nu?" nu":""}"><thead><tr><th class="l">Partij</th>${TP?'<th class="l">Begint</th>':''}<th class="l">Speler</th><th>Te<br>maken</th>${nu?'<th>Gemaakt</th><th>H.S.</th><th>Punten</th>':''}<th></th><th class="l">Tegenstander</th><th>Te<br>maken</th>${nu?'<th>Gemaakt</th><th>H.S.</th><th>Punten</th>':''}</tr></thead><tbody>${R.join('')}</tbody></table>`;
  const box=$('#tvtab'),th=box.querySelector('thead');if(th){const px=(box.clientHeight-th.offsetHeight-12)/R.length,tb=box.querySelector('table'),cs=getComputedStyle(box),br=box.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight);let rh=Math.min(innerHeight*.062,px);
   const zet=()=>$('#tv').style.setProperty('--rh',rh+'px');zet();for(let i=0;i<10&&tb.offsetWidth>br+1;i++){rh*=.95;zet()}}}
-function tvDrawWwt(){const k=S.wwt.seizoen,X=wwtS(k),R=wwtRang(k),V=wwtVolg().slice(0,9),t=today();
+function tvDrawWwt(){const k=S.wwt.seizoen,X=wwtS(k),R=wwtRang(k),V=wwtVolg().slice(0,9),t=today(),ws=wwtWissel(R);
  $('#tvtitel').innerHTML=`WWT-competitie ${esc(k)}<small>Westland Waterweg Trofee${wwtNa(k)?' – '+esc(wwtNa(k)):''}</small>`;const H=wwtHoogst(R);
  $('#tvklok').textContent=klok();$('#tvdatum').textContent=new Date().toLocaleDateString('nl-NL',{weekday:'long',day:'numeric',month:'long'});
- $('#tvtab').innerHTML=`<div class="wwtv"><div><table><thead><tr><th class="l">Plaats</th><th class="l">Club</th>${H?`<th>Ronde ${H}</th>`:''}<th>Punten</th>${H?'<th>Verschil</th>':''}</tr></thead><tbody>${R.map(r=>`<tr class="${isMz(r.c)?'mz':''}"><td class="l">${pn(r.rk)}</td><td class="n">${esc(r.c)}</td>${H?`<td>${r.v[H]!=null?f2(r.v[H]):''}</td>`:''}<td class="gp"><b>${f2(r.p)}</b></td>${H?`<td>${r.rk==1?'':'–'+f2(R[0].p-r.p)}</td>`:''}</tr>`).join('')}</tbody></table></div>
- <div><h3>Wedstrijden van ’t Mazzeltje</h3>${V.length?`<table><thead><tr><th class="l">Datum</th><th class="l"></th><th class="l">Tegenstander</th></tr></thead><tbody>${V.map(w=>`<tr class="${w.d==t?'nu':''}"><td class="l">${w.d==t?'<b>Vandaag</b>':dtk(w.d)}${w.u?' '+esc(w.u):''}</td><td class="l ${w.th?'th':'ui'}">${w.th?'Thuis':'Uit'}</td><td class="n">${esc(w.t)}</td></tr>`).join('')}</tbody></table>`:'<div class="geen">Er staan geen WWT-wedstrijden meer gepland.</div>'}</div></div>`;
+ $('#tvtab').innerHTML=`<div class="wwtv"><div><table><thead><tr><th class="l">Plaats</th><th class="l">Club</th>${H?`<th>Ronde ${H}</th>`:''}<th>Punten</th>${H?'<th>Verschil</th>':''}</tr></thead><tbody>${R.map(r=>`<tr class="${isMz(r.c)?'mz':''}"><td class="l">${pn(r.rk)}</td><td class="n">${esc(r.c)}${ws(r)}</td>${H?`<td>${r.v[H]!=null?f2(r.v[H]):''}</td>`:''}<td class="gp"><b>${f2(r.p)}</b></td>${H?`<td>${r.rk==1?'':'–'+f2(R[0].p-r.p)}</td>`:''}</tr>`).join('')}</tbody></table></div>
+ <div><h3>Wedstrijden van ’t Mazzeltje</h3>${V.length?`<table><thead><tr><th>Ronde</th><th class="l">Datum</th><th class="l"></th><th class="l">Tegenstander</th></tr></thead><tbody>${V.map(w=>`<tr class="${w.d==t?'nu':''}"><td>${wwtRd(w)||''}</td><td class="l">${w.d==t?'<b>Vandaag</b>':dtk(w.d)}${w.u?' '+esc(w.u):''}</td><td class="l ${w.th?'th':'ui'}">${w.th?'Thuis':'Uit'}</td><td class="n">${esc(w.t)}</td></tr>`).join('')}</tbody></table>`:'<div class="geen">Er staan geen WWT-wedstrijden meer gepland.</div>'}</div></div>`;
  const box=$('#tvtab'),th=box.querySelector('thead');if(th){const n=Math.max(R.length,V.length+1,8),px=(box.clientHeight-th.offsetHeight-14)/n;$('#tv').style.setProperty('--rh',Math.min(innerHeight*.062,px)+'px')}}
 function tvDraw(){if(tvMode=='wwt'&&wwtRang().length){tvDrawWwt();newsDraw();const k=JSON.stringify([S.krant.logos.length,S.krant.logos.map(u=>u.length),S.krant.snelheid]);if(k!=tkKey){tkKey=k;ticker()}return}
  const T=tvSchermen(),vn=tvMode=='vandaag'?T.vandaag:tvMode=='volgend'?T.volgend:null;if(vn){tvDrawVandaag(vn);newsDraw();const k=JSON.stringify([S.krant.logos.length,S.krant.logos.map(u=>u.length),S.krant.snelheid]);if(k!=tkKey){tkKey=k;ticker()}return}
