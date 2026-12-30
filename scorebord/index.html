@@ -161,6 +161,7 @@ body.tv #tv{display:flex;flex-direction:column;height:100vh;color:#fff}
 #bh.wwtk>h2:first-child{background:linear-gradient(90deg,#0b4a26,#1f7a3d);color:#fff;padding:12px 16px;border-radius:12px;border-bottom:5px solid var(--rood)}
 #bh.wwtk .btn.pri{color:#fff}#bh.wwtk .wwb tr.mz td{background:#fbe3e6}#bh.wwtk .wwb tr.mz td:first-child{box-shadow:inset 4px 0 0 var(--rood)}
 #bh.wwtk input:focus,#bh.wwtk select:focus,#bh.wwtk button:focus-visible{outline-color:var(--rood)}
+.btn.wwk2{background:#1f7a3d;color:#fff}
 .bmenu button[data-bsub=wwt].on{background:#1f7a3d;color:#fff}
 #tv.wwtk{background:var(--navy);color:#fff}.wwtk .tvh{background:linear-gradient(90deg,#0b4a26,#1f7a3d);border-bottom-color:var(--rood)}
 .wwtk .tvt th{border-bottom-color:var(--rood)}
@@ -220,7 +221,7 @@ body.tvwin.fsd #tvgo{display:none}
  <img class="logo" id="logo" alt="’t Mazzeltje">
  <div><h1>Interne competitie <span id="ssn"></span></h1><div class="sub" id="sub"></div></div>
  <nav id="nav"></nav>
- <div class="acts"><span id="st"></span><span id="ost"></span><button class="btn" data-a="opslaan">💾 Opslaan</button><button class="btn ge" data-a="tv" id="tvbtn">📺 TV scherm aan</button></div>
+ <div class="acts"><span id="st"></span><span id="ost"></span><button class="btn" data-a="opslaan">💾 Opslaan</button><button class="btn wwk2" data-a="wwtsb" title="Opent het WWT-scorebord in een eigen tabblad">🏆 WWT-scorebord</button><button class="btn ge" data-a="tv" id="tvbtn">📺 TV scherm aan</button></div>
 </div></header>
 <main id="v"></main>
 
@@ -1037,6 +1038,9 @@ const wwtHoogst=R=>Math.max(0,...R.flatMap(r=>Object.keys(r.v).map(Number)));
 function wwtNa(k){const X=wwtS(k);if(X.na)return X.na;const R=wwtRang(k),v=wwtVol(R),h=wwtHoogst(R);if(!h)return'';const a=wwtAantal(k);
  return(v?`Stand na ${v} ${v==1?'ronde':'rondes'}`:'Stand')+(v==a?' (eindstand)':h>v?`, ronde ${h} nog niet compleet`:v*2==a?' (wintertussenstand)':'')}
 function wwtWed(k){return wwtS(k).wed.filter(w=>w.d&&(w.t||'').trim()).slice().sort((a,b)=>a.d.localeCompare(b.d))}
+// WWT-scorebord in één vast tabblad: staat het al open, dan alleen naar voren halen en niet opnieuw laden
+function wwtSbOpen(){const w=window.open('','mazz-wwt-scorebord');if(!w){toast('De browser houdt het nieuwe tabblad tegen. Sta pop-ups toe voor het scorebord.',1);return}
+ let leeg=false;try{leeg=w.location.href=='about:blank'}catch(e){}if(leeg)w.location.href='https://mazzeltje.github.io/wwt/';w.focus()}
 function wwtVolg(){const t=today();return wwtWed().filter(w=>w.d>=t)}
 const wwtTxt=w=>`${wwtRd(w)?`ronde ${wwtRd(w)} · `:''}${w.d==today()?'vandaag':dtk(w.d)}${w.u?' '+w.u:''} · ${w.th?'thuis tegen':'uit bij'} ${w.t.trim()}`;
 const wwtBalk=()=>S.krant.wwtBalk!==false?wwtVolg()[0]||null:null;
@@ -1358,7 +1362,8 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button');i
  else if(a=='wxl')$('#wxlIn').click();else if(a=='wxnee'){WXL=null;render()}
  else if(a=='wxja'&&WXL){const W=WXL;WXL=null;wwtExcelZet(W);wwRd=0;save();render();toast('De uitslagen staan in het scorebord. De stand is bijgewerkt.')}
  else if(a=='wwadd'){wwtS(wwSel).wed.push({id:'w'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),d:'',th:true,t:'',u:'',o:''});save();render();const l=$$('[data-ww=d]');if(l.length)l[0].focus()}
- else if(a=='wwtoon'){S.wwt.seizoen=wwSel;save();render();toast('Seizoen '+wwSel+' staat nu op de tv en in de app')}
+ else if(a=='wwtsb')wwtSbOpen();
+  else if(a=='wwtoon'){S.wwt.seizoen=wwSel;save();render();toast('Seizoen '+wwSel+' staat nu op de tv en in de app')}
  else if(a=='wwnew'){const v=$('#wwnew').value.trim();if(!v){toast('Vul de naam van het seizoen in, bijvoorbeeld 2027-2028',1);return}if(S.wwt.s[v]){toast('Dat seizoen bestaat al',1);return}
   const oud=wwtS(wwSel);S.wwt.s[v]={na:'',stand:oud.stand.filter(r=>(r.c||'').trim()).map(r=>({id:r.id,c:r.c,p:0,r:{}})),wed:[]};wwSel=v;save();render();toast('Seizoen '+v+' aangemaakt. Zet het op de tv en in de app zodra het begint.')}
  else if(a=='gxadd'){const d=$('#gxd').value,g=genInit();if(!d){toast('Kies eerst een datum in de kalender',1);return}g.vervalt=g.vervalt.filter(x=>x!=d);if(kandidaten(g).includes(d)||g.extra.includes(d)){save();render();toast(dtk(d)+' is al een speeldag');return}g.extra.push(d);g.extra.sort();save();render();toast('Speeldag '+dtl(d)+' toegevoegd')}
