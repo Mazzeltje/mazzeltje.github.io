@@ -156,6 +156,18 @@ body.tv #tv{display:flex;flex-direction:column;height:100vh;color:#fff}
 .tvt .wwtv td.th{font-weight:800;color:var(--gr)}.tvt .wwtv td.ui{font-weight:800;color:var(--blue)}.tvt .wwtv tr.nu td{background:#fff6b8!important}
 .tvt .wwtv .geen{background:#fff;color:var(--navy);border-radius:1.2vh;padding:3vh;font-size:3vh}
 .wwb td{padding:4px 6px}.wwb input,.wwb select{padding:5px 7px}.wwb td.rk{font-weight:800;color:var(--blue);text-align:center}.wwb tr.mz td{background:#fff6b8}.wwb tr.dim td{opacity:.55}.cnt.wv{background:#ffe3d6;color:#a33a12}.cnt.wg{background:#e8edf5;color:var(--navy)}.wwb .wwk{display:block;margin:4px 0 0 auto;padding:3px 8px;font-size:12px;white-space:nowrap}.wwb .wwin{display:block;margin-top:3px;color:#1b7f3b;white-space:nowrap;text-align:right}.wwb .wwin.dn{color:#a33a12}.wwb td.uw{white-space:nowrap}#wwwed td{padding-left:4px;padding-right:4px}#wwwed input,#wwwed select{padding-left:5px;padding-right:5px}.wwb td.uw input{width:5em;text-align:right}
+/* WWT-delen in de kleuren van het WWT-scorebord: groen, wit en rood */
+.wwtk{--navy:#0b4a26;--blue:#1f7a3d;--yel:#ffffff;--tx:#0b4a26;--mu:#4d6956;--ln:#cbe0c8;--tint:#e6f3e3;--rood:#c8102e;color:var(--tx)}
+#bh.wwtk>h2:first-child{background:linear-gradient(90deg,#0b4a26,#1f7a3d);color:#fff;padding:12px 16px;border-radius:12px;border-bottom:5px solid var(--rood)}
+#bh.wwtk .btn.pri{color:#fff}#bh.wwtk .wwb tr.mz td{background:#fbe3e6}#bh.wwtk .wwb tr.mz td:first-child{box-shadow:inset 4px 0 0 var(--rood)}
+#bh.wwtk input:focus,#bh.wwtk select:focus,#bh.wwtk button:focus-visible{outline-color:var(--rood)}
+.bmenu button[data-bsub=wwt].on{background:#1f7a3d;color:#fff}
+#tv.wwtk{background:var(--navy);color:#fff}.wwtk .tvh{background:linear-gradient(90deg,#0b4a26,#1f7a3d);border-bottom-color:var(--rood)}
+.wwtk .tvt th{border-bottom-color:var(--rood)}
+.wwtk .tvt tbody tr:nth-child(even) td{background:#eaf5e7}.wwtk .tvt tbody tr:nth-child(odd) td.gp{background:#dcefd9}.wwtk .tvt tbody tr:nth-child(even) td.gp{background:#c9e6c4}.wwtk .tvt tbody tr:nth-child(-n+3) td.n{color:var(--navy)}
+.wwtk .tvt .wwtv tr.mz td{background:var(--rood)!important;color:#fff!important}.wwtk .tvt .wwtv tr.mz .up,.wwtk .tvt .wwtv tr.mz .dn{color:#fff}
+.wwtk .tvt .wwtv td.th{color:#1f7a3d}.wwtk .tvt .wwtv td.ui{color:var(--rood)}.wwtk .tvt .wwtv tr.nu td{background:#fbe3e6!important}
+.wwtk #news .kn,.wwtk #news .ww{border-color:var(--yel)}#news .ww{background:#0b4a26}#news .ww b{color:#fff;background:#c8102e;border-radius:.6vh;padding:.2vh .6vw}.wwtk #tick{border-top-color:var(--rood)}
 .wwb td.wdg{color:var(--mu);text-transform:capitalize;text-align:left}
 #tick{flex:none;background:#fff;height:12vh;overflow:hidden;border-top:4px solid var(--blue);display:flex;align-items:center}
 #trk{will-change:transform;display:flex;align-items:center;white-space:nowrap;flex:none;width:max-content}
@@ -1120,7 +1132,7 @@ function wwtExcelZet(W){const X=wwtS(W.k);wwBegin(X,W.k);W.uit.forEach((o,s)=>{X
 const wwExcelKaart=()=>{if(!WXL)return'';const W=WXL,niets=!W.nieuw.length&&!W.anders.length;return`<div class="card" style="border:2px solid var(--blue)"><b>📄 ${esc(W.naam)}</b><p>${W.uit.size} clubs herkend. ${W.nieuw.length?`Nieuw: ronde ${W.nieuw.join(', ')}.`:''} ${niets?'Alles uit dit bestand staat al in het scorebord.':''}</p>
  ${W.anders.length?`<p class="dn"><b>Anders dan nu in het scorebord:</b><br>${W.anders.slice(0,12).map(esc).join('<br>')}${W.anders.length>12?`<br>en nog ${W.anders.length-12}`:''}</p>`:''}${W.weg.length?`<p class="dn"><b>Niet herkend, wordt overgeslagen:</b> ${W.weg.map(esc).join(', ')}</p>`:''}${W.let2.length?`<p class="dn"><b>Kijk dit even na:</b> ${[...new Set(W.let2)].map(esc).join(', ')}</p>`:''}
  <div class="bar">${niets?'':'<button class="btn pri" data-a="wxja">Overnemen</button>'}<button class="btn" data-a="wxnee">${niets?'Sluiten':'Annuleren'}</button></div></div>`};
-function rWwt(){const W=S.wwt;if(!wwSel||!W.s[wwSel]){wwSel=W.seizoen;wwRd=0}const k=wwSel,X=wwtS(k),ks=Object.keys(W.s).sort().reverse(),t=today();X.stand.forEach(r=>r.r=r.r||{});if(!(wwRd>=1&&wwRd<=wwtAantal(k)))wwRd=wwEerste(k);if(WXL&&WXL.k!=k)WXL=null;
+function rWwt(){$('#bh').className='wwtk';const W=S.wwt;if(!wwSel||!W.s[wwSel]){wwSel=W.seizoen;wwRd=0}const k=wwSel,X=wwtS(k),ks=Object.keys(W.s).sort().reverse(),t=today();X.stand.forEach(r=>r.r=r.r||{});if(!(wwRd>=1&&wwRd<=wwtAantal(k)))wwRd=wwEerste(k);if(WXL&&WXL.k!=k)WXL=null;
  X.wed.sort((a,b)=>(a.d||'9999').localeCompare(b.d||'9999'));
  const clubs=[...new Set(X.stand.map(r=>(r.c||'').trim()).filter(c=>c&&!isMz(c)))];
  $('#bh').innerHTML=`<h2>🏆 WWT-competitie (Westland Waterweg Trofee)</h2>
@@ -1661,7 +1673,7 @@ function tvDrawWwt(){const k=S.wwt.seizoen,X=wwtS(k),R=wwtRang(k),V=wwtVolg().sl
  $('#tvtab').innerHTML=`<div class="wwtv"><div><table><thead><tr><th class="l">Plaats</th><th class="l">Club</th>${H?`<th>Ronde ${H}</th>`:''}<th>Punten</th>${H?'<th>Verschil</th>':''}</tr></thead><tbody>${R.map(r=>`<tr class="${isMz(r.c)?'mz':''}"><td class="l">${pn(r.rk)}</td><td class="n">${esc(r.c)}${ws(r)}</td>${H?`<td>${r.v[H]!=null?f2(r.v[H]):''}</td>`:''}<td class="gp"><b>${f2(r.p)}</b></td>${H?`<td>${r.rk==1?'':'–'+f2(R[0].p-r.p)}</td>`:''}</tr>`).join('')}</tbody></table></div>
  <div><h3>Wedstrijden van ’t Mazzeltje</h3>${V.length?`<table><thead><tr><th>Ronde</th><th class="l">Datum</th><th class="l"></th><th class="l">Tegenstander</th></tr></thead><tbody>${V.map(w=>`<tr class="${w.d==t?'nu':''}"><td>${wwtRd(w)||''}</td><td class="l">${w.d==t?'<b>Vandaag</b>':dtk(w.d)}${w.u?' '+esc(w.u):''}</td><td class="l ${w.th?'th':'ui'}">${w.th?'Thuis':'Uit'}</td><td class="n">${esc(w.t)}</td></tr>`).join('')}</tbody></table>`:'<div class="geen">Er staan geen WWT-wedstrijden meer gepland.</div>'}</div></div>`;
  const box=$('#tvtab'),th=box.querySelector('thead');if(th){const n=Math.max(R.length,V.length+1,8),px=(box.clientHeight-th.offsetHeight-14)/n;$('#tv').style.setProperty('--rh',Math.min(innerHeight*.062,px)+'px')}}
-function tvDraw(){if(tvMode=='wwt'&&wwtRang().length){tvDrawWwt();newsDraw();const k=JSON.stringify([S.krant.logos.length,S.krant.logos.map(u=>u.length),S.krant.snelheid]);if(k!=tkKey){tkKey=k;ticker()}return}
+function tvDraw(){$('#tv').classList.toggle('wwtk',tvMode=='wwt'&&!!wwtRang().length);if(tvMode=='wwt'&&wwtRang().length){tvDrawWwt();newsDraw();const k=JSON.stringify([S.krant.logos.length,S.krant.logos.map(u=>u.length),S.krant.snelheid]);if(k!=tkKey){tkKey=k;ticker()}return}
  const T=tvSchermen(),vn=tvMode=='vandaag'?T.vandaag:tvMode=='volgend'?T.volgend:null;if(vn){tvDrawVandaag(vn);newsDraw();const k=JSON.stringify([S.krant.logos.length,S.krant.logos.map(u=>u.length),S.krant.snelheid]);if(k!=tkKey){tkKey=k;ticker()}return}
  const{L,cur}=standen('tot'),G=cur.filter(r=>r.c>0),w=false;
  $('#tvtitel').innerHTML=`${w?'Rangschikking':'Tussenstand'} competitie ${esc(S.seizoen)}<small>${L?`Bijgewerkt t/m wedstrijd ${L} – ${dtl(M(L).d)}`:'Nog geen uitslagen'}</small>`;
