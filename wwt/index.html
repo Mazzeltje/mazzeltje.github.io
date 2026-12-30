@@ -2,6 +2,7 @@
 <html lang="nl"><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>WWT Scorebord – ’t Mazzeltje</title>
+<link rel="icon" href="wwt.ico" sizes="any"><link rel="apple-touch-icon" href="icon-192.png">
 <script src="html2canvas.min.js"></script>
 <script src="jspdf.umd.min.js"></script>
 <style>
@@ -120,6 +121,7 @@ dialog h3{margin:.2em 0}.fd{display:flex;gap:.6em;align-items:center;margin:.4em
 #tvgo .tvc{border-color:#c8102e}
 body.tv .tvh canvas.cup3{height:10.5vh;aspect-ratio:.76;display:block;margin:-.6vh 0}body.tv.b3d .tvh img.cup{display:none}.cup3{display:none}
 @media print{.head::after{display:none}}
+#pgl{margin:-2px 14px 0;font-size:.85em}#pgl:empty,.tv #pgl{display:none}@media print{#pgl{display:none}}
 </style></head><body>
 <div class="menu" id="menu">
 <button data-a="clear">Alles leegmaken</button><button data-a="save">Opslaan</button><button data-a="slips">Wedstrijd formulieren afdrukken</button><button data-a="qr">QR-codes Biljartteller</button><button data-a="tv">TV scherm aan</button><button data-a="mail">Opslaan en mailen</button><button data-a="form">Afdrukken scorebord</button><button data-a="quit">Alles sluiten</button><button data-a="set">⚙ Beheer</button><div id="cst"></div>
@@ -132,6 +134,7 @@ body.tv .tvh canvas.cup3{height:10.5vh;aspect-ratio:.76;display:block;margin:-.6
 <div><label>Thuisclub</label><input value="’t Mazzeltje" readonly class="big"></div>
 <div><label>Tegenstander</label><select id="tegen" class="big"></select></div>
 </div>
+<div id="pgl"></div>
 <div class="boards" id="boards"></div>
 <div class="res" id="res"></div>
 <div id="slips"></div><div id="qrs"></div><div id="sheet"></div>
@@ -555,7 +558,7 @@ let CL=lsj("wwt-cloud",{}),clBezig=0,clNog=0,clT=null,clUit=0;
 const clTv=window.name=="wwt-tv",clBewaar=()=>{if(!clTv)try{localStorage.setItem("wwt-cloud",JSON.stringify(CL))}catch(e){}};
 const clKort=v=>{const s=JSON.stringify(v);if(s.length<60)return s;let a=7,b=11;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);a=Math.imul(a^c,2654435761);b=Math.imul(b^c,1597334677)}return s.length+":"+(a>>>0)+":"+(b>>>0)};
 // wedstrijd en instellingen als platte lijst van vakjes; lege vakjes tellen niet mee
-const clPlat={match(s){const o={},z=(k,v)=>{if(v!==undefined&&v!==null&&v!=="")o[k]=typeof v=="number"?v:String(v)};z("id",s.id);z("datum",s.datum);z("tegen",s.tegen);z("saves",s.saves);
+const clPlat={match(s){const o={},z=(k,v)=>{if(v!==undefined&&v!==null&&v!=="")o[k]=typeof v=="number"?v:String(v)};z("id",s.id);z("datum",s.datum);z("tegen",s.tegen);z("saves",s.saves);z("prog",s.prog);z("na",s.na);
   for(const k of["h","a"])for(let i=0;i<4;i++)for(const f of["n","t","g","h","n2","t2","g2","h2"])z(k+"."+i+"."+f,((s[k]||[])[i]||{})[f]);return o},
  set(c){const o={};for(const k in c)if(c[k]!==undefined)o[k]=c[k];return o}};
 const clVol={match(o){const s=blank();for(const k in o){const[d,i,f]=k.split(".");if(f)s[d][i][f]=o[k];else s[k]=o[k]}return s},set:o=>({...o})};
@@ -577,7 +580,7 @@ async function clDeel(d){for(let keer=0;keer<4;keer++){
    if(st.v==null){if(clLeeg(d,l));else if(d=="match"&&clLeeg(d,R))n=l;else if(!clZelfde(clSig(l),clSig(R))){clApart(d);m=d=="match"?"☁ De wedstrijd van de andere computer is overgenomen":"☁ De instellingen van de andere computer zijn overgenomen"}}
    else if(d=="match"&&l.id!==R.id){const hier=clKort(l.id??"")!==(st.b.id??'""'),daar=clKort(R.id??"")!==(st.b.id??'""');   // op één van de computers is een nieuwe wedstrijd begonnen
     if(hier&&!daar)n=l;else if(!clZelfde(clSig(l),st.b)){clApart(d);m="☁ Op de andere computer is een nieuwe wedstrijd begonnen, die staat nu hier"}else m="☁ Nieuwe wedstrijd vanaf de andere computer"}
-   else if(!clZelfde(clSig(l),st.b))n=clMeng(st.b,l,R,bots);
+   else if(!clZelfde(clSig(l),st.b)){const D3=["datum","tegen","prog"],s=clSig(R),m2={...l};if(d=="match"&&l.prog&&l.prog==l.datum+"|"+l.tegen&&D3.some(k=>s[k]!==st.b[k]))for(const k of D3)if(k in R)m2[k]=R[k];else delete m2[k];n=clMeng(st.b,m2,R,bots)}
    st=CL[d]={v:r.versie,b:clSig(R)};if(!clZelfde(clSig(n),clSig(l))){clZet(d,n);toast(m)}clBewaar();
    if(bots.length)toast("☁ Op twee computers veranderd, deze computer is aangehouden: "+[...new Set(bots.map(clNaam))].slice(0,3).join(", "))}
   else if(st.v==null)st=CL[d]={v:r.versie,b:{}};
@@ -588,7 +591,7 @@ async function clDeel(d){for(let keer=0;keer<4;keer++){
 function clApart(d){try{localStorage.setItem("wwt-voor-"+d,JSON.stringify(d=="match"?S:C))}catch(e){}}
 function clStatus(m){$("#cst").textContent=m}
 async function cloudNu(){if(clTv)return;if(!appTok()){clStatus("");return}if(clBezig){clNog=1;return}clBezig=1;clearTimeout(clT);
- try{await clDeel("set");await clDeel("match");clUit=0;clStatus(!localStorage.getItem("wwt-set")?"☁ Gekoppeld. Laad nog één keer het instellingenbestand: Beheer → Data / instellingen overzetten":"☁ Bewaard voor alle computers om "+new Date().toLocaleTimeString("nl-NL",{hour:"2-digit",minute:"2-digit"}))}
+ try{await clDeel("set");await clDeel("match");clUit=0;progVul();clStatus(!localStorage.getItem("wwt-set")?"☁ Gekoppeld. Laad nog één keer het instellingenbestand: Beheer → Data / instellingen overzetten":"☁ Bewaard voor alle computers om "+new Date().toLocaleTimeString("nl-NL",{hour:"2-digit",minute:"2-digit"}))}
  catch(e){if(e.srv&&/leider_wwt_sb|schema cache|function/i.test(e.message)){clUit=1;clStatus("")}else clStatus(e.srv?"☁ Nog niet gelijk met de andere computers: "+e.message:"☁ Geen internet. Alles staat op deze computer en gaat later vanzelf naar de andere.")}
  finally{clBezig=0;if(clNog){clNog=0;clLater(300)}}}
 function clLater(ms){if(clTv||clUit)return;clearTimeout(clT);clT=setTimeout(cloudNu,ms||1500)}
@@ -614,6 +617,26 @@ setInterval(sponsorNu,60000);sponsorNu();
 dlg.addEventListener("close",()=>clLater(200));addEventListener("online",()=>cloudNu());
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)cloudNu()});
 setInterval(()=>{if(!document.hidden||clUit)cloudNu()},15000);
+// ---------- Volgende thuiswedstrijd uit het WWT-programma (SB: Beheer, WWT-competitie) ----------
+// S.prog = wat het programma heeft ingevuld, S.na = datum van de wedstrijd die net gespeeld en leeggemaakt is (telt op alle computers). Alleen een leeg scorebord wordt ingevuld, of een datum en club die nog precies zo van het programma zijn
+// terwijl er nog geen speler of uitslag in staat. Alles wat met de hand is ingevuld of aangepast, blijft dus staan.
+let PG=lsj("wwt-prog",null),pgT=0,pgVers=0;
+const pgDag=d=>new Date(d+"T12:00").toLocaleDateString("nl-NL",{weekday:"long",day:"numeric",month:"long"}),pgLeeg=()=>["h","a"].every(k=>S[k].every(x=>!Object.values(x).some(y=>y!==""&&y!=null)));
+function progVolg(){if(!PG)return{};const n=new Date(),nu=`${n.getFullYear()}-${String(n.getMonth()+1).padStart(2,"0")}-${String(n.getDate()).padStart(2,"0")}`,
+  L=PG.w.filter(w=>w.datum>=nu&&w.datum!==S.na&&!PG.u.some(u=>u.wid==w.id)).sort((a,b)=>a.datum.localeCompare(b.datum)),t=L.find(w=>w.thuis);
+ return{t,uit:L.find(w=>!w.thuis&&(!t||w.datum<t.datum)),club:t&&[...$("#tegen").options].map(o=>o.value).find(o=>o&&clubN(o)==clubN(t.tegen))}}
+function progToon(){if(clTv)return;const{t,uit,club}=progVolg(),e=$("#pgl"),u=uit?` Eerst nog uit: ${pgDag(uit.datum)} bij ${uit.tegen}.`:"";
+ e.textContent=!t?"":S.prog&&S.prog==S.datum+"|"+S.tegen&&S.datum==t.datum?"📅 Ingevuld uit het WWT-programma. U kunt het gewoon aanpassen."+u
+  :S.datum==t.datum&&clubN(S.tegen)==clubN(t.tegen)?"":`📅 Volgende thuiswedstrijd: ${pgDag(t.datum)} tegen ${t.tegen}. `+(club?"Na “Alles leegmaken” staat die klaar.":"Deze club staat nog niet in de keuzelijst: voeg hem toe bij Beheer → E-mail.")+u}
+// Alleen direct na het gelijkzetten met de andere computers, of na Alles leegmaken: zo komt er nooit iets over een wedstrijd van een andere computer heen
+// Een datum die er al stond verandert alleen met een net opgehaald programma, anders zetten twee computers hem om de beurt terug
+function progVul(leeg){if(clTv||!leeg&&!CL.match)return;const vers=pgVers;pgVers=0;const{t,club}=progVolg(),a=document.activeElement;
+ if(t&&club&&!md.open&&!(a&&(a.id=="datum"||a.id=="tegen"))&&pgLeeg()&&(S.prog?vers&&S.prog==S.datum+"|"+S.tegen:!S.datum&&!S.tegen)&&S.prog!=t.datum+"|"+club){
+  S.datum=t.datum;S.tegen=club;S.prog=t.datum+"|"+club;$("#datum").value=S.datum;$("#tegen").value=S.tegen;head();calc();save()}
+ progToon()}
+async function progHaal(){if(clTv||!appTok()||Date.now()-pgT<60000)return;pgT=Date.now();try{const P=await appHaal();PG=P;pgVers=1;localStorage.setItem("wwt-prog",JSON.stringify(P));cloudNu()}catch(e){pgT=0}}
+{const c=A.clear,s=save;A.clear=()=>{const id=S.id,d=S.datum&&appTot().vol?S.datum:"";c();if(S.id!==id){if(d){S.na=d;save()}progVul(1);pgT=0;progHaal()}};save=m=>{s(m);progToon()}}
+progToon();progHaal();setInterval(progHaal,600000);addEventListener("online",progHaal);document.addEventListener("visibilitychange",()=>{if(!document.hidden)progHaal()});
 $("#oudk").onclick=async()=>{const e=$("#oudl");if(!appTok()){e.textContent="Koppel eerst deze computer.";return}e.textContent="Even ophalen…";
  try{const L=await appVraag("rpc/leider_wwt_sb_oud",{t:appTok()}),hier=lsj("wwt-voor-match",null);if(hier&&hier.h)L.unshift({data:hier,hier:1});
   e.innerHTML=L.length?L.map((x,i)=>`<div><button class="btn" data-o="${i}">Terughalen</button> ${esc((x.data.datum||"").split("-").reverse().join("-")||"zonder datum")} · ${esc(x.data.tegen||"zonder tegenstander")}${x.hier?" (van deze computer)":""}</div>`).join(""):"Er zijn nog geen oude wedstrijden.";
