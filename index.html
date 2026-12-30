@@ -24,6 +24,13 @@ header{background:var(--navy);color:#fff;padding:calc(12px + env(safe-area-inset
 .hd b{display:block;font-size:19px;line-height:1.1}
 .hd small{color:#c9d3f5}
 .hd button{margin-left:auto;background:transparent;border:1px solid #4660b0;color:#fff;border-radius:20px;padding:6px 12px;font-size:14px;min-height:36px;cursor:pointer}
+/* sponsors: één wisselend logo in de balk, en alle logo's onderaan de startpagina */
+.hd.ms{gap:10px}.hd.ms>img{flex:none;height:42px;padding:3px 5px}.hd.ms>div{flex:0 1 auto;min-width:0}.hd.ms>div b,.hd.ms small{white-space:nowrap}.hd.ms small{display:block;font-size:15px;overflow:hidden;text-overflow:ellipsis}
+#spbalk{margin-left:auto;flex:0 1000 128px;min-width:76px;height:46px}#spbalk[hidden]{display:none}
+#spbalk>*{display:flex;align-items:center;justify-content:center;width:100%;height:100%;background:#fff;border-radius:10px;padding:4px 6px;box-sizing:border-box;transition:opacity .4s}#spbalk .weg{opacity:0}
+.hd #spbalk img{height:auto;width:auto;max-width:100%;max-height:38px;background:none;padding:0;border-radius:0;display:block}
+.spg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.spg>*{background:#fff;border:1px solid var(--ln);border-radius:14px;height:84px;display:flex;align-items:center;justify-content:center;padding:10px 14px;box-sizing:border-box}.spg img{max-width:100%;max-height:60px}
+@media (prefers-reduced-motion:reduce){#spbalk>*{transition:none}}
 main{max-width:640px;margin:auto;padding:14px 14px 20px}
 h1{font-size:26px;line-height:1.1;margin:6px 0 12px}
 h2{font-size:18px;margin:22px 0 8px}
@@ -137,7 +144,7 @@ input[type=file]{width:100%;padding:12px;border:2px dashed var(--ln);border-radi
 </style>
 </head>
 <body>
-<header><div class="hd"><img src="logo.png" alt="’t Mazzeltje"><div><b>’t Mazzeltje</b><small id="sub">Competitie 2026-2027</small></div><button id="wissel" hidden>Vernieuwen</button></div></header>
+<header><div class="hd"><img src="logo.png" alt="’t Mazzeltje"><div><b>’t Mazzeltje</b><small id="sub">Competitie 2026-2027</small></div><button id="wissel" hidden>Vernieuwen</button><span id="spbalk" hidden></span></div></header>
 
 <main id="app"></main>
 <nav id="nav"></nav>
@@ -321,8 +328,8 @@ function rHome(){const me=P(S.me),k=komend(),t=table(L),mine=t.find(r=>r.p.id==S
  const r=res(L,S.me);
  h+=`<h2>Laatste speeldag, ${dLang(M(L).d)}</h2><div class="card">`+(r?`Je maakte <b>${r[0]}</b> van de <b>${moyFor(me,L)}</b> caramboles: <b>${f2(r[0]/moyFor(me,L)*10)}</b> punten. Hoogste serie ${r[1]}.`:'Je speelde deze keer niet mee.')+`</div>`;
  const top=t.filter(x=>x.c).slice(0,3);
- h+=`<h2>Bovenaan de stand</h2><ul class="list">${top.map(x=>`<li><b>${x.rk}.</b> ${esc(x.p.name)}<span class="r"><b>${f2(x.gp)}</b> <span class="mu small">pnt</span></span></li>`).join('')}</ul><button class="btn o" data-go="stand">Hele stand bekijken</button>`+(S.inst&&!standalone?`<button class="btn o" data-instin="1">App op je beginscherm zetten? Zo doe je dat</button>`:'')+pushRegel();
- app.innerHTML=h}
+ h+=`<h2>Bovenaan de stand</h2><ul class="list">${top.map(x=>`<li><b>${x.rk}.</b> ${esc(x.p.name)}<span class="r"><b>${f2(x.gp)}</b> <span class="mu small">pnt</span></span></li>`).join('')}</ul><button class="btn o" data-go="stand">Hele stand bekijken</button>`+(S.inst&&!standalone?`<button class="btn o" data-instin="1">App op je beginscherm zetten? Zo doe je dat</button>`:'')+pushRegel()+'<div id="spblok"></div>';
+ app.innerHTML=h;spBlok()}
 
 function rStand(){const t=table(L),pv={};if(PREV)table(PREV).forEach(r=>pv[r.p.id]=r.rk);
  app.innerHTML=`<h1>Stand</h1><p class="mu">Na wedstrijd ${L} (${dLang(M(L).d)}). Punten = gemaakt ÷ te maken × 10.</p>
@@ -827,6 +834,21 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-fbek
   b.disabled=true;const tx=b.textContent;b.textContent='Bezig met plaatsen...';
   try{const data=film?await b64(f):await wFoto(f);await rpc('leider_welkom',{titel:tit,mime:film?f.type:'image/jpeg',data,van,dagen,duur});route(1);toast('Het welkomstscherm staat klaar.')}
   catch(x){if(x&&x.message=='foto')toast('Deze foto kan niet worden geopend.')}finally{b.disabled=false;b.textContent=tx}return}});
+// ---------- sponsors (20-sponsors.sql), beheerd in het SB ----------
+// De logo's blijven op de telefoon bewaard; alleen een nieuw logo (ander kenmerk) wordt opgehaald.
+let SPO=[],spNr=-1,spT=0,spLaatst=0;try{const x=JSON.parse(localStorage.getItem('mz-sponsors'));if(Array.isArray(x))SPO=x}catch(e){}
+const spEl=x=>{const img=`<img src="${esc(x.logo)}" alt="">`,u=/^https?:\/\//i.test(x.url||'')?x.url:'';let h='';try{h=u&&new URL(u).hostname.replace(/^www\./,'')}catch(e){}
+ return h?`<a href="${esc(u)}" target="_blank" rel="noopener" aria-label="Website van sponsor ${esc(h)}">${img}</a>`:`<span>${img}</span>`};
+function spBlok(){const e=document.getElementById('spblok');if(e)e.innerHTML=SPO.length?`<h2>Onze sponsors</h2><div class="spg">${SPO.map(spEl).join('')}</div>`+(SPO.some(x=>x.url)?'<p class="mu small" style="margin:8px 0 0">Tik op een logo om de website te openen.</p>':''):''}
+function spVolgende(){const e=document.getElementById('spbalk');if(!SPO.length)return;spNr=(spNr+1)%SPO.length;const zet=()=>{e.innerHTML=SPO[spNr]?spEl(SPO[spNr]):''},o=e.firstElementChild;if(o){o.classList.add('weg');setTimeout(zet,400)}else zet()}
+function spToon(){const e=document.getElementById('spbalk');e.hidden=!SPO.length;document.querySelector('.hd').classList.toggle('ms',!!SPO.length);clearInterval(spT);e.innerHTML='';spBlok();if(!SPO.length)return;
+ spNr=Math.floor(Math.random()*SPO.length)-1;spVolgende();if(SPO.length>1)spT=setInterval(()=>{if(!document.hidden)spVolgende()},8000)}
+async function spHaal(){if(Date.now()-spLaatst<6e5)return;spLaatst=Date.now();
+ try{const r=await sb.from('sponsors').select('volg,sig,url').order('volg');if(r.error)return;const heb=Object.fromEntries(SPO.map(x=>[x.sig,x.logo])),mis=[...new Set(r.data.map(x=>x.sig))].filter(s=>!heb[s]);
+  if(mis.length){const l=await sb.from('sponsors').select('sig,logo').in('sig',mis);if(l.error){spLaatst=0;return}l.data.forEach(x=>heb[x.sig]=x.logo)}
+  const n=r.data.filter(x=>heb[x.sig]).map(x=>({sig:x.sig,url:x.url,logo:heb[x.sig]}));if(JSON.stringify(n)==JSON.stringify(SPO))return;
+  SPO=n;try{localStorage.setItem('mz-sponsors',JSON.stringify(n))}catch(e){}spToon()}catch(e){spLaatst=0}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)spHaal()});
 let geladen=false; // pas na het laden mag de startpagina opnieuw getekend worden (anders kort het welkomscherm)
 async function start(){app.innerHTML='<p class="mu" style="text-align:center;margin-top:40px">Even laden...</p>';
  // verjaardag alvast opvragen: 0 = vandaag jarig, 1 of 2 = dagen geleden (werkt pas als 15-verjaardag.sql in Supabase staat)
@@ -840,7 +862,7 @@ async function start(){app.innerHTML='<p class="mu" style="text-align:center;mar
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{}).finally(()=>pushCheck().then(()=>{if(geladen&&(!location.hash||/^#(home)?$/.test(location.hash)))route(1)}));
 pushGezien();
 addEventListener('hashchange',()=>route());
-start();
+spToon();start().finally(spHaal);
 }
 </script>
 </body>
