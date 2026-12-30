@@ -110,6 +110,7 @@ dialog h3{margin:.2em 0}.fd{display:flex;gap:.6em;align-items:center;margin:.4em
 }
 @media (max-width:800px){.boards,.top,.res{grid-template-columns:1fr}}
 #bye{position:fixed;inset:0;background:var(--navy);color:var(--yel);z-index:50;align-items:center;justify-content:center;text-align:center;font-size:2.2em;flex-direction:column}
+.geheim{-webkit-text-security:disc}p.ek{display:block}#eer.gek .ek,#eer:not(.gek) .eg{display:none}#el{width:60%!important}
 #cst{flex-basis:100%;text-align:center;color:#fff;font-size:.8em}#cst:empty{display:none}#oudl .btn{margin:.2em}
 .head{position:relative;padding-bottom:20px!important;border-bottom-color:#c8102e!important}
 .head::after{content:"";position:absolute;left:0;right:0;bottom:2px;height:13px;background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1000 21' preserveAspectRatio='none'><path d='M0 18 L100 3 L200 18 L300 3 L400 18 L500 3 L600 18 L700 3 L800 18 L900 3 L1000 18' fill='none' stroke='white' stroke-width='3' vector-effect='non-scaling-stroke'/></svg>") center/100% 100% no-repeat}
@@ -138,7 +139,8 @@ body.tv .tvh canvas.cup3{height:10.5vh;aspect-ratio:.76;display:block;margin:-.6
 <div id="tvo"></div><div id="tvgo"><div class="tvc" id="tvgo-t">Klik hier om dit scherm op de TV te zetten</div></div><div id="toast"></div><div id="bye"><div>Alles is opgeslagen ✔<br><small>U kunt dit venster nu sluiten.</small><br><br><button class="btn" onclick="byeOff()">Terug naar scorebord</button></div></div>
 <dialog id="qd"></dialog><dialog id="sd"></dialog>
 <dialog id="eer" style="max-width:640px"><h3>Welkom bij het WWT-scorebord</h3><p>Op deze computer staan nog geen instellingen. Laad één keer het instellingenbestand, dan staan de logo’s, spelers en e-mailadressen er weer in. Alleen wedstrijdleiders kunnen ze zien.</p>
-<p><b>Of koppel deze computer.</b> Plak hier de persoonlijke link van een wedstrijdleider, dan komt alles vanzelf:</p><p style="display:flex;gap:.5em"><input type="password" id="el" autocomplete="off" placeholder="persoonlijke link"> <button class="btn" onclick="$('#kl').value=$('#el').value;$('#kk').click()">Koppelen</button></p>
+<p class="ek"><b>Of koppel deze computer.</b> Plak hier de persoonlijke link van een wedstrijdleider, dan komt alles vanzelf:</p><p class="ek"><input type="text" class="geheim" id="el" autocomplete="off" spellcheck="false" placeholder="persoonlijke link"> <button class="btn" onclick="$('#kl').value=$('#el').value;$('#kk').click()">Koppelen</button></p>
+<p class="eg">✅ Deze computer is al gekoppeld. Na het laden komen de instellingen vanzelf ook op de andere computers.</p>
 <p><b>Nog geen bestand?</b> Open het oude WWT-scorebord en ga naar Beheer → Data / instellingen overzetten → Instellingen opslaan als bestand.</p>
 <p>Kies daarna ook de opslagmappen opnieuw: Beheer → Opslagmappen.</p><p style="text-align:right"><button class="btn" onclick="eer.close()">Later</button> <button class="btn" onclick="$('#imf').click()">Instellingen laden</button></p></dialog>
 <dialog id="pd" style="max-width:360px"><p><b>Pincode voor Beheer</b></p><input type="password" id="pi" inputmode="numeric" style="font-size:1.4em;width:100%;padding:.3em"><p style="text-align:right"><button class="btn" id="pok">OK</button> <button class="btn" onclick="pd.close()">Annuleren</button></p></dialog>
@@ -162,7 +164,7 @@ body.tv .tvh canvas.cup3{height:10.5vh;aspect-ratio:.76;display:block;margin:-.6
 <div style="overflow-x:auto"><table class="mt"><tr><th>Vereniging</th><th>Naam</th><th>E-mailadres</th><th>Soort</th><th></th></tr><tbody id="mt"></tbody></table></div><p><button class="btn" onclick="C.mail.push(['','','','cc']);cs();mailUI()">+ Regel toevoegen</button></p></section>
 <section id="t5" class="tp"><h4>Pincode</h4><p>De pincode voor Beheer.</p><input type="text" id="pn" inputmode="numeric"></section>
 <section id="t6" class="tp"><h4>Data / instellingen overzetten</h4><p>Neem logo’s, teksten, mailadressen, spelerslijst, seizoen en pincode mee naar een andere computer.</p><p><button class="btn" id="ex">Instellingen opslaan als bestand</button> <button class="btn" id="im">Instellingen laden uit bestand</button><input type="file" id="imf" accept=".json" hidden></p></section>
-<section id="t8" class="tp"><h4>Koppeling met de app</h4><p>Is dit scorebord gekoppeld, dan gaat de einduitslag bij “Opslaan en mailen” ook naar de ledenapp en het competitiescorebord (SB).</p><p id="ks"></p><p><b>Persoonlijke link van een wedstrijdleider</b> (dezelfde als waarmee de app opent)</p><input type="password" id="kl" autocomplete="off" placeholder="plak hier de link"><p><button class="btn" id="kk">Koppelen</button> <button class="btn" id="ku">Ontkoppelen</button></p>
+<section id="t8" class="tp"><h4>Koppeling met de app</h4><p>Is dit scorebord gekoppeld, dan gaat de einduitslag bij “Opslaan en mailen” ook naar de ledenapp en het competitiescorebord (SB).</p><p id="ks"></p><p><b>Persoonlijke link van een wedstrijdleider</b> (dezelfde als waarmee de app opent)</p><input type="text" class="geheim" id="kl" autocomplete="off" spellcheck="false" placeholder="plak hier de link"><p><button class="btn" id="kk">Koppelen</button> <button class="btn" id="ku">Ontkoppelen</button></p>
 <p><b>Alle computers gelijk</b><br>Op elke gekoppelde computer ziet u dezelfde wedstrijd en instellingen. Alleen de opslagmappen kiest u per computer.</p><p><button class="btn" id="oudk">Oude wedstrijden bekijken</button></p><div id="oudl"></div></section>
 <section id="t7" class="tp"><h4>Spelerslijst</h4><p>Spelers van ’t Mazzeltje. Kies je op het invulscherm een naam, dan wordt de tm.car. vanzelf ingevuld.</p>
 <table class="mt"><tr><th>Naam (voor- en achternaam)</th><th>Te maken caramboles</th><th></th></tr><tbody id="pt"></tbody></table><p><button class="btn" onclick="C.pl.push(['','']);cs();playersUI()">+ Speler toevoegen</button></p></section>
@@ -583,7 +585,7 @@ async function clDeel(d){for(let keer=0;keer<4;keer++){
 function clApart(d){try{localStorage.setItem("wwt-voor-"+d,JSON.stringify(d=="match"?S:C))}catch(e){}}
 function clStatus(m){$("#cst").textContent=m}
 async function cloudNu(){if(clTv)return;if(!appTok()){clStatus("");return}if(clBezig){clNog=1;return}clBezig=1;clearTimeout(clT);
- try{await clDeel("set");await clDeel("match");clUit=0;clStatus("☁ Bewaard voor alle computers om "+new Date().toLocaleTimeString("nl-NL",{hour:"2-digit",minute:"2-digit"}))}
+ try{await clDeel("set");await clDeel("match");clUit=0;clStatus(!localStorage.getItem("wwt-set")?"☁ Gekoppeld. Laad nog één keer het instellingenbestand: Beheer → Data / instellingen overzetten":"☁ Bewaard voor alle computers om "+new Date().toLocaleTimeString("nl-NL",{hour:"2-digit",minute:"2-digit"}))}
  catch(e){if(e.srv&&/leider_wwt_sb|schema cache|function/i.test(e.message)){clUit=1;clStatus("")}else clStatus(e.srv?"☁ Nog niet gelijk met de andere computers: "+e.message:"☁ Geen internet. Alles staat op deze computer en gaat later vanzelf naar de andere.")}
  finally{clBezig=0;if(clNog){clNog=0;clLater(300)}}}
 function clLater(ms){if(clTv||clUit)return;clearTimeout(clT);clT=setTimeout(cloudNu,ms||1500)}
@@ -597,7 +599,7 @@ $("#oudk").onclick=async()=>{const e=$("#oudl");if(!appTok()){e.textContent="Kop
   e.innerHTML=L.length?L.map((x,i)=>`<div><button class="btn" data-o="${i}">Terughalen</button> ${esc((x.data.datum||"").split("-").reverse().join("-")||"zonder datum")} · ${esc(x.data.tegen||"zonder tegenstander")}${x.hier?" (van deze computer)":""}</div>`).join(""):"Er zijn nog geen oude wedstrijden.";
   e.onclick=v=>{const i=v.target.dataset.o;if(i===undefined||!confirm("Deze wedstrijd terughalen? Wat nu op het scorebord staat, komt dan bij de oude wedstrijden."))return;clApart("match");S={...clVol.match(clPlat.match(L[i].data)),id:nieuwId()};fill();calc();save("Wedstrijd teruggehaald");dlg.close()}}
  catch(x){e.textContent=x.srv?"Ophalen lukt niet: "+x.message:"Geen internet, probeer het later opnieuw."}};
-if(!clTv)cloudNu().finally(()=>{if(!localStorage.getItem("wwt-set")&&!eer.open)eer.showModal()});
+if(!clTv)cloudNu().finally(()=>{if(!localStorage.getItem("wwt-set")&&!eer.open){eer.classList.toggle("gek",!!appTok()&&!clUit);eer.showModal()}});
 {const m=A.mail;A.mail=()=>{if(!C.mail.some(r=>/@/.test(r[2]||"")))toast("Er staan nog geen e-mailadressen op deze computer. Laad ze via Beheer → Data / instellingen overzetten.");return m()}}
 if("serviceWorker"in navigator&&location.protocol!="file:")navigator.serviceWorker.register("sw.js").catch(()=>{});
 </script></body></html>
