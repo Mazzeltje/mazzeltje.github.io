@@ -287,7 +287,7 @@ $("#m-go").onclick=async()=>{if(!window.showDirectoryPicker){alert("Dit werkt al
   appKlaar();md.close();save();toast("Bericht wordt geopend in Outlook…");if(!localStorage.getItem("wwt-hint")){localStorage.setItem("wwt-hint","1");alert(`Klaar! De bijlagen staan in uw map en het Outlook-bericht is ook gedownload.\n\nEenmalig instellen, zodat Outlook daarna vanzelf opent:\n1. Klik in Chrome bij de download van het .eml-bestand op de drie puntjes en kies 'Altijd openen'.\n2. Klik met rechts op een .eml-bestand > Openen met > Kies een andere app > Outlook (klassiek) > Altijd.\n\nLet op: Outlook moet openstaan, anders blijft de mail in Postvak UIT staan.`)}}
  catch(e){if(e.name!="AbortError")alert("Opslaan lukt niet: "+e.message)}};
 $("#pok").onclick=()=>{if($("#pi").value==C.pin){pd.close();dirty(0);$("#bnav button").click();dlg.showModal();logos()}else toast("Onjuiste pincode")};
-$("#pi").onkeydown=e=>{if(e.key=="Enter")$("#pok").click()};
+$("#pi").onkeydown=e=>{if(e.key=="Enter"){e.preventDefault();if(!e.repeat)$("#pok").click()}};
 $("#ex").onclick=async()=>{try{if(window.showSaveFilePicker){const h=await showSaveFilePicker({suggestedName:"WWT instellingen.json",types:[{description:"Instellingen",accept:{"application/json":[".json"]}}]}),w=await h.createWritable();await w.write(JSON.stringify(C));await w.close()}else dl("WWT instellingen.json",JSON.stringify(C));toast("Instellingen opgeslagen ✔")}catch(e){if(e.name!="AbortError")toast("Opslaan mislukt")}};
 $("#im").onclick=()=>$("#imf").click();
 $("#imf").onchange=async e=>{const f=e.target.files[0];if(!f)return;try{Object.assign(C,JSON.parse(await f.text()));cs();buildClubs();fill();logos();calc();wel();ticker();if(eer.open)eer.close();toast("Instellingen geladen ✔")}catch(x){toast("Dit bestand kan niet gelezen worden")}e.target.value=""};
@@ -540,6 +540,7 @@ function appStatus(){const a=lsj("wwt-app",null);$("#kl").value="";$("#ks").inne
 document.querySelector('[data-t="t8"]').addEventListener("click",appStatus);
 $("#kk").onclick=async()=>{const m=$("#kl").value.match(/[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}/i);if(!m){toast("Plak de hele persoonlijke link");return}
  try{await appVraag("rpc/leider_stand_haal",{t:m[0],sinds:1e9});localStorage.setItem("wwt-app",JSON.stringify({t:m[0]}));appStatus();toast("Gekoppeld met de app ✔");eer.open&&eer.close();cloudNu()}catch(e){toast(e.srv?"Dit is geen link van een wedstrijdleider":"Geen internet, probeer het later opnieuw")}};
+$("#kl").onkeydown=e=>{if(e.key=="Enter"){e.preventDefault();$("#kk").click()}};$("#el").onkeydown=e=>{if(e.key=="Enter"){e.preventDefault();$("#kl").value=e.target.value;$("#kk").click()}};
 $("#ku").onclick=()=>{localStorage.setItem("wwt-app",JSON.stringify({uit:1}));appStatus()};
 
 // ---------- Online versie ----------
