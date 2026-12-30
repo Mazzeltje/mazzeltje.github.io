@@ -149,7 +149,7 @@ body.tv .tvh canvas.cup3{height:10.5vh;aspect-ratio:.76;display:block;margin:-.6
 <div class="bh-body"><nav id="bnav"><button data-t="t1" class="on">Sponsorlogo’s</button><button data-t="t2">Opslagmappen</button><button data-t="t3">Seizoen</button><button data-t="t4">E-mail</button><button data-t="t5">Pincode</button><button data-t="t6">Data / instellingen overzetten</button><button data-t="t7">Spelerslijst</button><button data-t="t8">Koppeling met de app</button></nav>
 <div class="bh-pg">
 <section id="t1" class="tp on"><h4>Sponsorlogo’s</h4>
-<p><b>Logo’s</b> (komen langs in de kabelkrant)</p><input type="file" id="up" accept="image/*" multiple><div class="lg" id="lg"></div>
+<p><b>Logo’s</b> beheert u op één plek: in het <a href="../scorebord/" target="_blank" rel="noopener"><b>SB</b></a>, bij Beheer → Kabelkrant &amp; nieuws. Wat u daar toevoegt of weghaalt, komt hier vanzelf ook in de kabelkrant.</p><p id="lgs"></p><div class="lg" id="lg"></div><p><button class="btn" id="lgn">Nu ophalen</button></p>
 <p><b>Welkomsttekst</b> (<code>{tegenstander}</code> wordt de gekozen club)</p><input type="text" id="wt">
 <p><label><input type="checkbox" id="ws"> Welkomstbalk tonen op TV</label></p>
 <p><b>Snelheid kabelkrant</b></p><select id="sp"><option value="60">Rustig</option><option value="110">Normaal</option><option value="180">Snel</option></select></section>
@@ -163,7 +163,7 @@ body.tv .tvh canvas.cup3{height:10.5vh;aspect-ratio:.76;display:block;margin:-.6
 <p><b>Verzendlijst</b> – ‘aan’ en ‘bcc’ gaan altijd mee, ‘cc’ alleen bij de gekozen tegenstander en bij ’t Mazzeltje. Nieuwe vereniging? Typ de naam bij een nieuwe regel, dan komt die vanzelf in de keuzelijst.</p>
 <div style="overflow-x:auto"><table class="mt"><tr><th>Vereniging</th><th>Naam</th><th>E-mailadres</th><th>Soort</th><th></th></tr><tbody id="mt"></tbody></table></div><p><button class="btn" onclick="C.mail.push(['','','','cc']);cs();mailUI()">+ Regel toevoegen</button></p></section>
 <section id="t5" class="tp"><h4>Pincode</h4><p>De pincode voor Beheer.</p><input type="text" id="pn" inputmode="numeric"></section>
-<section id="t6" class="tp"><h4>Data / instellingen overzetten</h4><p>Neem logo’s, teksten, mailadressen, spelerslijst, seizoen en pincode mee naar een andere computer.</p><p><button class="btn" id="ex">Instellingen opslaan als bestand</button> <button class="btn" id="im">Instellingen laden uit bestand</button><input type="file" id="imf" accept=".json" hidden></p></section>
+<section id="t6" class="tp"><h4>Data / instellingen overzetten</h4><p>De sponsorlogo’s komen vanzelf uit het SB. Neem teksten, mailadressen, spelerslijst, seizoen en pincode mee naar een andere computer.</p><p><button class="btn" id="ex">Instellingen opslaan als bestand</button> <button class="btn" id="im">Instellingen laden uit bestand</button><input type="file" id="imf" accept=".json" hidden></p></section>
 <section id="t8" class="tp"><h4>Koppeling met de app</h4><p>Is dit scorebord gekoppeld, dan gaat de einduitslag bij “Opslaan en mailen” ook naar de ledenapp en het competitiescorebord (SB).</p><p id="ks"></p><p><b>Persoonlijke link van een wedstrijdleider</b> (dezelfde als waarmee de app opent)</p><input type="text" class="geheim" id="kl" autocomplete="off" spellcheck="false" placeholder="plak hier de link"><p><button class="btn" id="kk">Koppelen</button> <button class="btn" id="ku">Ontkoppelen</button></p>
 <p><b>Alle computers gelijk</b><br>Op elke gekoppelde computer ziet u dezelfde wedstrijd en instellingen. Alleen de opslagmappen kiest u per computer.</p><p><button class="btn" id="oudk">Oude wedstrijden bekijken</button></p><div id="oudl"></div></section>
 <section id="t7" class="tp"><h4>Spelerslijst</h4><p>Spelers van ’t Mazzeltje. Kies je op het invulscherm een naam, dan wordt de tm.car. vanzelf ingevuld.</p>
@@ -183,6 +183,9 @@ const MAIL=[["Anker 83/5", "", "", "cc"], ["Carambole A", "", "", "cc"], ["Caram
 const MAP=[1,0,3,2],F=["n","t","g","h","g2","h2"];
 const blank=()=>({datum:"",tegen:"",h:[0,1,2,3].map(()=>({})),a:[0,1,2,3].map(()=>({}))});
 let S;try{S=JSON.parse(localStorage.getItem("wwt-match"))||blank()}catch(e){S=blank()}
+// Sponsorlogo's komen uit het SB (zie sponsorNu). De laatst opgehaalde logo's blijven op deze computer bewaard, ook voor zonder internet.
+// Zolang er nog nooit iets is opgehaald, draaien de oude logo's uit de instellingen (C.logos).
+let SP=null;const spLees=()=>{try{const x=JSON.parse(localStorage.getItem("wwt-sponsors"));SP=x&&Array.isArray(x.logos)?x:null}catch(e){SP=null}},sponsors=()=>SP?SP.logos:C.logos;spLees();
 let C={logos:[],wt:"Welkom {tegenstander} bij ’t Mazzeltje – veel speelplezier!",sp:"110",ws:true,pin:"1234",mb:"Beste sportvrienden,\n\nBijgaand ontvangt u het wedstrijdformulier van de gespeelde wedstrijd.\nZie de bijlage voor de volledige details en uitslagen.",sg:"Met vriendelijke groet,\n't Mazzeltje",mail:MAIL,ss:"2026-2027",pl:[]};
 try{Object.assign(C,JSON.parse(localStorage.getItem("wwt-set"))||{})}catch(e){}
 const N=v=>{v=parseInt(v);return isNaN(v)?0:v},pt=(g,t)=>N(t)>0?Math.floor(N(g)*1000/N(t))/100:null;
@@ -224,7 +227,7 @@ document.addEventListener("keydown",e=>{if(e.key=="Enter"&&e.target.matches("td 
 function wel(){$("#wel").innerHTML=esc(C.wt).replace("{tegenstander}",`<span class="wn">${esc(S.tegen||"gasten")}</span>`);$("#wel").style.display=C.ws?"":"none"}
 let tkTok=0,tkAn=null;
 async function ticker(){const my=++tkTok,t=$("#trk"),dec=()=>Promise.all([...t.querySelectorAll("img")].map(i=>i.decode().catch(()=>0)));
- const set=C.logos.length?C.logos.map(u=>`<img src="${u}">`).join(""):"<span>Onze sponsoren \u2013 voeg logo\u2019s toe via Beheer</span>";
+ const L=sponsors(),set=L.length?L.map(u=>`<img src="${u}">`).join(""):"<span>Onze sponsoren \u2013 voeg logo\u2019s toe in het SB</span>";
  t.style.transform="none";t.innerHTML=set;await dec();if(my!=tkTok)return;
  const w1=t.getBoundingClientRect().width||300,n=Math.max(2,Math.ceil(innerWidth/w1)+1);
  t.innerHTML=set.repeat(n);await dec();if(my!=tkTok)return;
@@ -251,7 +254,7 @@ async function tvToggle(){
  tvMode="pop";tvFs=false;toast(denied?"Tip: sta 'Beheer van vensters' toe (slotje links in de adresbalk), dan opent het TV-scherm vanzelf op de TV.":!o&&scr?"Geen tweede scherm gevonden. Zet in Windows (Windows-toets + P) de schermen op 'Uitbreiden'. Het TV-venster staat nu op dit scherm.":"TV-venster geopend. Volg de uitleg in dat venster.");tvBtn()}
 function syncTV(){const m={wwt:1,S,C};if(tvw&&!tvw.closed){try{tvw.setState(...JSON.parse(JSON.stringify([S,C])))}catch(e){try{tvw.postMessage(JSON.parse(JSON.stringify(m)),"*")}catch(x){}}}
  const f=document.querySelector("#tvo iframe");if(f&&f.contentWindow){try{f.contentWindow.postMessage(JSON.parse(JSON.stringify(m)),"*")}catch(e){}}}
-function setState(s,c){const k=JSON.stringify([c.logos,c.sp]);S=s;C=c;buildClubs();fill();calc();wel();if(k!=window._k){window._k=k;ticker()}fit()}
+function setState(s,c){const k=JSON.stringify([SP?SP.logos:c.logos,c.sp]);S=s;C=c;buildClubs();fill();calc();wel();if(k!=window._k){window._k=k;ticker()}fit()}
 let metQr=null;
 function slips(){const L=document.querySelector(".head img").src,T=S.tegen||"Tegenstander",M="’t Mazzeltje",D=S.datum?S.datum.split("-").reverse().join("-"):"";
  const sl=(x,team,sec,top)=>{let r="";for(let b=1;b<=30;b++)r+=`<tr><td>${b}</td><td></td><td></td></tr>`;
@@ -385,14 +388,13 @@ function plOpts(){const L=C.pl.filter(r=>(r[0]||"").trim()).slice().sort((a,b)=>
  document.querySelectorAll("select.pl").forEach(e=>{const v=(S.h[e.dataset.i]||{}).n||"";e.innerHTML='<option value=""></option>'+L.map(r=>`<option value="${esc(r[0])}">${esc(r[0])}</option>`).join("")+'<option value="__o">Andere speler…</option>';if(v&&!L.some(r=>r[0]==v))e.add(new Option(v,v));e.value=v})}
 function playersUI(){$("#pt").innerHTML=C.pl.map((r,i)=>`<tr><td><input data-p="${i}" data-k="0" value="${esc(r[0])}"></td><td><input data-p="${i}" data-k="1" inputmode="numeric" value="${esc(r[1])}"></td><td><button class="btn" onclick="C.pl.splice(${i},1);cs();playersUI();fill()">✕</button></td></tr>`).join("")}
 $("#pt").addEventListener("change",e=>{const d=e.target.dataset;if(d.p!==undefined){C.pl[d.p][d.k]=e.target.value;cs();fill()}});
-function logos(){$("#lg").innerHTML=C.logos.map((u,i)=>`<div><img src="${u}"><button class="btn" onclick="C.logos.splice(${i},1);cs();logos()">Weg</button></div>`).join("")||"<i>Nog geen logo’s</i>";$("#wt").value=C.wt;$("#sp").value=C.sp;$("#ws").checked=C.ws;mailUI()}
+function logos(){spToon();$("#wt").value=C.wt;$("#sp").value=C.sp;$("#ws").checked=C.ws;mailUI()}
 function mailUI(){foldersUI();playersUI();$("#mb").value=C.mb;$("#sg").value=C.sg;$("#pn").value=C.pin;$("#ss").value=C.ss;
  $("#mt").innerHTML=C.mail.map((r,i)=>`<tr>${[0,1,2].map(k=>`<td><input data-m="${i}" data-k="${k}" value="${esc(r[k])}"></td>`).join("")}<td><select data-m="${i}" data-k="3">${["aan","cc","bcc"].map(o=>`<option${o==r[3]?" selected":""}>${o}</option>`).join("")}</select></td><td><button class="btn" onclick="C.mail.splice(${i},1);cs();mailUI();buildClubs()">✕</button></td></tr>`).join("")}
-$("#up").onchange=async e=>{for(const f of e.target.files){const im=new Image();im.src=URL.createObjectURL(f);await im.decode();const h=Math.min(160,im.height),c=document.createElement("canvas");c.height=h;c.width=im.width*h/im.height;c.getContext("2d").drawImage(im,0,0,c.width,c.height);C.logos.push(c.toDataURL("image/png"))}e.target.value="";cs();logos()};
 $("#wt").oninput=e=>{C.wt=e.target.value;cs()};$("#sp").onchange=e=>{C.sp=e.target.value;cs()};$("#ws").onchange=e=>{C.ws=e.target.checked;cs()};
 dlg.addEventListener("close",()=>{ticker();syncTV()});
 $("#tl").src=document.querySelector(".head img").src;$("#c2").src=$("#c1").src;
-if(window.name=="wwt-tv"){document.body.classList.add("tv","tvwin");addEventListener("load",fit);addEventListener("storage",e=>{if(e.key=="wwt-match"||e.key=="wwt-set"){try{setState(JSON.parse(localStorage.getItem("wwt-match"))||blank(),Object.assign({},C,JSON.parse(localStorage.getItem("wwt-set"))||{}))}catch(x){}}});addEventListener("message",e=>{if(e.data&&e.data.wwt){try{setState(e.data.S,e.data.C)}catch(x){}return}if(e.data=="fs"&&top===window)document.documentElement.requestFullscreen().catch(()=>0)});
+if(window.name=="wwt-tv"){document.body.classList.add("tv","tvwin");addEventListener("load",fit);addEventListener("storage",e=>{if(e.key=="wwt-match"||e.key=="wwt-set"||e.key=="wwt-sponsors"){try{spLees();setState(JSON.parse(localStorage.getItem("wwt-match"))||blank(),Object.assign({},C,JSON.parse(localStorage.getItem("wwt-set"))||{}))}catch(x){}}});addEventListener("message",e=>{if(e.data&&e.data.wwt){try{setState(e.data.S,e.data.C)}catch(x){}return}if(e.data=="fs"&&top===window)document.documentElement.requestFullscreen().catch(()=>0)});
 if(top===window){const m=location.hash.match(/x=(-?\d+)&y=(-?\d+)&w=(\d+)&h=(\d+)/);if(m){try{moveTo(+m[1],+m[2]);resizeTo(+m[3],+m[4])}catch(e){}}
  const fs=()=>{if(!document.fullscreenElement)document.documentElement.requestFullscreen().catch(()=>0)};fs();document.addEventListener("keydown",fs);
  const go=$("#tvgo"),msg=$("#tvgo-t");
@@ -539,7 +541,7 @@ addEventListener("online",appStuur);setInterval(appStuur,60000);setTimeout(appSt
 function appStatus(){const a=lsj("wwt-app",null);$("#kl").value="";$("#ks").innerHTML=!appTok()?"❌ Nog niet gekoppeld.":a&&a.t?"✅ Gekoppeld.":"✅ Gekoppeld via het SB op deze computer. U hoeft niets te doen."}
 document.querySelector('[data-t="t8"]').addEventListener("click",appStatus);
 $("#kk").onclick=async()=>{const m=$("#kl").value.match(/[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}/i);if(!m){toast("Plak de hele persoonlijke link");return}
- try{await appVraag("rpc/leider_stand_haal",{t:m[0],sinds:1e9});localStorage.setItem("wwt-app",JSON.stringify({t:m[0]}));appStatus();toast("Gekoppeld met de app ✔");eer.open&&eer.close();cloudNu()}catch(e){toast(e.srv?"Dit is geen link van een wedstrijdleider":"Geen internet, probeer het later opnieuw")}};
+ try{await appVraag("rpc/leider_stand_haal",{t:m[0],sinds:1e9});localStorage.setItem("wwt-app",JSON.stringify({t:m[0]}));appStatus();toast("Gekoppeld met de app ✔");eer.open&&eer.close();cloudNu();sponsorNu()}catch(e){toast(e.srv?"Dit is geen link van een wedstrijdleider":"Geen internet, probeer het later opnieuw")}};
 $("#kl").onkeydown=e=>{if(e.key=="Enter"){e.preventDefault();$("#kk").click()}};$("#el").onkeydown=e=>{if(e.key=="Enter"){e.preventDefault();$("#kl").value=e.target.value;$("#kk").click()}};
 $("#ku").onclick=()=>{localStorage.setItem("wwt-app",JSON.stringify({uit:1}));appStatus()};
 
@@ -592,6 +594,23 @@ async function cloudNu(){if(clTv)return;if(!appTok()){clStatus("");return}if(clB
 function clLater(ms){if(clTv||clUit)return;clearTimeout(clT);clT=setTimeout(cloudNu,ms||1500)}
 // meeliften op bewaren: gegevens en geheugen samen wegschrijven, en even later versturen
 {const s0=save,c0=cs;save=m=>{s0(m);clBewaar();clLater()};cs=()=>{c0();clBewaar();clLater()}}
+// ---------- Sponsorlogo's uit het SB ----------
+// Het SB staat als geheel online met een volgnummer. Alleen als dat hoger is dan de vorige keer, komt het mee; hier worden alleen de logo's bewaard.
+let spBezig=0,spFout="";
+function spToon(){$("#lg").innerHTML=sponsors().map(u=>`<div><img src="${esc(u)}"></div>`).join("")||"<i>Nog geen logo’s</i>";
+ $("#lgs").textContent=!appTok()?"❌ Deze computer is niet gekoppeld, dus nieuwe logo’s komen hier niet binnen. Koppelen kan bij “Koppeling met de app”.":spFout?"☁ Ophalen lukt nu niet ("+spFout+"). De laatst opgehaalde logo’s draaien door.":SP?"✅ Gelijk met het SB.":"☁ Nog niet opgehaald uit het SB."}
+async function sponsorNu(){if(clTv||spBezig||!appTok())return;spBezig=1;
+ try{let r=await appVraag("rpc/leider_stand_haal",{t:appTok(),sinds:SP?SP.v:-1});
+  if(SP&&r.versie<SP.v)r=await appVraag("rpc/leider_stand_haal",{t:appTok(),sinds:-1});   // server is teruggezet
+  const k=r.data&&r.data.krant;
+  if(k&&Array.isArray(k.logos)){const n={v:r.versie,logos:k.logos.filter(u=>/^data:image\//.test(u))},anders=JSON.stringify(n.logos)!=JSON.stringify(sponsors());
+   SP=n;try{localStorage.setItem("wwt-sponsors",JSON.stringify(n))}catch(e){}
+   if(anders){ticker();toast("☁ Sponsorlogo’s bijgewerkt vanuit het SB")}}
+  spFout=""}
+ catch(e){spFout=e.srv?e.message:"geen internet"}
+ finally{spBezig=0;if(dlg.open)spToon()}}
+$("#lgn").onclick=sponsorNu;addEventListener("online",sponsorNu);document.addEventListener("visibilitychange",()=>{if(!document.hidden)sponsorNu()});
+setInterval(sponsorNu,60000);sponsorNu();
 dlg.addEventListener("close",()=>clLater(200));addEventListener("online",()=>cloudNu());
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)cloudNu()});
 setInterval(()=>{if(!document.hidden||clUit)cloudNu()},15000);
