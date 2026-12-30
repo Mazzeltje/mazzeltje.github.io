@@ -76,7 +76,8 @@ table.wd{border-collapse:collapse;font-size:12.5px;width:auto}.wd th,.wd td{bord
 .logos{display:flex;flex-wrap:wrap;gap:10px}
 .logos div{background:#fff;border:1px solid var(--ln);border-radius:10px;padding:6px;display:flex;flex-direction:column;align-items:center;gap:6px}
 .logos img{height:60px;max-width:180px;object-fit:contain}
-.logos .r{display:flex;gap:4px}
+.logos .r{display:flex;flex-direction:row;gap:4px;border:0;padding:0}
+.logos .spa{font-size:14px;align-self:flex-start}.logos .spu{width:190px;box-sizing:border-box;font-size:14px}
 .logos .btn{padding:4px 9px}
 textarea{width:100%;min-height:7em}
 .bh{display:grid;grid-template-columns:240px minmax(0,1fr);gap:18px;align-items:start}
@@ -740,6 +741,8 @@ async function onlineSync(){if(!ON.token||!ON.ok||isTV)return;if(onBusy){onAgain
    const sg=JSON.stringify(mh);if(sg!==ON.mhSig){await sb('rpc/leider_moyhist',{t:ON.token,d:mh});ON.mhSig=sg}}
   catch(e){if(!ON.wwtFout)ON.wwtFout=/leider_moyhist|schema cache|function/i.test(e.message)?'Moyennes per seizoen staan nog niet in de app: voer eerst stap 05-wwt.sql uit in Supabase':'Moyennes: '+e.message}
   try{const vj=S.players.filter(p=>/^\d{4}-\d\d-\d\d$/.test(p.geb||'')).map(p=>[p.id,p.geb.slice(5)]),sg=JSON.stringify(vj);if(sg!==ON.vjSig){await sb('rpc/leider_verjaardagen',{t:ON.token,d:vj});ON.vjSig=sg}}catch(e){} // verjaardagen voor de app (stil overslaan als 15-verjaardag.sql er nog niet is)
+  try{const sp=spApp(),sg=JSON.stringify(sp.map(x=>[x.sig,x.url]));if(sg!==ON.spSig){await sb('rpc/leider_sponsors',{t:ON.token,d:sp});ON.spSig=sg}ON.spFout=''}
+  catch(e){ON.spFout=/leider_sponsors|schema cache|function/i.test(e.message)?'De sponsors staan nog niet in de app: voer eerst 20-sponsors.sql uit in Supabase.':'Sponsors naar de app lukt nu niet: '+e.message}
   try{await slZet(false)}catch(e){}
   try{const TR=await sb('speeltijd?select=lid,n,van,tot'),m={},ND2={};S.matches.forEach(x=>ND2[x.n]=x.d);TR.forEach(x=>m[x.lid+'-'+x.n]=[x.van,x.tot]);
    const oud=S.tijdApp||{},nw=[];for(const k of new Set([...Object.keys(m),...Object.keys(oud)]))if(JSON.stringify(m[k]||null)!==JSON.stringify(oud[k]||null)){const[id,n]=k.split('-').map(Number);if(P(id)&&ND2[n]&&ND2[n]>=today())nw.push(naam(id)+' '+(m[k]?`kan op ${dtk(ND2[n])} van ${hm(m[k][0])} tot ${hm(m[k][1])}`:`kan op ${dtk(ND2[n])} weer de hele middag`))}
@@ -996,11 +999,19 @@ function printLeden(){const ks=LCOL.filter(([k])=>S.ledenPrint.includes(k)),L=S.
  ${L.map(p=>`<tr>${ks.map(([k])=>`<td class="${k=='actief'||k=='wwt'||k=='sinds'?'':'l'}">${esc(lwaarde(p,k))}</td>`).join('')}</tr>`).join('')}</tbody></table><p style="color:#555">${L.length} leden</p></div>`);
  setTimeout(()=>st.remove(),3000)}
 
+// Sponsors in de app: per logo (kenmerk = hsh van het plaatje) het webadres en of het in de app komt. De logo's zelf blijven gewoon in S.krant.logos staan.
+const spSig=u=>spSig.c[u]||(spSig.c[u]=hsh(u));spSig.c={};
+const spVan=u=>{const x=(S.krant.spo||{})[spSig(u)]||{};return{u:x.u||'',app:x.app!==undefined?!!x.app:u!==LOGO_NIEUW.club&&u!==LOGO_NIEUW.dank}};
+function spZet(i,o){const u=S.krant.logos[i];if(!u)return;S.krant.spo=S.krant.spo||{};S.krant.spo[spSig(u)]={...spVan(u),...o}}
+// webadres netjes maken: '' = leeg, null = klopt niet
+function spUrl(v){v=(v||'').trim();if(!v)return'';if(/\s/.test(v))return null;if(!/^https?:\/\//i.test(v)){if(/^[a-z][a-z0-9+.-]*:/i.test(v)&&!/^[^:/]+\.[^:/]+:\d/.test(v))return null;v='https://'+v}try{const x=new URL(v);return/\S\.[a-z]{2,}$/i.test(x.hostname)?x.href:null}catch(e){return null}}
+const spApp=()=>S.krant.logos.filter(l=>spVan(l).app).map(l=>({sig:spSig(l),url:spVan(l).u,logo:l}));
 function rKrant(){const k=S.krant;$('#bh').innerHTML=`<h2>Kabelkrant (sponsorlogo’s onderin de tv)</h2>
- <div class="card"><div class="logos">${k.logos.map((u,i)=>`<div><img src="${u}" alt=""><div class="r"><button class="btn" data-lg="up" data-i="${i}">◀</button><button class="btn" data-lg="down" data-i="${i}">▶</button><button class="btn del" data-lg="del" data-i="${i}">Weg</button></div></div>`).join('')||'<i class="mu">Nog geen logo’s</i>'}</div>
+ <div class="card"><div class="logos">${k.logos.map((u,i)=>`<div><img src="${u}" alt=""><div class="r"><button class="btn" data-lg="up" data-i="${i}">◀</button><button class="btn" data-lg="down" data-i="${i}">▶</button><button class="btn del" data-lg="del" data-i="${i}">Weg</button></div><label class="spa"><input type="checkbox" data-spa="${i}" ${spVan(u).app?'checked':''}> Ook in de app</label>${spVan(u).app?`<input class="spu" data-spu="${i}" value="${esc(spVan(u).u.replace(/^https:\/\//,'').replace(/\/$/,''))}" placeholder="www.sponsor.nl" autocomplete="off" aria-label="Webadres van deze sponsor">`:''}</div>`).join('')||'<i class="mu">Nog geen logo’s</i>'}</div>
  <div class="bar"><button class="btn pri" data-a="logo">+ Logo’s toevoegen</button>
  <label>Snelheid <input type="number" min="20" max="400" data-kr="snelheid" value="${k.snelheid}" style="width:5em"></label></div>
- <p class="note">Deze logo’s draaien ook op het WWT-scorebord. Voeg je hier een sponsor toe of haal je er een weg, dan gaat dat daar vanzelf mee (binnen een paar minuten, met internet).</p></div>
+ <p class="note">Deze logo’s draaien ook op het WWT-scorebord. Voeg je hier een sponsor toe of haal je er een weg, dan gaat dat daar vanzelf mee (binnen een paar minuten, met internet).</p>
+ <p class="note"><b>In de app</b> staan de aangevinkte logo’s bovenin de balk en onderaan de startpagina. Vul je een webadres in, dan opent die website als een lid op het logo tikt.${ON.spFout?` <span class="dn">${esc(ON.spFout)}</span>`:''}</p></div>
  <h2>TV: tijd per scherm</h2><div class="card"><div class="bar"><label>Stand <input type="number" min="1" max="600" data-kr="tStand" value="${k.tStand}" style="width:4.5em"> sec</label>
  <label>Wie tegen wie – speeldag zelf <input type="number" min="0" max="600" data-kr="tVandaag" value="${k.tVandaag}" style="width:4.5em"> sec</label>
  <label>Wie tegen wie – volgende speeldag <input type="number" min="0" max="600" data-kr="tVolgend" value="${k.tVolgend}" style="width:4.5em"> sec</label>
@@ -1347,7 +1358,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button');i
  if(D.wwrd){wwRd=+D.wwrd;$('#wwro').innerHTML=wwRonde(wwSel);wwVers();return}
  if(D.wunw!=null){if(!arm(b,'Zeker?'))return;const w=wwtS(wwSel).wed[+D.wunw],s=wuK(w,wwSel);wuBewaar(w,wwSel);if(!wuU(w,wwSel))return;S.wwtU[s]={...S.wwtU[s],nieuws:1,wacht:1};save();render();onlineSync();return}
  if(D.wwdel!=null){if(!arm(b,'Zeker?'))return;{const w=wwtS(wwSel).wed[+D.wwdel],s=wuK(w,wwSel),u=S.wwtU[s];delete WUD[s];if(u){if(u.versie)S.wwtU[s]={pm:null,pt:null,versie:u.versie,nid:u.nid,wacht:1};else delete S.wwtU[s]}}wwtS(wwSel).wed.splice(+D.wwdel,1);save();render();return}
- if(D.lg){const l=S.krant.logos,i=+D.i;if(D.lg=='del')l.splice(i,1);else{const j=i+(D.lg=='up'?-1:1);if(j<0||j>=l.length)return;[l[i],l[j]]=[l[j],l[i]]}save();render();return}
+ if(D.lg){const l=S.krant.logos,i=+D.i;if(D.lg=='del'){if(S.krant.spo)delete S.krant.spo[spSig(l[i])];l.splice(i,1)}else{const j=i+(D.lg=='up'?-1:1);if(j<0||j>=l.length)return;[l[i],l[j]]=[l[j],l[i]]}save();render();return}
  const a=D.a;if(!a)return;
  if(a=='login'){if($('#pw').value===String(S.pin)){bhOpen=true;render()}else{$('#pwm').textContent='Onjuist wachtwoord';$('#pw').select()}}
  else if(a=='logout'){const f=()=>{bhOpen=false;tab='stand';render()};if(eerstOpslaan(f))f()}
@@ -1412,6 +1423,8 @@ document.addEventListener('input',e=>{const t=e.target,D=t.dataset;
  else if(D.gd!=null){const g=genInit(),d=+D.gd;g.dagen=g.dagen.filter(x=>x!=d);if(t.checked)g.dagen.push(d);save();render()}
  else if(D.gv){const g=genInit(),d=D.gv;g.vervalt=g.vervalt.filter(x=>x!=d);if(t.checked){const m=S.matches.find(x=>x.d==d);if(m&&heeftUitslag(m.n)){t.checked=false;toast('Op '+dtk(d)+' zijn al uitslagen ingevoerd; die dag kan niet vervallen',1);return}g.vervalt.push(d)}save();render()}
  else if(D.kc){S.krant.cat[D.kc]=t.checked;save();render()}
+ else if(D.spa){spZet(+D.spa,{app:t.checked});save();render()}
+ else if(D.spu){const v=spUrl(t.value);if(v===null){t.classList.add('bad');toast('Dit webadres klopt niet. Voorbeeld: www.sponsor.nl',1);return}t.classList.remove('bad');spZet(+D.spu,{u:v});save();if(v)toast('Webadres bewaard')}
  else if(D.pc){const k=D.pc;S.ledenPrint=S.ledenPrint.filter(x=>x!=k);if(t.checked)S.ledenPrint.push(k);save()}
  else if(t.id=='lpw'){S.ledenPrintWie=t.value;save()}
  else if(D.afr){const a=S.afw.find(x=>x.k==+D.afr);if(a){a.reden=t.value;save()}}
