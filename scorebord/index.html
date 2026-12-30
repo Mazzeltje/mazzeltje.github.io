@@ -1000,7 +1000,7 @@ function rKrant(){const k=S.krant;$('#bh').innerHTML=`<h2>Kabelkrant (sponsorlog
  <div class="card"><div class="logos">${k.logos.map((u,i)=>`<div><img src="${u}" alt=""><div class="r"><button class="btn" data-lg="up" data-i="${i}">◀</button><button class="btn" data-lg="down" data-i="${i}">▶</button><button class="btn del" data-lg="del" data-i="${i}">Weg</button></div></div>`).join('')||'<i class="mu">Nog geen logo’s</i>'}</div>
  <div class="bar"><button class="btn pri" data-a="logo">+ Logo’s toevoegen</button>
  <label>Snelheid <input type="number" min="20" max="400" data-kr="snelheid" value="${k.snelheid}" style="width:5em"></label></div>
- <p class="note">Logo’s worden in kleur getoond, net als bij het WWT-scorebord.</p></div>
+ <p class="note">Deze logo’s draaien ook op het WWT-scorebord. Voeg je hier een sponsor toe of haal je er een weg, dan gaat dat daar vanzelf mee (binnen een paar minuten, met internet).</p></div>
  <h2>TV: tijd per scherm</h2><div class="card"><div class="bar"><label>Stand <input type="number" min="1" max="600" data-kr="tStand" value="${k.tStand}" style="width:4.5em"> sec</label>
  <label>Wie tegen wie – speeldag zelf <input type="number" min="0" max="600" data-kr="tVandaag" value="${k.tVandaag}" style="width:4.5em"> sec</label>
  <label>Wie tegen wie – volgende speeldag <input type="number" min="0" max="600" data-kr="tVolgend" value="${k.tVolgend}" style="width:4.5em"> sec</label>
