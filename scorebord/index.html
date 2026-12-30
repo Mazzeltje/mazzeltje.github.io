@@ -9,16 +9,17 @@
 html,body{margin:0}
 body{background:var(--bg);color:var(--tx);font:15px/1.4 "Segoe UI",Arial,sans-serif;font-variant-numeric:tabular-nums}
 button,input,select,textarea{font:inherit;color:inherit}
-header{background:var(--navy);color:#fff;position:sticky;top:0;z-index:10;border-bottom:5px solid var(--yel)}
-.kb{display:flex;align-items:center;gap:8px 16px;padding:8px 16px;flex-wrap:wrap;max-width:1300px;margin:0 auto}
+header{background:linear-gradient(90deg,#0b1f6b,#2a4fa3);color:#fff;position:sticky;top:0;z-index:10}
+.kb{display:flex;align-items:center;gap:8px 16px;padding:8px 18px;flex-wrap:wrap}
+.mr{display:flex;align-items:center;gap:6px 12px;flex-wrap:wrap;padding:6px 14px;background:#fff;color:var(--navy);border-top:4px solid var(--yel);border-bottom:1px solid var(--ln);box-shadow:0 2px 6px #0b1f6b22}
 .kb .logo{height:54px;background:#fff;border-radius:10px;padding:4px 8px}
 .kb h1{margin:0;font-size:20px}.kb .sub{font-size:13px;opacity:.85}
 nav{display:flex;gap:4px;flex-wrap:wrap}
-nav button{border:0;background:transparent;color:#fff;font-weight:600;padding:9px 13px;border-radius:8px;cursor:pointer;opacity:.9}
-nav button:hover{background:rgba(255,255,255,.15)}
-nav button.on{background:var(--yel);color:var(--navy);opacity:1}
+nav button{border:0;background:transparent;color:var(--navy);font-weight:600;padding:9px 13px;border-radius:8px;cursor:pointer}nav button i{font-style:normal;margin-right:.4em}
+nav button:hover{background:var(--tint)}
+nav button.on{background:var(--yel);color:var(--navy)}
 .acts{margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-#st{font-size:12px;opacity:.85;max-width:240px}#ost{font-size:12px;max-width:200px}#ost.ok{color:#9ff0b6}#ost.fout{color:#ffb3a8}
+#st{font-size:12px;opacity:.85;max-width:340px;text-align:right}#ost{font-size:12px;max-width:200px}#ost.ok{color:#9ff0b6}#ost.fout{color:#ffb3a8}
 .bkbar{background:#fff3b0;border:2px solid var(--yel);border-radius:12px;padding:8px 14px;margin-bottom:12px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
 main{max-width:1300px;margin:0 auto;padding:18px}
 header,main{zoom:var(--z,1)}
@@ -221,9 +222,8 @@ body.tvwin.fsd #tvgo{display:none}
 <header><div class="kb">
  <img class="logo" id="logo" alt="’t Mazzeltje">
  <div><h1>Interne competitie <span id="ssn"></span></h1><div class="sub" id="sub"></div></div>
- <nav id="nav"></nav>
- <div class="acts"><span id="st"></span><span id="ost"></span><button class="btn" data-a="opslaan">💾 Opslaan</button><button class="btn wwk2" data-a="wwtsb" title="Opent het WWT-scorebord in een eigen tabblad">🏆 WWT-scorebord</button><button class="btn ge" data-a="tv" id="tvbtn">📺 TV scherm aan</button></div>
-</div></header>
+ <div class="acts"><span id="ost"></span><button class="btn wwk2" data-a="wwtsb" title="Opent het WWT-scorebord in een eigen tabblad">🏆 WWT-scorebord</button><button class="btn ge" data-a="tv" id="tvbtn">📺 TV scherm aan</button></div>
+</div><div class="mr"><nav id="nav"></nav><div class="acts"><span id="st"></span><button class="btn" data-a="opslaan">💾 Opslaan</button></div></div></header>
 <main id="v"></main>
 
 <div id="tv">
@@ -858,11 +858,11 @@ function bkBar(){const old=$('#bkbar');if(old)old.remove();if(isTV)return;const 
 function backup(){const fn=`${baseName()} - back-up ${dts(today())}.json`;S.backup=new Date().toISOString();dl(fn,JSON.stringify(S),'application/json');if(dirH)put(dirH,fn,JSON.stringify(S)).catch(()=>0);save();render();toast('Back-up gedownload: '+fn)}
 
 /* ---------- scherm opbouwen ---------- */
-const TABS=[['stand','Stand'],['invoer','Uitslagen invoeren'],['indeling','Wie tegen wie'],['afwezig','Afwezig / vakantie'],['print','Afdrukken'],['beheer','Beheer']];
+const TABI={stand:'🏅',invoer:'✏️',indeling:'<svg viewBox="0 0 24 22" width="1.35em" height="1.24em" aria-hidden="true" style="vertical-align:-.25em"><circle cx="12" cy="6.4" r="5.6" fill="#d3122a" stroke="#8c0a1a" stroke-width=".9"/><ellipse cx="10.2" cy="4.300000000000001" rx="1.7" ry="1.2" fill="#fff" opacity=".85"/><circle cx="6.3" cy="15.6" r="5.6" fill="#fdfdf8" stroke="#7d8699" stroke-width=".9"/><ellipse cx="4.5" cy="13.5" rx="1.7" ry="1.2" fill="#fff" opacity=".85"/><circle cx="17.7" cy="15.6" r="5.6" fill="#ffd400" stroke="#a97f00" stroke-width=".9"/><ellipse cx="15.899999999999999" cy="13.5" rx="1.7" ry="1.2" fill="#fff" opacity=".85"/></svg>',afwezig:'🏖️',print:'🖨️',beheer:'⚙️'},TABS=[['stand','Stand'],['invoer','Uitslagen invoeren'],['indeling','Wie tegen wie'],['afwezig','Afwezig / vakantie'],['print','Afdrukken'],['beheer','Beheer']];
 let tab='stand',view='tot',sel=null,indSel=null,sdOpen=0;
 document.addEventListener('toggle',e=>{if(e.target.id=='sdet')sdOpen=e.target.open},true);
 function head(){const L=last();$('#ssn').textContent=S.seizoen;$('#sub').textContent=L?`Stand na wedstrijd ${L} van ${S.totaal} (${dtk(M(L).d)})`:'Nog geen uitslagen';
- $('#nav').innerHTML=TABS.map(([k,l])=>`<button data-tab="${k}" class="${k==tab?'on':''}">${l}</button>`).join('');status(stTxt)}
+ $('#nav').innerHTML=TABS.map(([k,l])=>`<button data-tab="${k}" class="${k==tab?'on':''}"><i>${TABI[k]}</i>${l}</button>`).join('');status(stTxt)}
 function render(){head();({stand:rStand,invoer:rInvoer,indeling:rIndeling,afwezig:rAfwezig,print:rPrint,beheer:rBeheer})[tab]();bkBar()}
 
 function rStand(){if(view=='wd'){rWd();return}const{L,cur}=standen(view),G=cur.filter(r=>r.c>0),tot=view=='tot';
