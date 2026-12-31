@@ -71,6 +71,9 @@ td.rk{width:2.2em;font-weight:800}
 .list li{background:var(--card);border:1px solid var(--ln);border-radius:14px;padding:12px 14px;margin-bottom:8px;display:flex;gap:10px;align-items:center}
 .list li .r{margin-left:auto;text-align:right}
 label.dag{display:flex;gap:12px;align-items:center;background:var(--card);border:1px solid var(--ln);border-radius:14px;padding:12px 14px;margin-bottom:8px;cursor:pointer;min-height:54px}
+/* afmelden: deel 1/2 en de verstuurknop blijven onder de bovenbalk staan */
+.vastb{position:sticky;top:var(--hdh,76px);z-index:4;background:var(--bg);margin:0 -14px;padding:8px 14px 10px;box-shadow:0 8px 8px -8px #0004}.vastb .seg{margin:0 0 8px}
+#af label.dag{scroll-margin-top:calc(var(--hdh,76px) + 150px)}
 label.dag input{width:24px;height:24px;accent-color:#0b1f6b}
 label.dag.on{border-color:var(--rd);background:light-dark(#fff1ea,#3a1c10)}
 textarea,input[type=text]{width:100%;border:1px solid var(--ln);border-radius:12px;padding:12px;background:var(--card);font-size:16px}
@@ -455,6 +458,9 @@ async function pdfDeel(id){const x=(D.nieuws||[]).find(n=>n.id==id);let u;try{u=
 const b64=f=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]||'');r.onerror=no;r.readAsDataURL(f)});
 
 let pre=null,deel=null,mijnAlle=false;
+new ResizeObserver(()=>document.documentElement.style.setProperty('--hdh',Math.floor(document.querySelector('header').getBoundingClientRect().height)+'px')).observe(document.querySelector('header'),{box:'border-box'});
+const afDagen=()=>[...document.querySelectorAll('#af input:checked:not(:disabled)')].map(c=>+c.value);
+function afKnop(){const b=document.querySelector('#af button[type=submit]'),n=afDagen().length;if(b)b.textContent='Afmelding versturen'+(n?` (${n} ${n>1?'dagen':'dag'})`:'')}
 function rAfmelden(){const kk=komend();if(pre)deel=pre>D.split?2:1;if(!deel)deel=kk.length&&kk[0].n<=D.split?1:2;
  const k=kk.filter(m=>deel==1?m.n<=D.split:m.n>D.split),mijn=[];
  const rng=d=>{const L=D.matches.filter(m=>d==1?m.n<=D.split:m.n>D.split);return dKort(L[0].d)+' t/m '+dKort(L[L.length-1].d)};
@@ -463,10 +469,10 @@ function rAfmelden(){const kk=komend();if(pre)deel=pre>D.split?2:1;if(!deel)deel
  <h2 style="margin-top:0">Mijn afwezigheid</h2>
  ${mijn.length?`<ul class="list">${mijn.map(x=>`<li><div><b>${dLang(M(x.n).d)}</b><div class="mu small">${esc(x.reden||'geen reden opgegeven')}</div></div><span class="r"><span class="pill r">afgemeld</span><button class="mini" data-intrek="${x.n}">Toch spelen</button></span></li>`).join('')}</ul><p class="mu small">Per ongeluk afgemeld? Druk op <b>Toch spelen</b>. De wedstrijdleider krijgt daar ook meteen een melding van.</p>`:'<div class="card mu">Je bent nergens afgemeld. Je speelt dus alle komende speeldagen mee.</div>'}
  <h2>Nieuwe afmelding</h2><p class="mu">Kies eerst deel 1 of deel 2 van het seizoen. Vink daarna de speeldagen aan waarop je <b>niet</b> kunt.</p>
- <div class="seg">${[1,2].map(d=>`<button class="${d==deel?'on':''}" data-deel="${d}" style="min-height:56px;line-height:1.2">Deel ${d}<br><span class="small" style="font-weight:400">${rng(d)}</span></button>`).join('')}</div>
- <form id="af">${k.length?'':`<div class="card mu">Deel ${deel} is al voorbij. Kies deel 2.</div>`}${k.map(m=>{const al=afwBij(S.me,m.n),on=al||pre==m.n;return `<label class="dag ${on?'on':''}"><input type="checkbox" value="${m.n}" ${on?'checked':''} ${al?'disabled':''}><span><b>${dLang(m.d)}</b>${al?'<br><span class="small" style="color:var(--rd)">al afgemeld</span>':''}</span></label>`}).join('')}
- <label class="mu" for="rd" style="display:block;margin:14px 0 6px">Reden (mag leeg blijven)</label><input type="text" id="rd" placeholder="Bijvoorbeeld: vakantie, ziek, verjaardag">
- <button class="btn y" style="margin-top:14px" type="submit">Afmelding versturen</button></form>`;
+ <form id="af"><div class="vastb"><div class="seg">${[1,2].map(d=>`<button type="button" class="${d==deel?'on':''}" data-deel="${d}" style="min-height:56px;line-height:1.2">Deel ${d}<br><span class="small" style="font-weight:400">${rng(d)}</span></button>`).join('')}</div>
+ <button class="btn y" type="submit">Afmelding versturen</button></div>
+ <label class="mu" for="rd" style="display:block;margin:10px 0 6px">Reden (mag leeg blijven)</label><input type="text" id="rd" style="margin-bottom:12px" placeholder="Bijvoorbeeld: vakantie, ziek, verjaardag">
+ ${k.length?'':`<div class="card mu">Deel ${deel} is al voorbij. Kies deel 2.</div>`}${k.map(m=>{const al=afwBij(S.me,m.n),on=al||pre==m.n;return `<label class="dag ${on?'on':''}"><input type="checkbox" value="${m.n}" ${on?'checked':''} ${al?'disabled':''}><span><b>${dLang(m.d)}</b>${al?'<br><span class="small" style="color:var(--rd)">al afgemeld</span>':''}</span></label>`}).join('')}</form>`;afKnop();
  if(pre)setTimeout(()=>document.querySelector('#af input:checked:not(:disabled)')?.scrollIntoView({block:'center'}),0);
  pre=null}
 
@@ -714,7 +720,7 @@ document.addEventListener('click',async e=>{const tw=e.target.closest('[data-twk
  if(b.dataset.installeer&&bip){bip.prompt();const c=await bip.userChoice;bip=null;if(c.outcome=='accepted'){S.inst=1;save()}route(1);return}
  if(b.dataset.herlaad){start();return}
  if(b.dataset.os){os=b.dataset.os;route(1);return}
- if(b.dataset.deel){deel=+b.dataset.deel;rAfmelden();return}
+ if(b.dataset.deel){if(deel==+b.dataset.deel)return;const rd=document.getElementById('rd').value;deel=+b.dataset.deel;rAfmelden();document.getElementById('rd').value=rd;const f=document.getElementById('af'),y=f.getBoundingClientRect().top-document.querySelector('header').offsetHeight;if(y<0)scrollBy(0,y);return}
  if(b.dataset.wtw){wtw=+b.dataset.wtw;route(1);if(b.dataset.naar)setTimeout(()=>{const x=document.querySelector('[data-tpas]')||document.getElementById('schema');x&&x.scrollIntoView({block:'center'})},60);return}
  if(b.dataset.deelpl){deelPlaatje(wtw);return}
  if(b.dataset.gok){gatenKlaar=null;route(1);return}
@@ -760,11 +766,11 @@ document.addEventListener('click',async e=>{const tw=e.target.closest('[data-twk
  if(b.dataset.go){if(b.dataset.pre)pre=+b.dataset.pre;go(b.dataset.go);return}
  if(b.dataset.uit){uitSel=+b.dataset.uit;rUitslagen();return}
 });
-document.addEventListener('change',e=>{const c=e.target;if(c.id=='npdf'){const t=document.getElementById('ntit');if(c.files[0]&&!t.value.trim())t.value=c.files[0].name.replace(/\.pdf$/i,'').replace(/[_]+/g,' ');return}if(c.type=='checkbox')c.closest('label').classList.toggle('on',c.checked)});
-document.addEventListener('submit',async e=>{e.preventDefault();const n=[...document.querySelectorAll('#af input:checked:not(:disabled)')].map(c=>+c.value);
+document.addEventListener('change',e=>{const c=e.target;if(c.id=='npdf'){const t=document.getElementById('ntit');if(c.files[0]&&!t.value.trim())t.value=c.files[0].name.replace(/\.pdf$/i,'').replace(/[_]+/g,' ');return}if(c.type=='checkbox')c.closest('label').classList.toggle('on',c.checked);if(c.closest('#af'))afKnop()});
+document.addEventListener('submit',async e=>{e.preventDefault();const n=afDagen();
  if(!n.length){toast('Vink eerst minstens één speeldag aan.');return}
  const bt=e.target.querySelector('button[type=submit]');bt.disabled=true;bt.textContent='Bezig met versturen...';
- try{await rpc('afmelden',{dagen:n,reden:document.getElementById('rd').value.trim()})}catch(x){bt.disabled=false;bt.textContent='Afmelding versturen';return}
+ try{await rpc('afmelden',{dagen:n,reden:document.getElementById('rd').value.trim()})}catch(x){bt.disabled=false;afKnop();return}
  go('home');toast(`Verstuurd! Je bent afgemeld voor ${n.length} speeldag${n.length>1?'en':''}.`)});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState=='visible'&&S.me)opnieuw()});
 // ---- speeltijd kiezen: een venster met twee scrollwieltjes (per half uur) ----
