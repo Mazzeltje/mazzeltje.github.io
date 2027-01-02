@@ -91,7 +91,7 @@ body.wwtk{--navy:#0b4a26;--bg:light-dark(#eff6ee,#06210f);--card:light-dark(#fff
 .wwtk .big{background:linear-gradient(120deg,#0b4a26,#1f7a3d);border-bottom:4px solid var(--rood)}.wwtk .vs i{color:#fff}
 .wwtk tr.me td{background:light-dark(#fbe3e6,#5a1a26)}.wwtk tr.me td:first-child{box-shadow:inset 4px 0 0 var(--rood)}
 .wwtk nav a.on svg{stroke:#fff;background:#1f7a3d}
-.toast{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);background:#0b1f6b;color:#fff;padding:12px 18px;border-radius:14px;font-weight:700;box-shadow:0 6px 24px #0004;max-width:90vw;z-index:9;display:none}
+.toast{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);background:#0b1f6b;color:#fff;padding:12px 18px;border-radius:14px;font-weight:700;box-shadow:0 6px 24px #0004;max-width:90vw;z-index:40;display:none}
 .note{border-left:4px solid var(--yel);background:var(--tint);border-radius:10px;padding:10px 12px;font-size:14px;margin:12px 0}
 .melding{border-left:5px solid var(--rd)}
 .melding.nieuw{box-shadow:0 0 0 2px var(--rd)}
@@ -143,6 +143,16 @@ nav a .dot{position:absolute;top:5px;left:calc(50% + 7px);width:12px;height:12px
 .pdfp{display:block;width:100%;background:#fff;border:1px solid var(--ln);border-radius:6px;margin:0 0 12px;box-shadow:0 2px 10px #0002}
 input[type=file]{width:100%;padding:12px;border:2px dashed var(--ln);border-radius:12px;background:var(--card);font-size:15px}
 .terug{display:inline-block;margin:2px 0 6px;color:var(--ink);font-weight:700;text-decoration:none;padding:8px 0;min-height:40px}
+/* fotoalbum (alleen voor leden) */
+.alb{display:flex;gap:12px;align-items:center;background:var(--card);border:1px solid var(--ln);border-radius:16px;padding:10px;margin-bottom:10px;color:inherit;text-decoration:none}
+.alb>img,.alb>i{flex:none;width:84px;height:84px;border-radius:10px;object-fit:cover;background:var(--tint)}.alb>div{flex:1;overflow-wrap:anywhere}.alb b{display:block;font-size:18px;line-height:1.2}
+.ftg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin-bottom:12px}.ftg a{display:block;aspect-ratio:1;border-radius:8px;overflow:hidden;background:var(--tint)}.ftg img{width:100%;height:100%;object-fit:cover;display:block}
+.ftg a:focus-visible,.alb:focus-visible,#fotov button:focus-visible{outline:3px solid #ffb800;outline-offset:2px}
+label.btn{position:relative;overflow:hidden}label.btn input{position:absolute;inset:0;opacity:0;padding:0;cursor:pointer}label.btn:focus-within{outline:3px solid #ffb800;outline-offset:2px}label.btn.bezig{opacity:.7;pointer-events:none}
+#fotov{position:fixed;inset:0;z-index:30;background:#000;color:#fff;display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+#fotov .bv,#fotov .ond{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px}
+#fotov button{background:#222;color:#fff;border:1px solid #555;border-radius:12px;min-height:48px;min-width:48px;padding:0 16px;font-weight:800;cursor:pointer}#fotov button:disabled{opacity:.35}
+#fotov .bld{flex:1;min-height:0;display:flex;align-items:center;justify-content:center}#fotov .bld img{max-width:100%;max-height:100%;object-fit:contain}
 @media(max-width:380px){th,td{padding:8px 5px;font-size:14px}}
 </style>
 </head>
@@ -261,7 +271,7 @@ async function load(){
  if(TOK&&S.me){try{const r=await sb.rpc('mijn_antwoorden',{t:TOK});D.ant=r.error?[]:r.data||[]}catch(e){D.ant=[]}}
 }
 async function rpc(f,args){const r=await sb.rpc(f,{t:TOK,...args});if(r.error){toast('Dat lukte niet: '+(r.error.message||'geen verbinding'));throw r.error}await load();return r.data}
-let deb=null;const opnieuw=()=>{clearTimeout(deb);deb=setTimeout(async()=>{try{await load();if(/^#nieuws\/\d/.test(location.hash)){route(1,1);return}const a=document.activeElement;if(a&&/INPUT|SELECT|TEXTAREA/.test(a.tagName))return;const y=scrollY;route(1);scrollTo(0,y)}catch(e){}},600)};
+let deb=null;const opnieuw=()=>{clearTimeout(deb);deb=setTimeout(async()=>{try{await load();if(/^#nieuws\/\d/.test(location.hash)){route(1,1);return}if(/^#fotos/.test(location.hash))return;const a=document.activeElement;if(a&&/INPUT|SELECT|TEXTAREA/.test(a.tagName))return;const y=scrollY;route(1);scrollTo(0,y)}catch(e){}},600)};
 
 let os=/iPhone|iPad|Macintosh/.test(navigator.userAgent)&&!/Android/.test(navigator.userAgent)?'ios':'and';
 /* ---------- pushmeldingen: seintje en stipje op het app-icoon (13-push.sql) ---------- */
@@ -328,11 +338,12 @@ function rHome(){const me=P(S.me),k=komend(),t=table(L),mine=t.find(r=>r.p.id==S
   h+='</div>'}
  if(mine&&mine.c)h+=`<div class="stats"><div><b>${mine.rk}</b><span>positie</span></div><div><b>${f2(mine.gp)}</b><span>gem. punten</span></div><div><b>${mine.c}</b><span>gespeeld</span></div></div>`;
  {const Z=zichtbaar(),V=vorige().length;if(Z.length)h+=`<h2>Laatste nieuws</h2><ul class="list">${Z.slice(0,3).map(nwLi).join('')}</ul>`+(Z.length>3?`<a class="btn o" href="#nieuws">Alle ${Z.length} berichten</a>`:V?`<a class="btn o" href="#nieuws">Vorige berichten (${V})</a>`:'');else if(V)h+=`<h2>Laatste nieuws</h2><a class="btn o" href="#nieuws">Vorige berichten (${V})</a>`}
+ h+='<div id="ftblok"></div>';
  const r=res(L,S.me);
  h+=`<h2>Laatste speeldag, ${dLang(M(L).d)}</h2><div class="card">`+(r?`Je maakte <b>${r[0]}</b> van de <b>${moyFor(me,L)}</b> caramboles: <b>${f2(r[0]/moyFor(me,L)*10)}</b> punten. Hoogste serie ${r[1]}.`:'Je speelde deze keer niet mee.')+`</div>`;
  const top=t.filter(x=>x.c).slice(0,3);
  h+=`<h2>Bovenaan de stand</h2><ul class="list">${top.map(x=>`<li><b>${x.rk}.</b> ${esc(x.p.name)}<span class="r"><b>${f2(x.gp)}</b> <span class="mu small">pnt</span></span></li>`).join('')}</ul><button class="btn o" data-go="stand">Hele stand bekijken</button>`+(S.inst&&!standalone?`<button class="btn o" data-instin="1">App op je beginscherm zetten? Zo doe je dat</button>`:'')+pushRegel()+'<div id="spblok"></div>';
- app.innerHTML=h;spBlok()}
+ app.innerHTML=h;spBlok();ftBlok();albHaal().then(ftBlok)}
 
 function rStand(){const t=table(L),pv={};if(PREV)table(PREV).forEach(r=>pv[r.p.id]=r.rk);
  app.innerHTML=`<h1>Stand</h1><p class="mu">Na wedstrijd ${L} (${dLang(M(L).d)}). Punten = gemaakt ÷ te maken × 10.</p>
@@ -596,6 +607,7 @@ function rLeider(){const nw=S.meld.filter(m=>!m.gezien).length,k=komend().slice(
  <label class="mu small" for="ntek">Tekst (mag leeg blijven als je een PDF kiest)</label><textarea id="ntek" rows="5" placeholder="Bijvoorbeeld: Beste Mazzelaars, ..." style="display:block;width:100%;box-sizing:border-box;margin:4px 0 10px;border:1px solid var(--ln);border-radius:12px;padding:10px;font:inherit;font-size:16px;background:var(--card);color:inherit;resize:vertical"></textarea>
  <button class="btn y" data-nplaats="1">Bericht plaatsen</button></div>
  ${(D.nieuws||[]).length?`<ul class="list">${D.nieuws.map(x=>`<li><div><b>${esc(x.titel)}</b><div class="mu small">${datJ(x.geplaatst)}${x.grootte!=null?' · PDF':''}</div></div><span class="r" style="display:flex;gap:6px"><a class="mini" style="margin:0;text-decoration:none;color:inherit" href="#nieuws/${x.id}">Bekijk</a><button class="mini k" style="margin:0" data-nweg="${x.id}">Weghalen</button></span></li>`).join('')}</ul>`:''}
+ <h2>Fotoalbum</h2><div class="card"><p class="mu small" style="margin-top:0">Foto's van uitjes en toernooien. Alleen leden met hun eigen link kunnen ze zien.</p><a class="btn o" href="#fotos">Album maken of foto's plaatsen</a></div>
  ${welkomBlok()}
  <h2>App-gebruik</h2><div class="card"><p class="mu small" style="margin-top:0">Hoe vaak ieder lid de app opent. Alleen wedstrijdleiders zien dit.</p>${gebrBlok()}</div>
  <h2>Persoonlijke links</h2><div class="card"><p class="mu small" style="margin-top:0">Stuur ieder lid zijn eigen link. Daarmee opent de app meteen met zijn naam. Deel een link alleen met dat lid zelf.</p>
@@ -678,15 +690,16 @@ function rWwt(){const L=(D.wwt||[]).slice().sort((a,b)=>b.seizoen.localeCompare(
  ${pr.length?`<table><thead><tr>${hr?'<th>Ronde</th>':''}<th style="text-align:left">Datum</th><th style="text-align:left">Tegenstander</th><th>Waar</th></tr></thead><tbody>${pr.map(w=>`<tr style="${w.datum<TODAY?'opacity:.5':''}" class="${nx&&w===nx?'me':''}">${rd(w)}<td style="text-align:left;white-space:nowrap">${dKort(w.datum)}${w.tijd?`<div class="small mu">${esc(w.tijd)}</div>`:''}</td><td style="text-align:left">${esc(w.tegen)}${w.opm?`<div class="small mu">${esc(w.opm)}</div>`:''}</td><td>${w.thuis?'<span class="pill g">Thuis</span>':'<span class="pill">Uit</span>'}</td></tr>`).join('')}</tbody></table>
  <p class="mu small">Datums kunnen nog veranderen; de wedstrijdleider houdt dit bij.</p>`:'<div class="card mu">Er staan geen wedstrijden meer gepland.</div>'}`}
 function nu(){const x=new Date();return `${x.getDate()} ${MN[x.getMonth()].slice(0,3)} ${pad(x.getHours())}:${pad(x.getMinutes())}`}
-function route(keep,stil){let r=location.hash.slice(1);document.body.classList.toggle('wwtk',r=='wwt'&&!!S.me&&!!P(S.me));const nm=r.match(/^nieuws(?:\/(\d+))?$/);if(nm&&nm[1])leesMarkeer(+nm[1]);
+function route(keep,stil){let r=location.hash.slice(1);document.body.classList.toggle('wwtk',r=='wwt'&&!!S.me&&!!P(S.me));const nm=r.match(/^nieuws(?:\/(\d+))?$/);if(nm&&nm[1])leesMarkeer(+nm[1]);const fm=r.match(/^fotos(?:\/(\d+)(?:\/(\d+))?)?$/);if(!fm||!fm[2]||!S.me)fotoDicht();
  if(r=='leider'&&S.me&&isL()){document.getElementById('sub').textContent='Wedstrijdleider';nav.innerHTML='';rLeider();if(!keep)scrollTo(0,0);return}
  if(!S.me||!P(S.me)){rWho();return}
- if(!nm&&!TABS.some(t=>t[0]==r))r='home';
+ if(!nm&&!fm&&!TABS.some(t=>t[0]==r))r='home';
  document.getElementById('sub').textContent=P(S.me).name;
  const nw=S.meld.filter(m=>!m.gezien).length;
  nav.innerHTML=TABS.map(([k,t])=>`<a href="#${k}" class="${k==r?'on':''} ${k=='afmelden'&&k!=r?'af':''}"><svg viewBox="0 0 24 24">${ic[k]}</svg>${t}${k=='home'&&(ongelezen().length||antNieuw().length)?'<span class="dot" aria-label="nieuw bericht"></span>':''}</a>`).join('')+(isL()?`<a href="#leider"><svg viewBox="0 0 24 24">${ic.leider}</svg>Leider${nw?' ('+nw+')':''}</a>`:'');
  if(nm){if(nm[1])rBericht(+nm[1]);else if(!stil)rNieuws();if(!keep)scrollTo(0,0);return}
- app.dataset.nw='';({home:rHome,stand:rStand,uitslagen:rUitslagen,mijn:rMijn,wwt:rWwt,afmelden:rAfmelden})[r]();if(!keep)scrollTo(0,0)}
+ app.dataset.nw='';if(fm){rFotos(fm[1]&&+fm[1],fm[2]&&+fm[2],keep);return}
+ ({home:rHome,stand:rStand,uitslagen:rUitslagen,mijn:rMijn,wwt:rWwt,afmelden:rAfmelden})[r]();if(!keep)scrollTo(0,0)}
 const go=h=>{if(location.hash=='#'+h)route();else location.hash=h};
 
 let bip=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();bip=e;if(geladen&&(!location.hash||location.hash=='#home'))route(1)});
@@ -840,6 +853,69 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-fbek
   b.disabled=true;const tx=b.textContent;b.textContent='Bezig met plaatsen...';
   try{const data=film?await b64(f):await wFoto(f);await rpc('leider_welkom',{titel:tit,mime:film?f.type:'image/jpeg',data,van,dagen,duur});route(1);toast('Het welkomstscherm staat klaar.')}
   catch(x){if(x&&x.message=='foto')toast('Deze foto kan niet worden geopend.')}finally{b.disabled=false;b.textContent=tx}return}});
+// ---------- fotoalbum (21-fotoalbum.sql): alleen voor leden, foto's komen nooit via een openbaar adres ----------
+let ALB=null,albT=0,ftBezig=null;const FTS={},FTG={};   // albums, kleine plaatjes per album, grote foto's (alleen in het geheugen)
+const jpg=x=>'data:image/jpeg;base64,'+x,aantalF=n=>n==1?'1\u00a0foto':(n||'Nog geen')+"\u00a0foto's";
+const ftVraag=async(f,a)=>{const r=await sb.rpc(f,{t:TOK,...a});if(r.error)throw r.error;return r.data};
+let ALBZ=[];try{ALBZ=JSON.parse(localStorage.getItem('mz-albums'))||[]}catch(e){}
+const albGezien=id=>{if(!ALBZ.includes(id)){ALBZ.push(id);try{localStorage.setItem('mz-albums',JSON.stringify(ALBZ))}catch(e){}}};
+async function albHaal(nu){if(!TOK||!S.me||!nu&&Date.now()-albT<3e5)return;albT=Date.now();try{ALB=await ftVraag('album_lijst')||[]}catch(e){albT=0}}
+const albEl=a=>`<a class="alb" href="#fotos/${a.id}">${a.omslag?`<img src="${jpg(a.omslag)}" alt="">`:'<i></i>'}<div><b>${esc(a.titel)}</b><span class="mu small">${datJ(wDat(a.datum))} · ${aantalF(a.aantal)}</span></div>${a.aantal&&!ALBZ.includes(a.id)?'<span class="pill r">nieuw</span>':'<span class="mu">›</span>'}</a>`;
+function ftBlok(){const e=document.getElementById('ftblok');if(!e||!ALB)return;const Z=ALB.filter(a=>a.aantal);
+ e.innerHTML=Z.length?`<h2>Fotoalbum</h2>${albEl(Z[0])}${Z.length>1?`<a class="btn o" href="#fotos">Alle ${Z.length} albums</a>`:''}`:''}
+const ftVeld=(t,d)=>`<label class="mu small" for="atit">Naam van het album</label><input type="text" id="atit" maxlength="80" value="${esc(t)}" placeholder="Bijvoorbeeld: Varen in de Biesbosch" style="margin:4px 0 10px"><label class="mu small" for="adat">Datum</label><input type="date" id="adat" value="${d}" style="display:block;width:100%;min-height:48px;border:1px solid var(--ln);border-radius:12px;padding:10px;background:var(--card);font-size:16px;margin:4px 0 10px">`;
+const ftHier=(aid,fid)=>location.hash=='#fotos'+(aid?'/'+aid:'')+(fid?'/'+fid:'');
+async function rFotos(aid,fid,keep){const w='<p class="mu" style="text-align:center;margin:30px 0">Even laden...</p>';
+ if(!aid){if(!ALB)app.innerHTML='<h1>Fotoalbum</h1>'+w;await albHaal(1);if(!ftHier())return;
+  if(!ALB){app.innerHTML='<h1>Fotoalbum</h1><div class="card">De albums konden niet worden opgehaald. Probeer het later opnieuw.</div>';return}
+  const Z=isL()?ALB:ALB.filter(a=>a.aantal),v=new Date();
+  app.innerHTML=`<h1>Fotoalbum</h1><p class="mu">Alleen voor leden. Vraag het even aan wie erop staat voordat je een foto doorstuurt.</p>${Z.map(albEl).join('')||'<div class="card mu">Er zijn nog geen foto\'s.</div>'}`
+   +(isL()?`<h2>Nieuw album maken</h2><div class="card">${ftVeld('',`${v.getFullYear()}-${pad(v.getMonth()+1)}-${pad(v.getDate())}`)}<button class="btn y" data-amaak="1">Album maken</button><p class="mu small" style="margin-bottom:0">Daarna kies je de foto's. Leden zien het album zodra er een foto in staat.</p></div>`:'');
+  if(!keep)scrollTo(0,0);return}
+ if(app.dataset.alb!=aid||!document.getElementById('ftg')){app.innerHTML=w;
+  try{if(!ALB)await albHaal(1);if(!ALB)throw 0;if(!ALB.some(a=>a.id==aid))await albHaal(1);const al=ALB.find(a=>a.id==aid);if(!FTS[aid]||al&&!ftBezig&&al.aantal!=FTS[aid].length)FTS[aid]=await ftVraag('album_fotos',{aid})}
+  catch(e){if(ftHier(aid,fid))app.innerHTML='<a class="terug" href="#fotos">‹ Alle albums</a><div class="card">De foto\'s konden niet worden opgehaald. Controleer je internet en probeer het opnieuw.</div>';return}
+  if(!ftHier(aid,fid))return;ftTeken(aid);if(!keep)scrollTo(0,0)}
+ if(fid)fotoToon(aid,fid)}
+function ftTeken(aid){const a=ALB.find(x=>x.id==aid),F=FTS[aid]||[];
+ if(!a){app.innerHTML='<a class="terug" href="#fotos">‹ Alle albums</a><div class="card">Dit album is er niet meer.</div>';return}
+ if(F.length)albGezien(a.id);
+ app.innerHTML=`<a class="terug" href="#fotos">‹ Alle albums</a><h1>${esc(a.titel)}</h1><p class="mu" style="margin-top:-6px">${datJ(wDat(a.datum))} · ${aantalF(F.length)}</p>
+ ${isL()?`<label class="btn y${ftBezig?' bezig':''}" style="margin-bottom:12px"><span id="ftst">${ftBezig||"Foto's toevoegen"}</span><input type="file" id="ftkies" accept="image/*" multiple aria-label="Foto's toevoegen" ${ftBezig?'disabled':''}></label>`:''}
+ <div class="ftg" id="ftg">${F.map((f,i)=>`<a href="#fotos/${aid}/${f.id}" aria-label="Foto ${i+1} groot bekijken"><img src="${jpg(f.klein)}" alt=""></a>`).join('')}</div>
+ ${isL()?`<p class="mu small">Wil iemand niet op een foto staan? Open de foto en kies <b>Weghalen</b>.</p><h2>Album wijzigen</h2><div class="card">${ftVeld(a.titel,a.datum)}<button class="btn o" data-awijzig="${aid}">Naam en datum opslaan</button><button class="btn o" style="color:var(--rd);border-color:var(--rd)" data-aweg="${aid}">Hele album weghalen</button></div>`:''}`;
+ app.dataset.alb=aid}
+function fotoDicht(){const e=document.getElementById('fotov');if(e){e.remove();document.body.style.overflow=''}}
+async function fotoToon(aid,fid){const F=FTS[aid]||[],i=F.findIndex(f=>f.id==fid);if(i<0){fotoDicht();history.replaceState(null,'','#fotos/'+aid);return}
+ let e=document.getElementById('fotov');if(!e){e=document.createElement('div');e.id='fotov';e.setAttribute('role','dialog');e.setAttribute('aria-modal','true');e.setAttribute('aria-label','Foto');document.body.appendChild(e);document.body.style.overflow='hidden'}
+ e.dataset.a=aid;e.dataset.i=i;
+ e.innerHTML=`<div class="bv"><span>${i+1} van ${F.length}</span><button data-fdicht="1">Sluiten</button></div><div class="bld"><img src="${FTG[fid]||jpg(F[i].klein)}" alt="Foto ${i+1} van ${F.length}"></div><div class="ond"><button data-fstap="-1" aria-label="Vorige foto" ${i?'':'disabled'}>‹</button>${isL()?`<button data-fweg="${fid}">Weghalen</button>`:''}<button data-fstap="1" aria-label="Volgende foto" ${i<F.length-1?'':'disabled'}>›</button></div>`;
+ if(!FTG[fid])try{const g=await ftVraag('foto_groot',{fid});if(!g){toast('Deze foto is er niet meer.');return}FTG[fid]=jpg(g);if(ftHier(aid,fid)&&e.isConnected)e.querySelector('img').src=FTG[fid]}catch(x){toast('De foto ophalen lukte niet.')}}
+// binnen de foto's bladeren telt niet als nieuwe pagina: met Terug kom je weer bij het album
+function fotoStap(d){const e=document.getElementById('fotov');if(!e)return;const F=FTS[e.dataset.a]||[],f=F[+e.dataset.i+d];if(!f)return;history.replaceState(null,'',`#fotos/${e.dataset.a}/${f.id}`);fotoToon(+e.dataset.a,f.id)}
+const fotoSluit=()=>{const e=document.getElementById('fotov');if(e){const a=e.dataset.a;fotoDicht();history.replaceState(null,'','#fotos/'+a)}};
+document.addEventListener('keydown',e=>{if(!document.getElementById('fotov'))return;if(e.key=='Escape')fotoSluit();if(e.key=='ArrowLeft')fotoStap(-1);if(e.key=='ArrowRight')fotoStap(1)});
+{let x0=null,y0=0;document.addEventListener('touchstart',e=>{x0=e.touches.length==1&&e.target.closest('#fotov .bld')&&!(window.visualViewport&&visualViewport.scale>1.05)?e.touches[0].clientX:null;y0=e.touches[0].clientY},{passive:true});
+ document.addEventListener('touchend',e=>{if(x0==null)return;const t=e.changedTouches[0],d=t.clientX-x0;x0=null;if(Math.abs(d)>50&&Math.abs(d)>Math.abs(t.clientY-y0)*1.5)fotoStap(d<0?1:-1)},{passive:true})}
+// foto op de telefoon verkleinen; daarmee verdwijnt ook de plek waar hij gemaakt is uit het bestand
+const ftKlein=f=>new Promise((ok,no)=>{const im=new Image(),u=URL.createObjectURL(f);im.onload=()=>{const mk=(m,q)=>{const k=Math.min(1,m/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.naturalWidth*k));c.height=Math.max(1,Math.round(im.naturalHeight*k));const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.imageSmoothingQuality='high';g.drawImage(im,0,0,c.width,c.height);return c.toDataURL('image/jpeg',q).split(',')[1]};
+ try{const r={klein:mk(320,.7),groot:mk(1600,.8)};ok(r)}catch(e){no(e)}finally{URL.revokeObjectURL(u)}};im.onerror=()=>{URL.revokeObjectURL(u);no(new Error('foto'))};im.src=u});
+async function ftPlaats(aid,L){let goed=0,stuk=0,fout='';const st=t=>{ftBezig=t;const e=document.getElementById('ftst');if(e){e.textContent=t||"Foto's toevoegen";e.parentNode.classList.toggle('bezig',!!t);const k=document.getElementById('ftkies');if(k)k.disabled=!!t}};
+ for(let i=0;i<L.length&&!fout;i++){st(`Bezig: foto ${i+1} van ${L.length}`);let d;try{d=await ftKlein(L[i])}catch(e){stuk++;continue}
+  try{const id=await ftVraag('leider_foto',{aid,...d});goed++;if(FTS[aid]&&!FTS[aid].some(f=>f.id==id))FTS[aid].push({id,klein:d.klein});FTG[id]=jpg(d.groot)}catch(e){fout=e.message||'geen verbinding'}}
+ st(null);await albHaal(1);if(ftHier(aid))ftTeken(aid);
+ toast(`${goed==1?'1 foto staat':goed+" foto's staan"} in het album.`+(stuk?` ${stuk} bestand${stuk>1?'en konden':' kon'} niet worden geopend.`:'')+(fout?` Daarna ging het mis: ${fout}.`:''))}
+document.addEventListener('change',e=>{if(e.target.id!='ftkies')return;const L=[...e.target.files];e.target.value='';if(L.length&&!ftBezig)ftPlaats(+app.dataset.alb,L)});
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-amaak],[data-awijzig],[data-aweg],[data-fdicht],[data-fstap],[data-fweg]');if(!b)return;const D_=b.dataset;
+ if(D_.fdicht){fotoSluit();return}if(D_.fstap){fotoStap(+D_.fstap);return}
+ if((D_.aweg||D_.fweg)&&!D_.zeker){D_.zeker=1;b.textContent='Zeker? Tik nog eens';return}
+ b.disabled=true;
+ try{if(D_.amaak||D_.awijzig){const titel=document.getElementById('atit').value.trim(),datum=document.getElementById('adat').value;if(!titel){toast('Geef het album eerst een naam.');return}if(!datum){toast('Kies een datum.');return}
+   const id=await ftVraag('leider_album',{titel,datum,aid:D_.awijzig?+D_.awijzig:null});await albHaal(1);if(D_.amaak){FTS[id]=[];go('fotos/'+id);toast("Het album is gemaakt. Kies nu de foto's.")}else{ftTeken(id);toast('Opgeslagen.')}return}
+  if(D_.aweg){await ftVraag('leider_album_weg',{aid:+D_.aweg});delete FTS[D_.aweg];await albHaal(1);go('fotos');toast('Het album is weggehaald.');return}
+  if(D_.fweg){const v=document.getElementById('fotov'),a=+v.dataset.a,i=+v.dataset.i;await ftVraag('leider_foto_weg',{fid:+D_.fweg});FTS[a]=FTS[a].filter(f=>f.id!=D_.fweg);delete FTG[D_.fweg];await albHaal(1);ftTeken(a);
+   const n=FTS[a][Math.min(i,FTS[a].length-1)];if(n){history.replaceState(null,'',`#fotos/${a}/${n.id}`);fotoToon(a,n.id)}else fotoSluit();toast('De foto is weggehaald.')}}
+ catch(x){if(D_.zeker){delete D_.zeker;b.textContent='Opnieuw proberen'}toast('Dat lukte niet: '+(x&&x.message||'geen verbinding'))}finally{b.disabled=false}});
 // ---------- sponsors (20-sponsors.sql), beheerd in het SB ----------
 // De logo's blijven op de telefoon bewaard; alleen een nieuw logo (ander kenmerk) wordt opgehaald.
 let SPO=[],spNr=-1,spT=0,spLaatst=0;try{const x=JSON.parse(localStorage.getItem('mz-sponsors'));if(Array.isArray(x))SPO=x}catch(e){}
